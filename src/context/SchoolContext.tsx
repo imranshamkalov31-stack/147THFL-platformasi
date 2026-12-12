@@ -1,0 +1,2790 @@
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+  useMemo,
+} from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import {
+  AppointmentStatus,
+  ApprovalKind,
+  ApprovalRequest,
+  ApprovalStatus,
+  AttendanceStatus,
+  AuditLogEntry,
+  BellSlot,
+  ChatMessage,
+  DirectorAppointment,
+  DisciplinePraiseRecord,
+  DisciplineRecordType,
+  ExamItem,
+  HomeworkItem,
+  HomeworkSubmission,
+  HomeworkSubmissionStatus,
+  HonorsStudent,
+  NewsItem,
+  OlympiadEntry,
+  OlympiadMedal,
+  OnlineQuiz,
+  ParentMessage,
+  QuizAttempt,
+  RoomResourceBooking,
+  SchoolClass,
+  SchoolRoom,
+  SchoolState,
+  SchoolUser,
+  SectionType,
+  StemCategory,
+  StemProject,
+  StemProjectStatus,
+  TeacherSubstitution,
+  TimetableSlot,
+  ToastMessage,
+  UserRole,
+} from '../types/school';
+import { INITIAL_PUBLIC_SCHOOL_STATE } from '../data/publicSeed';
+import { AppLanguage, TRANSLATIONS, TranslationKey } from '../i18n/translations';
+import { sanitizePlainText } from '../utils/sanitize';
+import {
+  auth,
+  getActiveFirebaseIdToken,
+  logOutFirebase,
+  signInWithGoogle,
+} from '../lib/firebase';
+
+const THEME_KEY = 'thfl147_theme_v1';
+const LANG_KEY = 'thfl147_lang_v1';
+
+interface SchoolContextValue {
+  state: SchoolState;
+  currentUser: SchoolUser | null;
+  theme: 'light' | 'dark';
+  lang: AppLanguage;
+  setLang: (lang: AppLanguage) => void;
+  t: (key: TranslationKey) => string;
+  toasts: ToastMessage[];
+  toggleTheme: () => void;
+  showToast: (title: string, type?: ToastMessage['type']) => void;
+  dismissToast: (id: string) => void;
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  quickLogin: (role: UserRole) => Promise<void>;
+  loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
+  logout: () => void;
+  getBearerToken: () => Promise<string | null>;
+  // Teacher / Journal / Attendance / Homework / Exams
+  addDailyGrade: (
+    studentId: string,
+    classId: string,
+    subject: string,
+    value: 2 | 3 | 4 | 5,
+    note?: string
+  ) => void;
+  updateKsqBsq: (
+    studentId: string,
+    classId: string,
+    subject: string,
+    ksq: number[],
+    bsq: number | null
+  ) => void;
+  saveAttendanceBatch: (
+    classId: string,
+    date: string,
+    period: number,
+    subject: string,
+    entries: { studentId: string; status: AttendanceStatus; reason?: string }[]
+  ) => void;
+  addHomework: (hw: Omit<HomeworkItem, 'id' | 'completedByStudentIds'>) => void;
+  toggleHomeworkComplete: (homeworkId: string, studentId: string) => void;
+  addExam: (exam: Omit<ExamItem, 'id'>) => void;
+  // Messages & Notifications & Risk Radar
+  sendParentMessage: (msg: Omit<ParentMessage, 'id' | 'createdAt' | 'status'>) => void;
+  replyParentMessage: (
+    messageId: string,
+    reply: string,
+    newStatus: ParentMessage['status']
+  ) => void;
+  sendBroadcastToParents: (classId: string, title: string, message: string) => void;
+  sendRiskAlertToParent: (studentId: string, reasons: string[]) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  // Admin actions
+  createUser: (
+    user: Omit<SchoolUser, 'id'> & { parentId?: string }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  bulkImportStudents: (
+    rows: { fullName: string; email: string; className: string; password?: string }[]
+  ) => number;
+  resetUserPassword: (
+    userId: string,
+    newPassword: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  changeOwnPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  createClass: (name: string, gradeLevel: number, section: SectionType, room: string) => void;
+  updateTimetableSlot: (slot: Omit<TimetableSlot, 'id'> & { id?: string }) => void;
+  updateBellSchedule: (slots: BellSlot[]) => void;
+  addNewsItem: (item: Omit<NewsItem, 'id'>) => void;
+  updateNewsItem: (item: NewsItem) => void;
+  deleteNewsItem: (id: string) => void;
+  resetToDemo: () => Promise<void>;
+  // Real-time Internal Chat
+  unreadChatCount: number;
+  sendChatMessage: (recipientId: string, text: string, studentName?: string) => void;
+  markConversationRead: (otherUserId: string) => void;
+  // Online Exam & Test Center
+  createOnlineQuiz: (quiz: Omit<OnlineQuiz, 'id' | 'createdAt'>) => void;
+  verifyQuizPin: (
+    quizId: string,
+    pin: string
+  ) => Promise<{ ok: boolean; quiz?: OnlineQuiz; error?: string }>;
+  fetchQuizReview: (quizId: string) => Promise<OnlineQuiz | null>;
+  submitQuizAttempt: (
+    quizId: string,
+    answers: Record<string, number>,
+    options?: { kioskUsed?: boolean; tabSwitchCount?: number }
+  ) => Promise<{ attempt: QuizAttempt; gradedQuiz?: OnlineQuiz } | null>;
+  // Olympiad & STEM League
+  addOlympiadEntry: (payload: {
+    studentId: string;
+    subject: string;
+    competition: string;
+    level?: 'Respublika' | 'Beynəlxalq' | 'Şəhər';
+    medal: OlympiadMedal;
+    mentorTeacher?: string;
+    date?: string;
+  }) => void;
+  addStemProject: (payload: {
+    title: string;
+    category: StemCategory;
+    classId?: string;
+    summary: string;
+    teamMembers?: string;
+    mentorName?: string;
+    status?: StemProjectStatus;
+    score?: number;
+  }) => void;
+  // KSQ/BSQ Academic Integrity Lock for Mind AI
+  isAssessmentLockActive: boolean;
+  activeAssessmentName: string | null;
+  setAssessmentLock: (locked: boolean, examTitle?: string | null) => void;
+  // Director / Admin Extended Operations
+  deleteExam: (examId: string) => void;
+  submitApprovalRequest: (payload: {
+    kind: ApprovalKind;
+    title: string;
+    classId?: string;
+    date: string;
+    details: string;
+  }) => void;
+  reviewApprovalRequest: (
+    id: string,
+    status: ApprovalStatus,
+    rejectionReason?: string
+  ) => void;
+  addSubstitution: (payload: {
+    absentTeacherId: string;
+    substituteTeacherId: string;
+    classId: string;
+    subject: string;
+    date: string;
+    period: number;
+    note?: string;
+  }) => void;
+  deleteSubstitution: (id: string) => void;
+  createRoomBooking: (payload: {
+    roomName: string;
+    date: string;
+    period: number;
+    purpose: string;
+  }) => void;
+  reviewRoomBooking: (
+    id: string,
+    status: ApprovalStatus,
+    rejectionReason?: string
+  ) => void;
+  transferStudentClass: (studentId: string, newClassId: string) => Promise<void>;
+  archiveStudent: (studentId: string, archived: boolean, archiveReason?: string) => Promise<void>;
+  addDisciplineRecord: (payload: {
+    studentId: string;
+    type: DisciplineRecordType;
+    title: string;
+    description: string;
+  }) => void;
+  publishDisciplineToHonors: (
+    recordId: string,
+    payload: {
+      fullName: string;
+      className: string;
+      achievement: string;
+      metric: string;
+      category: string;
+    }
+  ) => void;
+  createDirectorAppointment: (payload: {
+    studentId?: string;
+    studentName: string;
+    preferredDate: string;
+    preferredTime: string;
+    topic: string;
+    notes: string;
+  }) => void;
+  updateDirectorAppointment: (
+    id: string,
+    status: AppointmentStatus,
+    directorReply?: string
+  ) => void;
+  sendUrgentBroadcast: (payload: {
+    scope: 'all' | 'teachers' | 'class';
+    classId?: string;
+    title: string;
+    message: string;
+  }) => void;
+  // School Rooms / Cabinets Management & File Upload / Homework Review
+  createSchoolRoom: (payload: {
+    name: string;
+    category?: string;
+    capacity?: number;
+    floor?: string;
+  }) => Promise<boolean>;
+  deleteSchoolRoom: (id: string) => Promise<void>;
+  uploadSchoolFile: (
+    file: File,
+    scope: 'news_image' | 'homework_attachment' | 'homework_submission'
+  ) => Promise<{
+    ok: boolean;
+    file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
+    error?: string;
+  }>;
+  downloadProtectedFile: (fileId: string, fileName: string) => Promise<void>;
+  submitHomeworkFile: (
+    homeworkId: string,
+    file: File,
+    studentNote?: string
+  ) => Promise<boolean>;
+  reviewHomeworkSubmission: (params: {
+    submissionId: string;
+    status: HomeworkSubmissionStatus;
+    grade: number | null;
+    teacherFeedback?: string;
+  }) => Promise<boolean>;
+}
+
+const SchoolContext = createContext<SchoolContextValue | null>(null);
+
+function getTodayStr(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getNowDateTimeStr(): string {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  return `${getTodayStr()} ${h}:${min}`;
+}
+
+const MEDAL_POINTS: Record<OlympiadMedal, number> = {
+  Qızıl: 50,
+  Gümüş: 35,
+  Bürünc: 20,
+  Fərqlənmə: 10,
+};
+
+export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<SchoolState>(INITIAL_PUBLIC_SCHOOL_STATE);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  // Auth bearer token stays strictly in React memory (never persisted to localStorage)
+  const authTokenRef = useRef<string | null>(null);
+
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // ignore
+    }
+    return 'light';
+  });
+  const [lang, setLangState] = useState<AppLanguage>(() => {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'az' || saved === 'ru' || saved === 'en') return saved;
+    } catch {
+      // ignore
+    }
+    return 'az';
+  });
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [isAssessmentLockActive, setIsAssessmentLockActive] = useState(false);
+  const [activeAssessmentName, setActiveAssessmentName] = useState<string | null>(null);
+
+  const setAssessmentLock = useCallback((locked: boolean, examTitle?: string | null) => {
+    setIsAssessmentLockActive(locked);
+    setActiveAssessmentName(locked ? examTitle || null : null);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch {
+      // ignore
+    }
+  }, [lang]);
+
+  const setLang = useCallback((nextLang: AppLanguage) => {
+    setLangState(nextLang);
+  }, []);
+
+  const t = useCallback(
+    (key: TranslationKey): string => {
+      return TRANSLATIONS[lang][key] || TRANSLATIONS.az[key] || key;
+    },
+    [lang]
+  );
+
+  const currentUser = useMemo(() => {
+    if (!currentUserId) return null;
+    return state.users.find((u) => u.id === currentUserId) || null;
+  }, [state.users, currentUserId]);
+  const currentUserRef = useRef<SchoolUser | null>(currentUser);
+  currentUserRef.current = currentUser;
+
+  const wsRef = useRef<WebSocket | null>(null);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const showToast = useCallback(
+    (title: string, type: ToastMessage['type'] = 'success') => {
+      const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [...prev.slice(-3), { id, title, type }]);
+      setTimeout(() => {
+        dismissToast(id);
+      }, 3600);
+    },
+    [dismissToast]
+  );
+
+  const getBearerToken = useCallback(async (): Promise<string | null> => {
+    if (authTokenRef.current) return authTokenRef.current;
+    try {
+      return await getActiveFirebaseIdToken();
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const apiRequest = useCallback(
+    async <T = Record<string, unknown>>(
+      url: string,
+      options: { method?: string; body?: unknown; silentError?: boolean } = {}
+    ): Promise<T | null> => {
+      try {
+        const token = await getBearerToken();
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+        const res = await fetch(url, {
+          method: options.method || 'POST',
+          headers,
+          body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        });
+        const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+        if (!res.ok) {
+          if (!options.silentError) {
+            showToast(data.error || 'Server əməliyyatı tamamlanmadı.', 'error');
+          }
+          return null;
+        }
+        return data;
+      } catch {
+        if (!options.silentError) {
+          showToast('Şəbəkə xətası baş verdi.', 'error');
+        }
+        return null;
+      }
+    },
+    [getBearerToken, showToast]
+  );
+
+  // Hydrate public homepage data from PostgreSQL on mount
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/public/bootstrap');
+        if (!res.ok) return;
+        const snapshot = (await res.json()) as Partial<SchoolState>;
+        if (!cancelled && snapshot && Array.isArray(snapshot.classes)) {
+          setState((prev) => ({
+            ...prev,
+            classes: snapshot.classes || prev.classes,
+            rooms: snapshot.rooms || prev.rooms,
+            bellSchedule: snapshot.bellSchedule || prev.bellSchedule,
+            timetables: snapshot.timetables || prev.timetables,
+            news: snapshot.news || prev.news,
+            honors: snapshot.honors || prev.honors,
+            olympiads: snapshot.olympiads || prev.olympiads,
+            stemProjects: snapshot.stemProjects || prev.stemProjects,
+          }));
+        }
+      } catch {
+        // Fallback smoothly to initial seed if server warming up
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Auto-restore Firebase Google Auth session if user previously signed in with Google
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser || authTokenRef.current) return;
+      try {
+        const idToken = await fbUser.getIdToken();
+        const res = await fetch('/api/auth/firebase-sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { user?: SchoolUser; state?: SchoolState };
+        if (data.state && data.user) {
+          setState(data.state);
+          setCurrentUserId(data.user.id);
+        }
+      } catch {
+        // Ignore silent restore errors
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  // Real-time WebSocket connection for instant internal messaging (authenticated handshake)
+  useEffect(() => {
+    if (!currentUserId) {
+      if (wsRef.current) {
+        try {
+          wsRef.current.close();
+        } catch {
+          // ignore
+        }
+        wsRef.current = null;
+      }
+      return;
+    }
+
+    let disposed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const connect = () => {
+      if (disposed) return;
+      try {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+          void getBearerToken().then((token) => {
+            if (ws.readyState === WebSocket.OPEN && token) {
+              ws.send(JSON.stringify({ type: 'auth', token }));
+            } else if (ws.readyState === WebSocket.OPEN) {
+              ws.close();
+            }
+          });
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data) as {
+              type?: string;
+              messages?: ChatMessage[];
+              message?: ChatMessage;
+              senderId?: string;
+              recipientId?: string;
+            };
+
+            if (payload.type === 'auth:error') {
+              disposed = true;
+              ws.close();
+              return;
+            }
+
+            if (payload.type === 'chat:init' && Array.isArray(payload.messages)) {
+              setState((prev) => {
+                const map = new Map<string, ChatMessage>();
+                prev.chatMessages.forEach((m) => map.set(m.id, m));
+                payload.messages?.forEach((m) => {
+                  map.set(m.id, m);
+                });
+                return {
+                  ...prev,
+                  chatMessages: Array.from(map.values()).sort((a, b) =>
+                    a.createdAt.localeCompare(b.createdAt)
+                  ),
+                };
+              });
+            } else if (payload.type === 'chat:message' && payload.message) {
+              const incoming = payload.message;
+              let isNew = false;
+              setState((prev) => {
+                if (prev.chatMessages.some((m) => m.id === incoming.id)) {
+                  return prev;
+                }
+                isNew = true;
+                return {
+                  ...prev,
+                  chatMessages: [...prev.chatMessages, incoming],
+                };
+              });
+              const active = currentUserRef.current;
+              if (
+                isNew &&
+                active &&
+                incoming.recipientId === active.id &&
+                incoming.senderId !== active.id
+              ) {
+                showToast(
+                  `Yeni mesaj (${incoming.senderName}): ${incoming.text.slice(0, 48)}${
+                    incoming.text.length > 48 ? '...' : ''
+                  }`,
+                  'info'
+                );
+              }
+            } else if (
+              payload.type === 'chat:read' &&
+              payload.senderId &&
+              payload.recipientId
+            ) {
+              setState((prev) => ({
+                ...prev,
+                chatMessages: prev.chatMessages.map((m) =>
+                  m.senderId === payload.senderId && m.recipientId === payload.recipientId
+                    ? { ...m, readByRecipient: true }
+                    : m
+                ),
+              }));
+            }
+          } catch {
+            // ignore malformed frame
+          }
+        };
+
+        ws.onclose = () => {
+          if (!disposed) {
+            reconnectTimer = setTimeout(connect, 2500);
+          }
+        };
+      } catch {
+        // ignore connection errors
+      }
+    };
+
+    connect();
+    return () => {
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (wsRef.current) {
+        try {
+          wsRef.current.close();
+        } catch {
+          // ignore
+        }
+        wsRef.current = null;
+      }
+    };
+  }, [currentUserId, getBearerToken, showToast]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          user?: SchoolUser;
+          state?: SchoolState;
+          error?: string;
+        };
+        if (!res.ok || !data.token || !data.user || !data.state) {
+          return {
+            ok: false,
+            error: data.error || 'E-poçt ünvanı və ya şifrə yanlışdır.',
+          };
+        }
+        authTokenRef.current = data.token;
+        setState(data.state);
+        setCurrentUserId(data.user.id);
+        showToast(`Xoş gəldiniz, ${data.user.fullName}`, 'success');
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Serverə qoşularkən xəta baş verdi.' };
+      }
+    },
+    [showToast]
+  );
+
+  const quickLogin = useCallback(
+    async (role: UserRole) => {
+      try {
+        const res = await fetch('/api/auth/demo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          user?: SchoolUser;
+          state?: SchoolState;
+          error?: string;
+        };
+        if (!res.ok || !data.token || !data.user || !data.state) {
+          showToast(data.error || 'Demo giriş uğursuz oldu.', 'error');
+          return;
+        }
+        authTokenRef.current = data.token;
+        setState(data.state);
+        setCurrentUserId(data.user.id);
+        showToast(`${data.user.fullName} hesabına daxil olundu`, 'success');
+      } catch {
+        showToast('Serverə qoşularkən xəta baş verdi.', 'error');
+      }
+    },
+    [showToast]
+  );
+
+  const loginWithGoogle = useCallback(async () => {
+    try {
+      const cred = await signInWithGoogle();
+      const idToken = await cred.user.getIdToken();
+      const res = await fetch('/api/auth/firebase-sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        user?: SchoolUser;
+        state?: SchoolState;
+        error?: string;
+      };
+      if (!res.ok || !data.user || !data.state) {
+        return { ok: false, error: data.error || 'Google hesabı sinxronizasiya edilmədi.' };
+      }
+      authTokenRef.current = null; // use Firebase ID token dynamically
+      setState(data.state);
+      setCurrentUserId(data.user.id);
+      showToast(`Xoş gəldiniz, ${data.user.fullName}`, 'success');
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google girişi ləğv edildi.';
+      return { ok: false, error: msg };
+    }
+  }, [showToast]);
+
+  const logout = useCallback(() => {
+    authTokenRef.current = null;
+    setCurrentUserId(null);
+    logOutFirebase().catch(() => {});
+
+    // Close active WebSocket connection immediately
+    if (wsRef.current) {
+      try {
+        wsRef.current.close();
+      } catch {
+        // ignore
+      }
+      wsRef.current = null;
+    }
+
+    // Clear portal view keys from sessionStorage
+    try {
+      sessionStorage.removeItem('thfl147_view');
+      sessionStorage.removeItem('thfl147_public_page');
+    } catch {
+      // ignore
+    }
+
+    // Reset all private arrays in memory so zero user data remains after sign-out
+    setState((prev) => ({
+      ...prev,
+      users: [],
+      grades: [],
+      attendance: [],
+      homeworks: [],
+      homeworkSubmissions: [],
+      exams: [],
+      library: [],
+      messages: [],
+      chatMessages: [],
+      notifications: [],
+      quizzes: [],
+      quizAttempts: [],
+      approvalRequests: [],
+      substitutions: [],
+      roomBookings: [],
+      disciplineRecords: [],
+      directorAppointments: [],
+      auditLogs: [],
+    }));
+
+    showToast('Sistemdən təhlükəsiz çıxış edildi', 'info');
+  }, [showToast]);
+
+  const addDailyGrade = useCallback(
+    (
+      studentId: string,
+      classId: string,
+      subject: string,
+      value: 2 | 3 | 4 | 5,
+      note?: string
+    ) => {
+      setState((prev) => {
+        const existingIdx = prev.grades.findIndex(
+          (g) => g.studentId === studentId && g.subject === subject
+        );
+        const newDaily = {
+          id: `dg_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          date: getTodayStr(),
+          value,
+          note: note?.trim() || undefined,
+        };
+        const updatedGrades = [...prev.grades];
+        if (existingIdx >= 0) {
+          updatedGrades[existingIdx] = {
+            ...updatedGrades[existingIdx],
+            dailyGrades: [...updatedGrades[existingIdx].dailyGrades, newDaily],
+          };
+        } else {
+          updatedGrades.push({
+            id: `gr_${Date.now()}`,
+            studentId,
+            classId,
+            subject,
+            dailyGrades: [newDaily],
+            ksq: [],
+            bsq: null,
+          });
+        }
+        const student = prev.users.find((u) => u.id === studentId);
+        const newNotifications = [...prev.notifications];
+        newNotifications.unshift({
+          id: `not_${Date.now()}`,
+          targetRole: 'student',
+          targetUserId: studentId,
+          title: 'Yeni gündəlik qiymət',
+          message: `${subject} fənnindən "${value}" qiyməti jurnala əlavə edildi.`,
+          date: getNowDateTimeStr(),
+          read: false,
+        });
+        prev.users
+          .filter((u) => u.role === 'parent' && u.childIds?.includes(studentId))
+          .forEach((parent) => {
+            newNotifications.unshift({
+              id: `not_p_${Date.now()}_${parent.id}`,
+              targetRole: 'parent',
+              targetUserId: parent.id,
+              title: `${student?.fullName || 'Övladınız'} — Yeni qiymət`,
+              message: `${subject} fənnindən "${value}" qiyməti qeydə alındı.`,
+              date: getNowDateTimeStr(),
+              read: false,
+            });
+          });
+        return {
+          ...prev,
+          grades: updatedGrades,
+          notifications: newNotifications,
+        };
+      });
+      void apiRequest('/api/school/grades/daily', {
+        body: { studentId, classId, subject, value, note },
+      });
+      showToast('Qiymət uğurla yadda saxlanıldı', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const updateKsqBsq = useCallback(
+    (
+      studentId: string,
+      classId: string,
+      subject: string,
+      ksq: number[],
+      bsq: number | null
+    ) => {
+      setState((prev) => {
+        const existingIdx = prev.grades.findIndex(
+          (g) => g.studentId === studentId && g.subject === subject
+        );
+        const updatedGrades = [...prev.grades];
+        if (existingIdx >= 0) {
+          updatedGrades[existingIdx] = {
+            ...updatedGrades[existingIdx],
+            ksq,
+            bsq,
+          };
+        } else {
+          updatedGrades.push({
+            id: `gr_${Date.now()}`,
+            studentId,
+            classId,
+            subject,
+            dailyGrades: [],
+            ksq,
+            bsq,
+          });
+        }
+        return {
+          ...prev,
+          grades: updatedGrades,
+        };
+      });
+      void apiRequest('/api/school/grades/ksq-bsq', {
+        body: { studentId, classId, subject, ksq, bsq },
+      });
+      showToast('KSQ / BSQ balları yeniləndi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const saveAttendanceBatch = useCallback(
+    (
+      classId: string,
+      date: string,
+      period: number,
+      subject: string,
+      entries: { studentId: string; status: AttendanceStatus; reason?: string }[]
+    ) => {
+      setState((prev) => {
+        const filtered = prev.attendance.filter(
+          (a) => !(a.classId === classId && a.date === date && a.period === period)
+        );
+        const added = entries.map((e, idx) => ({
+          id: `att_${Date.now()}_${idx}`,
+          studentId: e.studentId,
+          classId,
+          date,
+          period,
+          subject,
+          status: e.status,
+          reason: e.reason,
+        }));
+        return {
+          ...prev,
+          attendance: [...added, ...filtered],
+        };
+      });
+      void apiRequest('/api/school/attendance/batch', {
+        body: { classId, date, period, subject, entries },
+      });
+      showToast('Davamiyyət jurnalı yadda saxlanıldı', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const addHomework = useCallback(
+    (hw: Omit<HomeworkItem, 'id' | 'completedByStudentIds'>) => {
+      const tempId = `hw_${Date.now()}`;
+      setState((prev) => {
+        const newHw: HomeworkItem = {
+          ...hw,
+          id: tempId,
+          completedByStudentIds: [],
+        };
+        const classStudents = prev.users.filter(
+          (u) => u.role === 'student' && u.classId === hw.classId
+        );
+        const addedNotifs = classStudents.map((st, idx) => ({
+          id: `not_hw_${Date.now()}_${idx}`,
+          targetRole: 'student' as const,
+          targetUserId: st.id,
+          title: `Yeni ev tapşırığı: ${hw.subject}`,
+          message: `"${hw.title}" — Son təhvil: ${hw.dueDate}`,
+          date: getNowDateTimeStr(),
+          read: false,
+        }));
+        return {
+          ...prev,
+          homeworks: [newHw, ...prev.homeworks],
+          notifications: [...addedNotifs, ...prev.notifications],
+        };
+      });
+      void apiRequest<{ homework?: HomeworkItem }>('/api/school/homeworks', { body: hw }).then(
+        (res) => {
+          if (res?.homework) {
+            setState((prev) => ({
+              ...prev,
+              homeworks: prev.homeworks.map((h) => (h.id === tempId ? res.homework! : h)),
+            }));
+          }
+        }
+      );
+      showToast('Ev tapşırığı əlavə edildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const toggleHomeworkComplete = useCallback(
+    (homeworkId: string, studentId: string) => {
+      setState((prev) => ({
+        ...prev,
+        homeworks: prev.homeworks.map((hw) => {
+          if (hw.id !== homeworkId) return hw;
+          const exists = hw.completedByStudentIds.includes(studentId);
+          return {
+            ...hw,
+            completedByStudentIds: exists
+              ? hw.completedByStudentIds.filter((id) => id !== studentId)
+              : [...hw.completedByStudentIds, studentId],
+          };
+        }),
+      }));
+      void apiRequest('/api/school/homeworks/toggle', {
+        body: { homeworkId, studentId },
+      });
+      showToast('Tapşırıq statusu yeniləndi', 'info');
+    },
+    [apiRequest, showToast]
+  );
+
+  const addExam = useCallback(
+    (exam: Omit<ExamItem, 'id'>) => {
+      const tempId = `ex_${Date.now()}`;
+      setState((prev) => {
+        const newExam: ExamItem = {
+          ...exam,
+          id: tempId,
+        };
+        const classStudents = prev.users.filter(
+          (u) => u.role === 'student' && u.classId === exam.classId
+        );
+        const addedNotifs = classStudents.map((st, idx) => ({
+          id: `not_ex_${Date.now()}_${idx}`,
+          targetRole: 'student' as const,
+          targetUserId: st.id,
+          title: `${exam.type} imtahanı təyin edildi`,
+          message: `${exam.subject} — ${exam.date} saat ${exam.time} (Otaq ${exam.room})`,
+          date: getNowDateTimeStr(),
+          read: false,
+        }));
+        return {
+          ...prev,
+          exams: [newExam, ...prev.exams],
+          notifications: [...addedNotifs, ...prev.notifications],
+        };
+      });
+      void apiRequest<{ exam?: ExamItem }>('/api/school/exams', { body: exam }).then((res) => {
+        if (res?.exam) {
+          setState((prev) => ({
+            ...prev,
+            exams: prev.exams.map((e) => (e.id === tempId ? res.exam! : e)),
+          }));
+        }
+      });
+      showToast('İmtahan cədvələ əlavə edildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const sendParentMessage = useCallback(
+    (msg: Omit<ParentMessage, 'id' | 'createdAt' | 'status'>) => {
+      const tempId = `msg_${Date.now()}`;
+      setState((prev) => {
+        const newMsg: ParentMessage = {
+          ...msg,
+          id: tempId,
+          createdAt: getNowDateTimeStr(),
+          status: 'Gözləmədə',
+        };
+        const newNotif = {
+          id: `not_msg_${Date.now()}`,
+          targetRole: 'teacher' as const,
+          targetUserId: msg.recipientTeacherId,
+          title: `Yeni valideyn müraciəti (${msg.type})`,
+          message: `${msg.parentName} (${msg.studentName}): ${msg.subject}`,
+          date: getNowDateTimeStr(),
+          read: false,
+        };
+        return {
+          ...prev,
+          messages: [newMsg, ...prev.messages],
+          notifications: [newNotif, ...prev.notifications],
+        };
+      });
+      void apiRequest<{ message?: ParentMessage }>('/api/school/parent-messages', {
+        body: msg,
+      }).then((res) => {
+        if (res?.message) {
+          setState((prev) => ({
+            ...prev,
+            messages: prev.messages.map((m) => (m.id === tempId ? res.message! : m)),
+          }));
+        }
+      });
+      showToast('Müraciətiniz müəllimə göndərildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const replyParentMessage = useCallback(
+    (messageId: string, reply: string, newStatus: ParentMessage['status']) => {
+      setState((prev) => {
+        const msg = prev.messages.find((m) => m.id === messageId);
+        const updatedMessages = prev.messages.map((m) =>
+          m.id === messageId ? { ...m, reply, status: newStatus } : m
+        );
+        const newNotifs = [...prev.notifications];
+        if (msg) {
+          newNotifs.unshift({
+            id: `not_rep_${Date.now()}`,
+            targetRole: 'parent',
+            targetUserId: msg.parentId,
+            title: 'Müraciətinizə cavab verildi',
+            message: `${msg.recipientName}: "${reply.slice(0, 70)}..."`,
+            date: getNowDateTimeStr(),
+            read: false,
+          });
+        }
+        return {
+          ...prev,
+          messages: updatedMessages,
+          notifications: newNotifs,
+        };
+      });
+      void apiRequest('/api/school/parent-messages/reply', {
+        body: { messageId, reply, status: newStatus },
+      });
+      showToast('Cavab göndərildi və status yeniləndi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const sendBroadcastToParents = useCallback(
+    (classId: string, title: string, message: string) => {
+      setState((prev) => {
+        const studentIds = prev.users
+          .filter((u) => u.role === 'student' && u.classId === classId)
+          .map((s) => s.id);
+        const parents = prev.users.filter(
+          (u) => u.role === 'parent' && u.childIds?.some((cid) => studentIds.includes(cid))
+        );
+        const newNotifs = parents.map((p, idx) => ({
+          id: `not_br_${Date.now()}_${idx}`,
+          targetRole: 'parent' as const,
+          targetUserId: p.id,
+          title,
+          message,
+          date: getNowDateTimeStr(),
+          read: false,
+        }));
+        return {
+          ...prev,
+          notifications: [...newNotifs, ...prev.notifications],
+        };
+      });
+      void apiRequest('/api/school/notifications/broadcast', {
+        body: { classId, title, message },
+      });
+      showToast('Sinif valideynlərinə bildiriş göndərildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const sendRiskAlertToParent = useCallback(
+    (studentId: string, reasons: string[]) => {
+      setState((prev) => {
+        const student = prev.users.find((u) => u.id === studentId);
+        const parents = prev.users.filter(
+          (u) => u.role === 'parent' && u.childIds?.includes(studentId)
+        );
+        const messageText = `${
+          currentUserRef.current?.fullName || 'Müəllim'
+        } tərəfindən xəbərdarlıq: ${reasons.join('; ')}`;
+        const created =
+          parents.length > 0
+            ? parents.map((p, idx) => ({
+                id: `not_risk_${Date.now()}_${idx}`,
+                targetRole: 'parent' as const,
+                targetUserId: p.id,
+                title: `Erkən risk radarı: ${student?.fullName || ''}`,
+                message: messageText,
+                date: getNowDateTimeStr(),
+                read: false,
+              }))
+            : [
+                {
+                  id: `not_risk_st_${Date.now()}`,
+                  targetRole: 'student' as const,
+                  targetUserId: studentId,
+                  title: `Erkən risk radarı: ${student?.fullName || ''}`,
+                  message: messageText,
+                  date: getNowDateTimeStr(),
+                  read: false,
+                },
+              ];
+        return {
+          ...prev,
+          notifications: [...created, ...prev.notifications],
+        };
+      });
+      void apiRequest('/api/school/notifications/risk-alert', {
+        body: { studentId, reasons },
+      });
+      showToast('Valideynə rəsmi risk xəbərdarlığı göndərildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+      }));
+      void apiRequest('/api/school/notifications/read', {
+        body: { id },
+        silentError: true,
+      });
+    },
+    [apiRequest]
+  );
+
+  const markAllNotificationsRead = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+    }));
+    void apiRequest('/api/school/notifications/read', {
+      body: {},
+      silentError: true,
+    });
+  }, [apiRequest]);
+
+  const createUser = useCallback(
+    async (user: Omit<SchoolUser, 'id'> & { parentId?: string }) => {
+      const exists = state.users.some(
+        (u) => u.email.toLowerCase() === user.email.trim().toLowerCase()
+      );
+      if (exists) {
+        return { ok: false, error: 'Bu e-poçt ünvanı ilə artıq istifadəçi mövcuddur.' };
+      }
+      const res = await apiRequest<{ user?: SchoolUser }>('/api/school/users', { body: user });
+      if (!res?.user) {
+        return { ok: false, error: 'İstifadəçi yaradılmadı.' };
+      }
+      setState((prev) => {
+        let updatedUsers = [res.user!, ...prev.users];
+        if (user.parentId) {
+          updatedUsers = updatedUsers.map((u) => {
+            if (u.id === user.parentId) {
+              const currentChildIds = Array.isArray(u.childIds) ? u.childIds : [];
+              if (!currentChildIds.includes(res.user!.id)) {
+                return { ...u, childIds: [...currentChildIds, res.user!.id] };
+              }
+            }
+            return u;
+          });
+        }
+        return {
+          ...prev,
+          users: updatedUsers,
+        };
+      });
+      showToast(`${res.user.fullName} hesabı yaradıldı`, 'success');
+      return { ok: true };
+    },
+    [state.users, apiRequest, showToast]
+  );
+
+  const bulkImportStudents = useCallback(
+    (rows: { fullName: string; email: string; className: string; password?: string }[]) => {
+      let addedCount = 0;
+      setState((prev) => {
+        const existingEmails = new Set(prev.users.map((u) => u.email.toLowerCase()));
+        const newUsers: SchoolUser[] = [];
+        rows.forEach((row, idx) => {
+          const email = row.email.trim().toLowerCase();
+          if (!email || !row.fullName.trim() || existingEmails.has(email)) return;
+          const matchedClass =
+            prev.classes.find(
+              (c) => c.name.toLowerCase() === row.className.trim().toLowerCase()
+            ) || prev.classes[0];
+          existingEmails.add(email);
+          addedCount++;
+          newUsers.push({
+            id: `u_student_bulk_${Date.now()}_${idx}`,
+            fullName: row.fullName.trim(),
+            email,
+            password: '',
+            role: 'student',
+            classId: matchedClass?.id,
+          });
+        });
+        return {
+          ...prev,
+          users: [...newUsers, ...prev.users],
+        };
+      });
+      if (addedCount > 0) {
+        void apiRequest<{ users?: SchoolUser[] }>('/api/school/users/bulk', {
+          body: { rows },
+        }).then((res) => {
+          if (res?.users) {
+            void apiRequest<{ state?: SchoolState }>('/api/school/state', {
+              method: 'GET',
+              silentError: true,
+            }).then((full) => {
+              if (full?.state) setState(full.state);
+            });
+          }
+        });
+        showToast(`${addedCount} şagird hesabı toplu əlavə edildi`, 'success');
+      } else {
+        showToast('Yeni şagird əlavə edilmədi (e-poçtlar mövcud və ya boşdur)', 'warning');
+      }
+      return addedCount;
+    },
+    [apiRequest, showToast]
+  );
+
+  const resetUserPassword = useCallback(
+    async (
+      userId: string,
+      newPassword: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const res = await apiRequest<{ ok?: boolean; error?: string }>(
+          '/api/school/users/reset-password',
+          {
+            body: { userId, newPassword },
+          }
+        );
+        if (res && res.ok !== false) {
+          showToast('İstifadəçi şifrəsi uğurla yeniləndi', 'success');
+          return { ok: true };
+        }
+        const errMsg = res?.error || 'Şifrə yenilənmədi.';
+        showToast(errMsg, 'error');
+        return { ok: false, error: errMsg };
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : 'Şifrə yenilənmədi.';
+        showToast(errMsg, 'error');
+        return { ok: false, error: errMsg };
+      }
+    },
+    [apiRequest, showToast]
+  );
+
+  const changeOwnPassword = useCallback(
+    async (
+      currentPassword: string,
+      newPassword: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const token = await getBearerToken();
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !data.ok) {
+          return { ok: false, error: data.error || 'Şifrə dəyişdirilmədi.' };
+        }
+        showToast('Şifrəniz uğurla yeniləndi', 'success');
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Serverə qoşularkən xəta baş verdi.' };
+      }
+    },
+    [getBearerToken, showToast]
+  );
+
+  const createClass = useCallback(
+    (name: string, gradeLevel: number, section: SectionType, room: string) => {
+      const id = `${name.replace(/\s+/g, '_')}_${Date.now().toString().slice(-4)}`;
+      const newClass: SchoolClass = {
+        id,
+        name: name.trim(),
+        gradeLevel,
+        section,
+        room: room.trim() || '101',
+      };
+      setState((prev) => ({
+        ...prev,
+        classes: [...prev.classes, newClass],
+      }));
+      void apiRequest<{ classItem?: SchoolClass }>('/api/school/classes', {
+        body: { name, gradeLevel, section, room },
+      }).then((res) => {
+        if (res?.classItem) {
+          setState((prev) => ({
+            ...prev,
+            classes: prev.classes.map((c) => (c.id === id ? res.classItem! : c)),
+          }));
+        }
+      });
+      showToast(`${newClass.name} sinfi yaradıldı`, 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const updateTimetableSlot = useCallback(
+    (slot: Omit<TimetableSlot, 'id'> & { id?: string }) => {
+      setState((prev) => {
+        const existingIdx = prev.timetables.findIndex(
+          (t) =>
+            t.classId === slot.classId && t.day === slot.day && t.period === slot.period
+        );
+        const updated = [...prev.timetables];
+        if (existingIdx >= 0) {
+          updated[existingIdx] = {
+            ...updated[existingIdx],
+            subject: slot.subject,
+            teacherName: slot.teacherName,
+            room: slot.room,
+          };
+        } else {
+          updated.push({
+            id: slot.id || `tt_${Date.now()}`,
+            classId: slot.classId,
+            day: slot.day,
+            period: slot.period,
+            subject: slot.subject,
+            teacherName: slot.teacherName,
+            room: slot.room,
+          });
+        }
+        return {
+          ...prev,
+          timetables: updated,
+        };
+      });
+      void apiRequest('/api/school/timetable', { body: slot });
+      showToast('Dərs cədvəli yeniləndi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const updateBellSchedule = useCallback(
+    (slots: BellSlot[]) => {
+      setState((prev) => ({
+        ...prev,
+        bellSchedule: [...slots].sort((a, b) => a.period - b.period),
+      }));
+      void apiRequest('/api/school/bell-schedule', { body: { slots } });
+      showToast('Zəng cədvəli yeniləndi — Ana səhifədə aktivləşdi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const addNewsItem = useCallback(
+    (item: Omit<NewsItem, 'id'>) => {
+      const tempId = `news_${Date.now()}`;
+      setState((prev) => ({
+        ...prev,
+        news: [{ ...item, id: tempId }, ...prev.news],
+      }));
+      void apiRequest<{ item?: NewsItem }>('/api/school/news', { body: item }).then((res) => {
+        if (res?.item) {
+          setState((prev) => ({
+            ...prev,
+            news: prev.news.map((n) => (n.id === tempId ? res.item! : n)),
+          }));
+        }
+      });
+      showToast('Yeni yazı dərc edildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const updateNewsItem = useCallback(
+    (item: NewsItem) => {
+      setState((prev) => ({
+        ...prev,
+        news: prev.news.map((n) => (n.id === item.id ? item : n)),
+      }));
+      void apiRequest(`/api/school/news/${encodeURIComponent(item.id)}`, {
+        method: 'PUT',
+        body: item,
+      });
+      showToast('Yazı uğurla redaktə edildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const deleteNewsItem = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        news: prev.news.filter((n) => n.id !== id),
+      }));
+      void apiRequest(`/api/school/news/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      showToast('Yazı silindi', 'info');
+    },
+    [apiRequest, showToast]
+  );
+
+  const resetToDemo = useCallback(async () => {
+    const res = await apiRequest<{ state?: SchoolState }>('/api/school/reset-demo', {
+      method: 'POST',
+    });
+    if (res?.state) {
+      setState(res.state);
+      showToast('Bütün məlumatlar ilkin demo vəziyyətinə qaytarıldı', 'info');
+    }
+  }, [apiRequest, showToast]);
+
+  const unreadChatCount = useMemo(() => {
+    if (!currentUser) return 0;
+    return state.chatMessages.filter(
+      (m) => m.recipientId === currentUser.id && !m.readByRecipient
+    ).length;
+  }, [state.chatMessages, currentUser]);
+
+  const sendChatMessage = useCallback(
+    (recipientId: string, text: string, studentName?: string) => {
+      const sender = currentUserRef.current;
+      const cleanText = sanitizePlainText(text, { maxLength: 2000, multiline: true });
+      if (!sender || !cleanText) return;
+      const recipient = state.users.find((u) => u.id === recipientId);
+      if (!recipient) return;
+
+      const msg: ChatMessage = {
+        id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        senderId: sender.id,
+        senderName: sender.fullName,
+        senderRole: sender.role,
+        recipientId: recipient.id,
+        recipientName: recipient.fullName,
+        studentName: studentName ? sanitizePlainText(studentName, { maxLength: 140 }) : undefined,
+        text: cleanText,
+        createdAt: getNowDateTimeStr(),
+        readByRecipient: false,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        chatMessages: [...prev.chatMessages, msg],
+      }));
+
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'chat:send', message: msg }));
+      }
+      showToast('Mesaj göndərildi', 'success');
+    },
+    [state.users, showToast]
+  );
+
+  const markConversationRead = useCallback((otherUserId: string) => {
+    const active = currentUserRef.current;
+    if (!active) return;
+
+    setState((prev) => {
+      const hasUnread = prev.chatMessages.some(
+        (m) =>
+          m.senderId === otherUserId &&
+          m.recipientId === active.id &&
+          !m.readByRecipient
+      );
+      if (!hasUnread) return prev;
+      return {
+        ...prev,
+        chatMessages: prev.chatMessages.map((m) =>
+          m.senderId === otherUserId && m.recipientId === active.id
+            ? { ...m, readByRecipient: true }
+            : m
+        ),
+      };
+    });
+
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: 'chat:markRead',
+          senderId: otherUserId,
+          recipientId: active.id,
+        })
+      );
+    }
+  }, []);
+
+  const createOnlineQuiz = useCallback(
+    (quiz: Omit<OnlineQuiz, 'id' | 'createdAt'>) => {
+      const tempId = `quiz_${Date.now()}`;
+      const newQuiz: OnlineQuiz = {
+        ...quiz,
+        id: tempId,
+        createdAt: getTodayStr(),
+      };
+      setState((prev) => {
+        const students = prev.users.filter(
+          (u) => u.role === 'student' && u.classId === quiz.classId
+        );
+        const newNotifs = students.map((st, idx) => ({
+          id: `not_quiz_${Date.now()}_${idx}`,
+          targetRole: 'student' as const,
+          targetUserId: st.id,
+          title: `Yeni onlayn test: ${quiz.subject}`,
+          message: `"${quiz.title}" (${quiz.questions.length} sual, ${quiz.durationMinutes} dəq) test mərkəzinə əlavə edildi.`,
+          date: getNowDateTimeStr(),
+          read: false,
+        }));
+        return {
+          ...prev,
+          quizzes: [newQuiz, ...prev.quizzes],
+          notifications: [...newNotifs, ...prev.notifications],
+        };
+      });
+      void apiRequest<{ quiz?: OnlineQuiz }>('/api/school/quizzes', { body: quiz }).then(
+        (res) => {
+          if (res?.quiz) {
+            setState((prev) => ({
+              ...prev,
+              quizzes: prev.quizzes.map((q) => (q.id === tempId ? res.quiz! : q)),
+            }));
+          }
+        }
+      );
+      showToast('Yeni onlayn test dərc edildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const verifyQuizPin = useCallback(
+    async (
+      quizId: string,
+      pin: string
+    ): Promise<{ ok: boolean; quiz?: OnlineQuiz; error?: string }> => {
+      try {
+        const token = await getBearerToken();
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch('/api/school/quizzes/verify-pin', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ quizId, pin: sanitizePlainText(pin, { maxLength: 16 }) }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          quiz?: OnlineQuiz;
+          error?: string;
+        };
+        if (!res.ok || !data.ok) {
+          return { ok: false, error: data.error || t('kioskPinError') };
+        }
+        return { ok: true, quiz: data.quiz };
+      } catch {
+        return { ok: false, error: 'Şəbəkə xətası baş verdi.' };
+      }
+    },
+    [getBearerToken, t]
+  );
+
+  const fetchQuizReview = useCallback(
+    async (quizId: string): Promise<OnlineQuiz | null> => {
+      const res = await apiRequest<{ quiz?: OnlineQuiz }>(
+        `/api/school/quizzes/${encodeURIComponent(quizId)}/review`,
+        { method: 'GET' }
+      );
+      return res?.quiz || null;
+    },
+    [apiRequest]
+  );
+
+  const submitQuizAttempt = useCallback(
+    async (
+      quizId: string,
+      answers: Record<string, number>,
+      options?: { kioskUsed?: boolean; tabSwitchCount?: number }
+    ): Promise<{ attempt: QuizAttempt; gradedQuiz?: OnlineQuiz } | null> => {
+      const active = currentUserRef.current;
+      if (!active) return null;
+
+      const res = await apiRequest<{
+        attempt?: QuizAttempt;
+        gradedQuiz?: OnlineQuiz;
+        gradeRecord?: import('../types/school').GradeRecord;
+        notification?: import('../types/school').NotificationItem;
+      }>('/api/school/quizzes/attempt', {
+        body: {
+          quizId,
+          answers,
+          kioskUsed: Boolean(options?.kioskUsed),
+          tabSwitchCount: options?.tabSwitchCount ?? 0,
+        },
+      });
+
+      if (!res?.attempt) {
+        return null;
+      }
+
+      const serverAttempt = res.attempt;
+      setState((prev) => {
+        let updatedGrades = prev.grades;
+        if (res.gradeRecord) {
+          const idx = prev.grades.findIndex((g) => g.id === res.gradeRecord!.id);
+          if (idx >= 0) {
+            updatedGrades = [...prev.grades];
+            updatedGrades[idx] = res.gradeRecord;
+          } else {
+            updatedGrades = [...prev.grades, res.gradeRecord];
+          }
+        }
+        return {
+          ...prev,
+          quizAttempts: [serverAttempt, ...prev.quizAttempts],
+          grades: updatedGrades,
+          notifications: res.notification
+            ? [res.notification, ...prev.notifications]
+            : prev.notifications,
+        };
+      });
+
+      const assessmentType = serverAttempt.assessmentType || 'Practice';
+      showToast(
+        serverAttempt.syncedToJournal
+          ? `${assessmentType} tamamlandı: ${serverAttempt.percentage}% (${serverAttempt.grade5}) — Jurnala yazıldı`
+          : `Test tamamlandı! Nəticə: ${serverAttempt.percentage}% (Qiymət: ${serverAttempt.grade5})`,
+        'success'
+      );
+
+      return { attempt: serverAttempt, gradedQuiz: res.gradedQuiz };
+    },
+    [apiRequest, showToast]
+  );
+
+  const addOlympiadEntry = useCallback(
+    (payload: {
+      studentId: string;
+      subject: string;
+      competition: string;
+      level?: 'Respublika' | 'Beynəlxalq' | 'Şəhər';
+      medal: OlympiadMedal;
+      mentorTeacher?: string;
+      date?: string;
+    }) => {
+      const active = currentUserRef.current;
+      const student = state.users.find((u) => u.id === payload.studentId);
+      const cls = state.classes.find((c) => c.id === student?.classId);
+      const tempId = `oly_${Date.now()}`;
+      const newEntry: OlympiadEntry = {
+        id: tempId,
+        studentId: payload.studentId,
+        studentName: student?.fullName || 'Şagird',
+        classId: student?.classId || '10A_Az',
+        className: cls?.name || '10A Az',
+        subject: payload.subject.trim(),
+        competition: payload.competition.trim(),
+        medal: payload.medal,
+        points: MEDAL_POINTS[payload.medal] || 10,
+        date: payload.date || getTodayStr(),
+        mentorTeacher: payload.mentorTeacher?.trim() || active?.fullName || 'Fənn müəllimi',
+      };
+      setState((prev) => ({
+        ...prev,
+        olympiads: [newEntry, ...prev.olympiads],
+      }));
+      void apiRequest<{ entry?: OlympiadEntry }>('/api/school/olympiads', {
+        body: payload,
+      }).then((res) => {
+        if (res?.entry) {
+          setState((prev) => ({
+            ...prev,
+            olympiads: prev.olympiads.map((o) => (o.id === tempId ? res.entry! : o)),
+          }));
+        }
+      });
+      showToast('Olimpiada nailiyyəti liqaya əlavə edildi', 'success');
+    },
+    [state.users, state.classes, apiRequest, showToast]
+  );
+
+  const addStemProject = useCallback(
+    (payload: {
+      title: string;
+      category: StemCategory;
+      classId?: string;
+      summary: string;
+      teamMembers?: string;
+      mentorName?: string;
+      status?: StemProjectStatus;
+      score?: number;
+    }) => {
+      const active = currentUserRef.current;
+      const targetClassId = payload.classId || active?.classId || state.classes[0]?.id || '10A_Az';
+      const cls = state.classes.find((c) => c.id === targetClassId);
+      const tempId = `stem_${Date.now()}`;
+      const newProject: StemProject = {
+        id: tempId,
+        title: payload.title.trim(),
+        category: payload.category,
+        classId: targetClassId,
+        className: cls?.name || '10A Az',
+        teamMembers: payload.teamMembers?.trim() || active?.fullName || 'Komanda',
+        mentorName: payload.mentorName?.trim() || 'Həsənov Tural',
+        summary: payload.summary.trim(),
+        status: payload.status || 'Hazırlanır',
+        score: payload.score ?? 85,
+        createdAt: getTodayStr(),
+      };
+      setState((prev) => ({
+        ...prev,
+        stemProjects: [newProject, ...prev.stemProjects],
+      }));
+      void apiRequest<{ project?: StemProject }>('/api/school/stem-projects', {
+        body: payload,
+      }).then((res) => {
+        if (res?.project) {
+          setState((prev) => ({
+            ...prev,
+            stemProjects: prev.stemProjects.map((p) => (p.id === tempId ? res.project! : p)),
+          }));
+        }
+      });
+      showToast('STEM layihəsi uğurla qeydə alındı', 'success');
+    },
+    [state.classes, apiRequest, showToast]
+  );
+
+  const appendLocalAudit = useCallback(
+    (actionType: string, targetSummary: string, details: string): AuditLogEntry => {
+      const actor = currentUserRef.current;
+      return {
+        id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        timestamp: getNowDateTimeStr(),
+        actorName: actor?.fullName || 'Direktor',
+        actorRole: actor?.role || 'admin',
+        actionType,
+        targetSummary,
+        details,
+      };
+    },
+    []
+  );
+
+  const deleteExam = useCallback(
+    (examId: string) => {
+      setState((prev) => ({
+        ...prev,
+        exams: prev.exams.filter((e) => e.id !== examId),
+        auditLogs: [
+          appendLocalAudit('KSQ/BSQ ləğvi', `İmtahan #${examId}`, 'Planlanmış summativ cədvəldən silindi.'),
+          ...prev.auditLogs,
+        ],
+      }));
+      void apiRequest(`/api/school/exams/${encodeURIComponent(examId)}`, { method: 'DELETE' });
+      showToast('İmtahan cədvəldən silindi', 'info');
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const submitApprovalRequest = useCallback(
+    (payload: {
+      kind: ApprovalKind;
+      title: string;
+      classId?: string;
+      date: string;
+      details: string;
+    }) => {
+      const actor = currentUserRef.current;
+      const tempId = `appr_${Date.now()}`;
+      const newReq: ApprovalRequest = {
+        id: tempId,
+        kind: payload.kind,
+        title: payload.title.trim(),
+        requesterName: actor?.fullName || 'İstifadəçi',
+        requesterRole: actor?.role || 'teacher',
+        classId: payload.classId,
+        date: payload.date,
+        details: payload.details.trim(),
+        status: 'Gözləmədə',
+        createdAt: getNowDateTimeStr(),
+      };
+      setState((prev) => ({
+        ...prev,
+        approvalRequests: [newReq, ...prev.approvalRequests],
+      }));
+      void apiRequest<{ approval?: ApprovalRequest }>('/api/school/approvals', {
+        body: payload,
+      }).then((res) => {
+        if (res?.approval) {
+          setState((prev) => ({
+            ...prev,
+            approvalRequests: prev.approvalRequests.map((a) => (a.id === tempId ? res.approval! : a)),
+          }));
+        }
+      });
+      showToast('Sorğu direktor təsdiqinə göndərildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const reviewApprovalRequest = useCallback(
+    (id: string, status: ApprovalStatus, rejectionReason?: string) => {
+      const actor = currentUserRef.current;
+      const reviewedAt = getNowDateTimeStr();
+      const reviewedBy = actor?.fullName || 'Direktor';
+      setState((prev) => {
+        const target = prev.approvalRequests.find((a) => a.id === id);
+        return {
+          ...prev,
+          approvalRequests: prev.approvalRequests.map((a) =>
+            a.id === id
+              ? {
+                  ...a,
+                  status,
+                  reviewedBy,
+                  reviewedAt,
+                  rejectionReason: status === 'Rədd edildi' ? rejectionReason?.trim() : undefined,
+                }
+              : a
+          ),
+          auditLogs: [
+            appendLocalAudit(
+              'Təsdiq əməliyyatı',
+              target?.title || `Sorğu #${id}`,
+              status === 'Təsdiqləndi'
+                ? 'Direktor tərəfindən təsdiqləndi.'
+                : `Rədd edildi. Səbəb: ${rejectionReason?.trim() || 'Qeyd edilməyib'}`
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      void apiRequest('/api/school/approvals/review', {
+        body: { id, status, rejectionReason },
+      });
+      showToast(
+        status === 'Təsdiqləndi' ? 'Sorğu təsdiqləndi' : 'Sorğu rədd edildi',
+        status === 'Təsdiqləndi' ? 'success' : 'warning'
+      );
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const addSubstitution = useCallback(
+    (payload: {
+      absentTeacherId: string;
+      substituteTeacherId: string;
+      classId: string;
+      subject: string;
+      date: string;
+      period: number;
+      note?: string;
+    }) => {
+      const absent = state.users.find((u) => u.id === payload.absentTeacherId);
+      const sub = state.users.find((u) => u.id === payload.substituteTeacherId);
+      const tempId = `sub_${Date.now()}`;
+      const newSub: TeacherSubstitution = {
+        id: tempId,
+        absentTeacherId: payload.absentTeacherId,
+        absentTeacherName: absent?.fullName || 'Müəllim',
+        substituteTeacherId: payload.substituteTeacherId,
+        substituteTeacherName: sub?.fullName || 'Əvəzedici müəllim',
+        classId: payload.classId,
+        subject: payload.subject.trim(),
+        date: payload.date,
+        period: payload.period,
+        note: payload.note?.trim(),
+        createdAt: getNowDateTimeStr(),
+      };
+      setState((prev) => ({
+        ...prev,
+        substitutions: [newSub, ...prev.substitutions],
+        auditLogs: [
+          appendLocalAudit(
+            'Əvəzetmə təyinatı',
+            `${newSub.subject} (${newSub.period}-ci dərs)`,
+            `${newSub.absentTeacherName} əvəzinə ${newSub.substituteTeacherName} təyin edildi (${newSub.date}).`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      void apiRequest<{ substitution?: TeacherSubstitution }>('/api/school/substitutions', {
+        body: payload,
+      }).then((res) => {
+        if (res?.substitution) {
+          setState((prev) => ({
+            ...prev,
+            substitutions: prev.substitutions.map((s) => (s.id === tempId ? res.substitution! : s)),
+          }));
+        }
+      });
+      showToast('Əvəzedici müəllim təyin edildi', 'success');
+    },
+    [state.users, apiRequest, appendLocalAudit, showToast]
+  );
+
+  const deleteSubstitution = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        substitutions: prev.substitutions.filter((s) => s.id !== id),
+      }));
+      void apiRequest(`/api/school/substitutions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      showToast('Əvəzetmə qeydi silindi', 'info');
+    },
+    [apiRequest, showToast]
+  );
+
+  const createRoomBooking = useCallback(
+    (payload: { roomName: string; date: string; period: number; purpose: string }) => {
+      const actor = currentUserRef.current;
+      const tempId = `rb_${Date.now()}`;
+      const newBooking: RoomResourceBooking = {
+        id: tempId,
+        roomName: payload.roomName.trim(),
+        date: payload.date,
+        period: payload.period,
+        teacherId: actor?.id || '',
+        teacherName: actor?.fullName || 'Müəllim',
+        purpose: payload.purpose.trim(),
+        status: actor?.role === 'admin' ? 'Təsdiqləndi' : 'Gözləmədə',
+        createdAt: getNowDateTimeStr(),
+      };
+      setState((prev) => ({
+        ...prev,
+        roomBookings: [newBooking, ...prev.roomBookings],
+      }));
+      void apiRequest<{ booking?: RoomResourceBooking }>('/api/school/room-bookings', {
+        body: payload,
+      }).then((res) => {
+        if (res?.booking) {
+          setState((prev) => ({
+            ...prev,
+            roomBookings: prev.roomBookings.map((b) => (b.id === tempId ? res.booking! : b)),
+          }));
+        }
+      });
+      showToast(
+        actor?.role === 'admin' ? 'Otaq bronu təsdiq edildi' : 'Otaq bron sorğusu göndərildi',
+        'success'
+      );
+    },
+    [apiRequest, showToast]
+  );
+
+  const reviewRoomBooking = useCallback(
+    (id: string, status: ApprovalStatus, rejectionReason?: string) => {
+      setState((prev) => {
+        const booking = prev.roomBookings.find((b) => b.id === id);
+        return {
+          ...prev,
+          roomBookings: prev.roomBookings.map((b) =>
+            b.id === id
+              ? {
+                  ...b,
+                  status,
+                  rejectionReason: status === 'Rədd edildi' ? rejectionReason?.trim() : undefined,
+                }
+              : b
+          ),
+          auditLogs: [
+            appendLocalAudit(
+              'Otaq bronu qərarı',
+              booking ? `${booking.roomName} (${booking.date})` : `Bron #${id}`,
+              `Status: ${status}${rejectionReason ? ` (${rejectionReason})` : ''}`
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      void apiRequest('/api/school/room-bookings/review', {
+        body: { id, status, rejectionReason },
+      });
+      showToast(
+        status === 'Təsdiqləndi' ? 'Otaq bronu təsdiqləndi' : 'Otaq bronu rədd edildi',
+        status === 'Təsdiqləndi' ? 'success' : 'warning'
+      );
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const transferStudentClass = useCallback(
+    async (studentId: string, newClassId: string) => {
+      setState((prev) => {
+        const student = prev.users.find((u) => u.id === studentId);
+        const oldCls = prev.classes.find((c) => c.id === student?.classId)?.name || '—';
+        const newCls = prev.classes.find((c) => c.id === newClassId)?.name || newClassId;
+        return {
+          ...prev,
+          users: prev.users.map((u) => (u.id === studentId ? { ...u, classId: newClassId } : u)),
+          grades: prev.grades.map((g) => (g.studentId === studentId ? { ...g, classId: newClassId } : g)),
+          attendance: prev.attendance.map((a) =>
+            a.studentId === studentId ? { ...a, classId: newClassId } : a
+          ),
+          auditLogs: [
+            appendLocalAudit(
+              'Şagird sinif köçürməsi',
+              student?.fullName || studentId,
+              `${oldCls} → ${newCls} (bütün qiymət və davamiyyət tarixçəsi daşındı).`
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      await apiRequest('/api/school/students/transfer', { body: { studentId, newClassId } });
+      showToast('Şagird yeni sinfə köçürüldü və bütün tarixçə daşındı', 'success');
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const archiveStudent = useCallback(
+    async (studentId: string, archived: boolean, archiveReason?: string) => {
+      const archivedAt = archived ? getTodayStr() : undefined;
+      setState((prev) => {
+        const student = prev.users.find((u) => u.id === studentId);
+        return {
+          ...prev,
+          users: prev.users.map((u) =>
+            u.id === studentId
+              ? {
+                  ...u,
+                  archived,
+                  archivedAt,
+                  archiveReason: archived ? archiveReason?.trim() : undefined,
+                }
+              : u
+          ),
+          auditLogs: [
+            appendLocalAudit(
+              archived ? 'Şagird arxivləmə' : 'Arxivdən bərpa',
+              student?.fullName || studentId,
+              archived
+                ? `Arxivə keçirildi. Səbəb: ${archiveReason?.trim() || 'Məzun / Başqa məktəbə keçid'}`
+                : 'Şagird aktiv siyahıya bərpa edildi.'
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      await apiRequest('/api/school/students/archive', {
+        body: { studentId, archived, archiveReason },
+      });
+      showToast(
+        archived ? 'Şagird tarixçəsi qorunmaqla arxivə keçirildi' : 'Şagird aktiv siyahıya bərpa edildi',
+        'info'
+      );
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const addDisciplineRecord = useCallback(
+    (payload: {
+      studentId: string;
+      type: DisciplineRecordType;
+      title: string;
+      description: string;
+    }) => {
+      const actor = currentUserRef.current;
+      const student = state.users.find((u) => u.id === payload.studentId);
+      if (!student) return;
+      const tempId = `disc_${Date.now()}`;
+      const record: DisciplinePraiseRecord = {
+        id: tempId,
+        studentId: student.id,
+        studentName: student.fullName,
+        classId: student.classId || '10A_Az',
+        type: payload.type,
+        title: payload.title.trim(),
+        description: payload.description.trim(),
+        date: getTodayStr(),
+        issuedBy: actor?.fullName || 'Direktor',
+        publishedToHonors: false,
+      };
+
+      setState((prev) => {
+        const parents = prev.users.filter(
+          (u) => u.role === 'parent' && u.childIds?.includes(student.id)
+        );
+        const label =
+          record.type === 'Tərif'
+            ? 'Tərif / təşəkkürnamə'
+            : record.type === 'Olimpiada'
+            ? 'Olimpiada nailiyyəti'
+            : 'İntizam xəbərdarlığı';
+        const notifs = [
+          {
+            id: `not_disc_st_${Date.now()}`,
+            targetRole: 'student' as const,
+            targetUserId: student.id,
+            title: `${label}: ${record.title}`,
+            message: record.description,
+            date: getNowDateTimeStr(),
+            read: false,
+          },
+          ...parents.map((p, idx) => ({
+            id: `not_disc_p_${Date.now()}_${idx}`,
+            targetRole: 'parent' as const,
+            targetUserId: p.id,
+            title: `${student.fullName} — ${label}`,
+            message: `${record.title}: ${record.description}`,
+            date: getNowDateTimeStr(),
+            read: false,
+          })),
+        ];
+        return {
+          ...prev,
+          disciplineRecords: [record, ...prev.disciplineRecords],
+          notifications: [...notifs, ...prev.notifications],
+          auditLogs: [
+            appendLocalAudit(
+              `${record.type} qeydiyyatı`,
+              student.fullName,
+              `${record.title} — Valideynə bildiriş göndərildi.`
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+
+      void apiRequest<{ record?: DisciplinePraiseRecord }>('/api/school/discipline', {
+        body: payload,
+      }).then((res) => {
+        if (res?.record) {
+          setState((prev) => ({
+            ...prev,
+            disciplineRecords: prev.disciplineRecords.map((r) =>
+              r.id === tempId ? res.record! : r
+            ),
+          }));
+        }
+      });
+      showToast('Qeydiyyat əlavə edildi və valideynə bildiriş göndərildi', 'success');
+    },
+    [state.users, apiRequest, appendLocalAudit, showToast]
+  );
+
+  const publishDisciplineToHonors = useCallback(
+    (
+      recordId: string,
+      payload: {
+        fullName: string;
+        className: string;
+        achievement: string;
+        metric: string;
+        category: string;
+      }
+    ) => {
+      const tempHonor: HonorsStudent = {
+        id: `h_${Date.now()}`,
+        fullName: payload.fullName.trim(),
+        className: payload.className.trim(),
+        achievement: payload.achievement.trim(),
+        metric: payload.metric.trim(),
+        category: payload.category.trim(),
+      };
+      setState((prev) => ({
+        ...prev,
+        honors: [tempHonor, ...prev.honors],
+        disciplineRecords: prev.disciplineRecords.map((d) =>
+          d.id === recordId ? { ...d, publishedToHonors: true } : d
+        ),
+        auditLogs: [
+          appendLocalAudit(
+            'Şərəf lövhəsi nəşri',
+            tempHonor.fullName,
+            `"${tempHonor.achievement}" ana səhifədəki şərəf lövhəsinə çıxarıldı.`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      void apiRequest('/api/school/discipline/publish-honors', {
+        body: { recordId, ...payload },
+      });
+      showToast('Şagird ana səhifədəki şərəf lövhəsinə əlavə edildi', 'success');
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const createDirectorAppointment = useCallback(
+    (payload: {
+      studentId?: string;
+      studentName: string;
+      preferredDate: string;
+      preferredTime: string;
+      topic: string;
+      notes: string;
+    }) => {
+      const actor = currentUserRef.current;
+      const tempId = `appt_${Date.now()}`;
+      const newAppt: DirectorAppointment = {
+        id: tempId,
+        parentId: actor?.id || '',
+        parentName: actor?.fullName || 'Valideyn',
+        studentId: payload.studentId,
+        studentName: payload.studentName,
+        preferredDate: payload.preferredDate,
+        preferredTime: payload.preferredTime,
+        topic: payload.topic.trim(),
+        notes: payload.notes.trim(),
+        status: 'Gözləmədə',
+        createdAt: getNowDateTimeStr(),
+      };
+      setState((prev) => ({
+        ...prev,
+        directorAppointments: [newAppt, ...prev.directorAppointments],
+      }));
+      void apiRequest<{ appointment?: DirectorAppointment }>('/api/school/director-appointments', {
+        body: payload,
+      }).then((res) => {
+        if (res?.appointment) {
+          setState((prev) => ({
+            ...prev,
+            directorAppointments: prev.directorAppointments.map((a) =>
+              a.id === tempId ? res.appointment! : a
+            ),
+          }));
+        }
+      });
+      showToast('Direktorla görüş müraciətiniz göndərildi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const updateDirectorAppointment = useCallback(
+    (id: string, status: AppointmentStatus, directorReply?: string) => {
+      setState((prev) => {
+        const appt = prev.directorAppointments.find((a) => a.id === id);
+        return {
+          ...prev,
+          directorAppointments: prev.directorAppointments.map((a) =>
+            a.id === id
+              ? { ...a, status, directorReply: directorReply?.trim() || a.directorReply }
+              : a
+          ),
+          notifications: appt
+            ? [
+                {
+                  id: `not_appt_${Date.now()}`,
+                  targetRole: 'parent' as const,
+                  targetUserId: appt.parentId,
+                  title: `Direktor görüşü: ${status}`,
+                  message: `${appt.preferredDate} ${appt.preferredTime} · ${directorReply?.trim() || appt.topic}`,
+                  date: getNowDateTimeStr(),
+                  read: false,
+                },
+                ...prev.notifications,
+              ]
+            : prev.notifications,
+          auditLogs: [
+            appendLocalAudit(
+              'Direktor görüşü cavabı',
+              appt ? `${appt.parentName} (${appt.studentName})` : `Görüş #${id}`,
+              `Status: ${status}${directorReply ? ` · Qeyd: ${directorReply.trim()}` : ''}`
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      void apiRequest('/api/school/director-appointments/update', {
+        body: { id, status, directorReply },
+      });
+      showToast('Görüş müraciəti yeniləndi', 'success');
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const sendUrgentBroadcast = useCallback(
+    (payload: {
+      scope: 'all' | 'teachers' | 'class';
+      classId?: string;
+      title: string;
+      message: string;
+    }) => {
+      setState((prev) => {
+        const created = [];
+        const dt = getNowDateTimeStr();
+        if (payload.scope === 'all') {
+          created.push({
+            id: `not_urg_all_${Date.now()}`,
+            targetRole: 'all' as const,
+            title: `Təcili elan: ${payload.title.trim()}`,
+            message: payload.message.trim(),
+            date: dt,
+            read: false,
+          });
+        } else if (payload.scope === 'teachers') {
+          created.push({
+            id: `not_urg_t_${Date.now()}`,
+            targetRole: 'teacher' as const,
+            title: `Təcili elan (müəllimlər): ${payload.title.trim()}`,
+            message: payload.message.trim(),
+            date: dt,
+            read: false,
+          });
+        } else if (payload.scope === 'class' && payload.classId) {
+          const students = prev.users.filter(
+            (u) => u.role === 'student' && !u.archived && u.classId === payload.classId
+          );
+          const studentIds = students.map((s) => s.id);
+          const parents = prev.users.filter(
+            (u) => u.role === 'parent' && u.childIds?.some((cid) => studentIds.includes(cid))
+          );
+          students.forEach((st, idx) => {
+            created.push({
+              id: `not_urg_cs_${Date.now()}_${idx}`,
+              targetRole: 'student' as const,
+              targetUserId: st.id,
+              title: `Təcili elan: ${payload.title.trim()}`,
+              message: payload.message.trim(),
+              date: dt,
+              read: false,
+            });
+          });
+          parents.forEach((p, idx) => {
+            created.push({
+              id: `not_urg_cp_${Date.now()}_${idx}`,
+              targetRole: 'parent' as const,
+              targetUserId: p.id,
+              title: `Təcili elan: ${payload.title.trim()}`,
+              message: payload.message.trim(),
+              date: dt,
+              read: false,
+            });
+          });
+        }
+        return {
+          ...prev,
+          notifications: [...created, ...prev.notifications],
+          auditLogs: [
+            appendLocalAudit(
+              'Təcili elan yayımı',
+              payload.scope === 'all'
+                ? 'Bütün məktəb'
+                : payload.scope === 'teachers'
+                ? 'Müəllim heyəti'
+                : `Sinif: ${payload.classId}`,
+              `${payload.title.trim()} — ${payload.message.trim().slice(0, 100)}`
+            ),
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      void apiRequest('/api/school/notifications/urgent', { body: payload });
+      showToast('Təcili elan seçilmiş auditoriyaya dərhal göndərildi', 'success');
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const createSchoolRoom = useCallback(
+    async (payload: {
+      name: string;
+      category?: string;
+      capacity?: number;
+      floor?: string;
+    }): Promise<boolean> => {
+      const res = await apiRequest<{ ok?: boolean; room?: SchoolRoom }>('/api/school/rooms', {
+        body: payload,
+      });
+      if (!res?.room) return false;
+      setState((prev) => ({
+        ...prev,
+        rooms: [...prev.rooms, res.room!],
+        auditLogs: [
+          appendLocalAudit(
+            'Kabinet yaradılması',
+            res.room!.name,
+            `Kateqoriya: ${res.room!.category} · Tutum: ${res.room!.capacity}`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      showToast(`${res.room.name} kabineti yaradıldı`, 'success');
+      return true;
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const deleteSchoolRoom = useCallback(
+    async (id: string) => {
+      const target = state.rooms.find((r) => r.id === id);
+      const res = await apiRequest<{ ok?: boolean }>(
+        `/api/school/rooms/${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      );
+      if (!res?.ok) return;
+      setState((prev) => ({
+        ...prev,
+        rooms: prev.rooms.filter((r) => r.id !== id),
+        auditLogs: [
+          appendLocalAudit(
+            'Kabinet silinməsi',
+            target?.name || id,
+            'Məktəb kabinet siyahısından silindi.'
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      showToast('Kabinet siyahıdan silindi', 'info');
+    },
+    [apiRequest, appendLocalAudit, showToast, state.rooms]
+  );
+
+  const uploadSchoolFile = useCallback(
+    async (
+      file: File,
+      scope: 'news_image' | 'homework_attachment' | 'homework_submission'
+    ): Promise<{
+      ok: boolean;
+      file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
+      error?: string;
+    }> => {
+      if (file.size > 2.5 * 1024 * 1024) {
+        const msg = 'Fayl ölçüsü maksimum 2.5 MB ola bilər.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+      try {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Fayl oxunmadı.'));
+          reader.readAsDataURL(file);
+        });
+        const token = await getBearerToken();
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch('/api/school/files', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            fileName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            dataBase64: dataUrl,
+            scope,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
+          error?: string;
+        };
+        if (!res.ok || !data.file) {
+          const msg = data.error || 'Fayl yüklənmədi.';
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+        return { ok: true, file: data.file };
+      } catch {
+        const msg = 'Fayl yüklənərkən xəta baş verdi.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+    },
+    [getBearerToken, showToast]
+  );
+
+  const downloadProtectedFile = useCallback(
+    async (fileId: string, fileName: string) => {
+      try {
+        const token = await getBearerToken();
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
+          headers,
+        });
+        if (!res.ok) {
+          showToast('Faylı yükləmək mümkün olmadı.', 'error');
+          return;
+        }
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = fileName || 'fayl';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      } catch {
+        showToast('Fayl endirilərkən şəbəkə xətası baş verdi.', 'error');
+      }
+    },
+    [getBearerToken, showToast]
+  );
+
+  const submitHomeworkFile = useCallback(
+    async (homeworkId: string, file: File, studentNote?: string): Promise<boolean> => {
+      const uploaded = await uploadSchoolFile(file, 'homework_submission');
+      if (!uploaded.ok || !uploaded.file) return false;
+      const res = await apiRequest<{
+        ok?: boolean;
+        submission?: HomeworkSubmission;
+        completedByStudentIds?: string[];
+      }>('/api/school/homeworks/submit', {
+        body: {
+          homeworkId,
+          fileId: uploaded.file.id,
+          studentNote,
+        },
+      });
+      if (!res?.submission) return false;
+      setState((prev) => {
+        const filteredSubs = prev.homeworkSubmissions.filter(
+          (s) => !(s.homeworkId === homeworkId && s.studentId === res.submission!.studentId)
+        );
+        return {
+          ...prev,
+          homeworkSubmissions: [res.submission!, ...filteredSubs],
+          homeworks: prev.homeworks.map((h) =>
+            h.id === homeworkId && Array.isArray(res.completedByStudentIds)
+              ? { ...h, completedByStudentIds: res.completedByStudentIds }
+              : h
+          ),
+        };
+      });
+      showToast('Tapşırıq faylı müəllimə uğurla təhvil verildi', 'success');
+      return true;
+    },
+    [apiRequest, showToast, uploadSchoolFile]
+  );
+
+  const reviewHomeworkSubmission = useCallback(
+    async (params: {
+      submissionId: string;
+      status: HomeworkSubmissionStatus;
+      grade: number | null;
+      teacherFeedback?: string;
+    }): Promise<boolean> => {
+      const res = await apiRequest<{
+        ok?: boolean;
+        status?: HomeworkSubmissionStatus;
+        grade?: number | null;
+        teacherFeedback?: string;
+        reviewedBy?: string;
+        reviewedAt?: string;
+        notification?: SchoolState['notifications'][number];
+      }>('/api/school/homeworks/review', { body: params });
+      if (!res?.ok) return false;
+      setState((prev) => ({
+        ...prev,
+        homeworkSubmissions: prev.homeworkSubmissions.map((s) =>
+          s.id === params.submissionId
+            ? {
+                ...s,
+                status: res.status || params.status,
+                grade: res.grade !== undefined ? res.grade : params.grade,
+                teacherFeedback: res.teacherFeedback,
+                reviewedBy: res.reviewedBy,
+                reviewedAt: res.reviewedAt,
+              }
+            : s
+        ),
+        notifications: res.notification
+          ? [res.notification, ...prev.notifications]
+          : prev.notifications,
+      }));
+      showToast('Şagirdin tapşırığı yoxlanıldı və qiymətləndirildi', 'success');
+      return true;
+    },
+    [apiRequest, showToast]
+  );
+
+  const contextValue = useMemo<SchoolContextValue>(
+    () => ({
+      state,
+      currentUser,
+      theme,
+      lang,
+      setLang,
+      t,
+      toasts,
+      toggleTheme,
+      showToast,
+      dismissToast,
+      login,
+      quickLogin,
+      loginWithGoogle,
+      logout,
+      getBearerToken,
+      addDailyGrade,
+      updateKsqBsq,
+      saveAttendanceBatch,
+      addHomework,
+      toggleHomeworkComplete,
+      addExam,
+      sendParentMessage,
+      replyParentMessage,
+      sendBroadcastToParents,
+      sendRiskAlertToParent,
+      markNotificationRead,
+      markAllNotificationsRead,
+      createUser,
+      bulkImportStudents,
+      resetUserPassword,
+      changeOwnPassword,
+      createClass,
+      updateTimetableSlot,
+      updateBellSchedule,
+      addNewsItem,
+      updateNewsItem,
+      deleteNewsItem,
+      resetToDemo,
+      unreadChatCount,
+      sendChatMessage,
+      markConversationRead,
+      createOnlineQuiz,
+      verifyQuizPin,
+      fetchQuizReview,
+      submitQuizAttempt,
+      addOlympiadEntry,
+      addStemProject,
+      isAssessmentLockActive,
+      activeAssessmentName,
+      setAssessmentLock,
+      deleteExam,
+      submitApprovalRequest,
+      reviewApprovalRequest,
+      addSubstitution,
+      deleteSubstitution,
+      createRoomBooking,
+      reviewRoomBooking,
+      transferStudentClass,
+      archiveStudent,
+      addDisciplineRecord,
+      publishDisciplineToHonors,
+      createDirectorAppointment,
+      updateDirectorAppointment,
+      sendUrgentBroadcast,
+      createSchoolRoom,
+      deleteSchoolRoom,
+      uploadSchoolFile,
+      downloadProtectedFile,
+      submitHomeworkFile,
+      reviewHomeworkSubmission,
+    }),
+    [
+      state,
+      currentUser,
+      theme,
+      lang,
+      setLang,
+      t,
+      toasts,
+      toggleTheme,
+      showToast,
+      dismissToast,
+      login,
+      quickLogin,
+      loginWithGoogle,
+      logout,
+      getBearerToken,
+      addDailyGrade,
+      updateKsqBsq,
+      saveAttendanceBatch,
+      addHomework,
+      toggleHomeworkComplete,
+      addExam,
+      sendParentMessage,
+      replyParentMessage,
+      sendBroadcastToParents,
+      sendRiskAlertToParent,
+      markNotificationRead,
+      markAllNotificationsRead,
+      createUser,
+      bulkImportStudents,
+      resetUserPassword,
+      changeOwnPassword,
+      createClass,
+      updateTimetableSlot,
+      updateBellSchedule,
+      addNewsItem,
+      updateNewsItem,
+      deleteNewsItem,
+      resetToDemo,
+      unreadChatCount,
+      sendChatMessage,
+      markConversationRead,
+      createOnlineQuiz,
+      verifyQuizPin,
+      fetchQuizReview,
+      submitQuizAttempt,
+      addOlympiadEntry,
+      addStemProject,
+      isAssessmentLockActive,
+      activeAssessmentName,
+      setAssessmentLock,
+      deleteExam,
+      submitApprovalRequest,
+      reviewApprovalRequest,
+      addSubstitution,
+      deleteSubstitution,
+      createRoomBooking,
+      reviewRoomBooking,
+      transferStudentClass,
+      archiveStudent,
+      addDisciplineRecord,
+      publishDisciplineToHonors,
+      createDirectorAppointment,
+      updateDirectorAppointment,
+      sendUrgentBroadcast,
+      createSchoolRoom,
+      deleteSchoolRoom,
+      uploadSchoolFile,
+      downloadProtectedFile,
+      submitHomeworkFile,
+      reviewHomeworkSubmission,
+    ]
+  );
+
+  return (
+    <SchoolContext.Provider value={contextValue}>
+      {children}
+    </SchoolContext.Provider>
+  );
+};
+
+export function useSchool(): SchoolContextValue {
+  const ctx = useContext(SchoolContext);
+  if (!ctx) throw new Error('useSchool must be used within SchoolProvider');
+  return ctx;
+}

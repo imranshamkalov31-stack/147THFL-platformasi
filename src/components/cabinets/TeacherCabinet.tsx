@@ -1,0 +1,1851 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  BarChart3,
+  Calendar,
+  CheckCircle2,
+  CheckSquare,
+  ChevronDown,
+  ChevronUp,
+  ClipboardCheck,
+  ClipboardPlus,
+  Download,
+  Eye,
+  EyeOff,
+  FileText,
+  GraduationCap,
+  KeyRound,
+  Lock,
+  MessageSquare,
+  Paperclip,
+  Printer,
+  Search,
+  Send,
+  ShieldCheck,
+  Trash2,
+  Trophy,
+  Upload,
+  Users,
+  X,
+} from 'lucide-react';
+import { useSchool } from '../../context/SchoolContext';
+import { MessagingCenter } from '../MessagingCenter';
+import { OlympiadStemLeague } from '../OlympiadStemLeague';
+import { QuizCenter } from '../QuizCenter';
+import { RiskRadarPanel } from '../RiskRadarPanel';
+import { TranscriptModal } from '../TranscriptModal';
+import { TeacherAnalyticsDashboard } from '../teacher/TeacherAnalyticsDashboard';
+import { TeacherScheduleAndSubs } from '../teacher/TeacherScheduleAndSubs';
+import { TeacherApprovalsResources } from '../teacher/TeacherApprovalsResources';
+import { AttendanceStatus, HomeworkSubmissionStatus, SchoolUser } from '../../types/school';
+import {
+  calculateKsqAverage,
+  calculateSemesterScore,
+  calculateStudentGPA,
+  downloadCSV,
+  getGradeColorClasses,
+  scoreToFivePointGrade,
+} from '../../utils/grading';
+import { DashboardShell, SidebarItem } from '../DashboardShell';
+import { localizeMessageType, localizeStatus, localizeSubject, tr } from '../../i18n/localize';
+import { useCabinetTab } from '../../utils/routes';
+
+interface TeacherCabinetProps {
+  onBackHome: () => void;
+}
+
+export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) => {
+  const {
+    state,
+    currentUser,
+    addDailyGrade,
+    updateKsqBsq,
+    saveAttendanceBatch,
+    addHomework,
+    addExam,
+    deleteExam,
+    replyParentMessage,
+    sendBroadcastToParents,
+    uploadSchoolFile,
+    downloadProtectedFile,
+    reviewHomeworkSubmission,
+    changeOwnPassword,
+    resetUserPassword,
+    showToast,
+    lang,
+    t,
+  } = useSchool();
+
+  const [activeTab, setActiveTab] = useCabinetTab('teacher');
+
+  const teachingClasses = useMemo(() => {
+    if (currentUser?.teachingClassIds?.length) {
+      return state.classes.filter((c) => currentUser.teachingClassIds?.includes(c.id));
+    }
+    return state.classes;
+  }, [state.classes, currentUser]);
+
+  const [selectedClassId, setSelectedClassId] = useState(
+    () => teachingClasses[0]?.id || state.classes[0]?.id || ''
+  );
+  const [selectedSubject, setSelectedSubject] = useState(
+    () => currentUser?.subject || 'Riyaziyyat'
+  );
+  const [gradeNote, setGradeNote] = useState('');
+
+  // KSQ / BSQ editing modal/inline state
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  const [editKsqText, setEditKsqText] = useState('');
+  const [editBsqText, setEditBsqText] = useState('');
+
+  // Attendance state
+  const [attDate, setAttDate] = useState('2026-12-09');
+  const [attPeriod, setAttPeriod] = useState(1);
+  const [attStatuses, setAttStatuses] = useState<Record<string, AttendanceStatus>>({});
+
+  // Homework form & submission review state
+  const [hwTitle, setHwTitle] = useState('');
+  const [hwDesc, setHwDesc] = useState('');
+  const [hwDue, setHwDue] = useState('2026-12-16');
+  const [hwRequiresFile, setHwRequiresFile] = useState(true);
+  const [hwAttachmentFile, setHwAttachmentFile] = useState<{
+    id: string;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+  } | null>(null);
+  const [hwAttachmentUploading, setHwAttachmentUploading] = useState(false);
+  const [expandedHomeworkId, setExpandedHomeworkId] = useState<string | null>(null);
+  const [reviewDrafts, setReviewDrafts] = useState<
+    Record<string, { grade: string; feedback: string; saving?: boolean }>
+  >({});
+
+  // Exam form
+  const [exType, setExType] = useState<'KSQ' | 'BSQ'>('KSQ');
+  const [exTitle, setExTitle] = useState('');
+  const [exDate, setExDate] = useState('2026-12-18');
+  const [exTime, setExTime] = useState('09:50');
+  const [exRoom, setExRoom] = useState('204');
+  const [exTopics, setExTopics] = useState('');
+
+  // Homeroom broadcast & reply
+  const [broadcastTitle, setBroadcastTitle] = useState('');
+  const [broadcastBody, setBroadcastBody] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [transcriptStudent, setTranscriptStudent] = useState<SchoolUser | null>(null);
+
+  const [journalSearch, setJournalSearch] = useState('');
+  const [attSearch, setAttSearch] = useState('');
+  const [taskSearch, setTaskSearch] = useState('');
+
+  const homeroomClassId = currentUser?.homeroomClassId || selectedClassId;
+  const pendingHomeroomMessagesCount = useMemo(
+    () =>
+      state.messages.filter(
+        (m) =>
+          (m.classId === homeroomClassId || m.recipientTeacherId === currentUser?.id) &&
+          m.status === 'Gözləmədə'
+      ).length,
+    [state.messages, homeroomClassId, currentUser]
+  );
+
+  const navItems: SidebarItem[] = [
+    { id: 'dashboard', label: tr(lang, 'Müəllim icmalı', 'Обзор учителя', 'Teacher overview'), icon: BarChart3, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
+    { id: 'risk', label: t('tabRiskRadar'), icon: AlertTriangle, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
+    { id: 'journal', label: t('tabTeacherJournal'), icon: GraduationCap, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
+    { id: 'attendance', label: t('tabTeacherAtt'), icon: CheckSquare, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
+    { id: 'mySchedule', label: tr(lang, 'Cədvəlim və əvəzetmə', 'Моё расписание и замены', 'Schedule & substitutions'), icon: Calendar, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
+    { id: 'tasks', label: t('tabTeacherTasks'), icon: ClipboardPlus, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
+    { id: 'quiz', label: t('tabTeacherQuiz'), icon: ClipboardCheck, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
+    { id: 'approvalsResources', label: tr(lang, 'Təsdiq və kabinet bronu', 'Заявки и бронь кабинетов', 'Approvals & room booking'), icon: ShieldCheck, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
+    ...(currentUser?.isHomeroomTeacher
+      ? [
+          {
+            id: 'homeroom',
+            label: t('tabTeacherHomeroom'),
+            icon: Users,
+            group: tr(lang, 'Sinif və əlaqə', 'Класс и связь', 'Homeroom & contact'),
+            badge: pendingHomeroomMessagesCount,
+          },
+        ]
+      : []),
+    { id: 'league', label: t('tabOlympiadStem'), icon: Trophy, group: tr(lang, 'Sinif və əlaqə', 'Класс и связь', 'Homeroom & contact') },
+    { id: 'chat', label: t('tabTeacherChat'), icon: MessageSquare, group: tr(lang, 'Sinif və əlaqə', 'Класс и связь', 'Homeroom & contact') },
+    { id: 'security', label: tr(lang, 'Şifrə və təhlükəsizlik', 'Пароль и безопасность', 'Password & security'), icon: KeyRound, group: tr(lang, 'Hesab və təhlükəsizlik', 'Аккаунт и безопасность', 'Account & security') },
+  ];
+
+  // Security & Password Change State (Own teacher + Student)
+  const [ownCurPwd, setOwnCurPwd] = useState('');
+  const [ownNewPwd, setOwnNewPwd] = useState('');
+  const [ownConfirmPwd, setOwnConfirmPwd] = useState('');
+  const [ownShowPwd, setOwnShowPwd] = useState(false);
+  const [ownPwdSaving, setOwnPwdSaving] = useState(false);
+  const [ownPwdError, setOwnPwdError] = useState('');
+  const [ownPwdSuccess, setOwnPwdSuccess] = useState('');
+
+  const [studentTargetClassId, setStudentTargetClassId] = useState<string>(
+    () => teachingClasses[0]?.id || state.classes[0]?.id || ''
+  );
+  const [studentTargetId, setStudentTargetId] = useState<string>('');
+  const [studentNewPwd, setStudentNewPwd] = useState('');
+  const [studentConfirmPwd, setStudentConfirmPwd] = useState('');
+  const [studentShowPwd, setStudentShowPwd] = useState(false);
+  const [studentPwdSaving, setStudentPwdSaving] = useState(false);
+  const [studentPwdError, setStudentPwdError] = useState('');
+  const [studentPwdSuccess, setStudentPwdSuccess] = useState('');
+
+  const targetClassStudents = useMemo(
+    () => state.users.filter((u) => u.role === 'student' && !u.archived && u.classId === studentTargetClassId),
+    [state.users, studentTargetClassId]
+  );
+
+  const selectedTargetStudent = useMemo(
+    () => targetClassStudents.find((s) => s.id === studentTargetId) || targetClassStudents[0] || null,
+    [targetClassStudents, studentTargetId]
+  );
+
+  const handleChangeOwnPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOwnPwdError('');
+    setOwnPwdSuccess('');
+    if (!ownCurPwd) {
+      setOwnPwdError('Cari şifrənizi daxil edin.');
+      return;
+    }
+    if (ownNewPwd.trim().length < 8) {
+      setOwnPwdError('Yeni şifrə ən azı 8 simvoldan ibarət olmalıdır.');
+      return;
+    }
+    if (ownNewPwd.trim() !== ownConfirmPwd.trim()) {
+      setOwnPwdError('Yeni şifrələr bir-biri ilə uyğun gəlmir.');
+      return;
+    }
+    setOwnPwdSaving(true);
+    const res = await changeOwnPassword(ownCurPwd, ownNewPwd.trim());
+    setOwnPwdSaving(false);
+    if (!res.ok) {
+      setOwnPwdError(res.error || 'Şifrə dəyişdirilmədi.');
+      return;
+    }
+    setOwnCurPwd('');
+    setOwnNewPwd('');
+    setOwnConfirmPwd('');
+    setOwnPwdSuccess('Şəxsi müəllim şifrəniz uğurla yeniləndi.');
+  };
+
+  const handleChangeStudentPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStudentPwdError('');
+    setStudentPwdSuccess('');
+    const target = selectedTargetStudent;
+    if (!target) {
+      setStudentPwdError('Şagird seçilməyib.');
+      return;
+    }
+    if (studentNewPwd.trim().length < 8) {
+      setStudentPwdError('Şagirdin yeni şifrəsi ən azı 8 simvoldan ibarət olmalıdır.');
+      return;
+    }
+    if (studentNewPwd.trim() !== studentConfirmPwd.trim()) {
+      setStudentPwdError('Yeni şifrələr bir-biri ilə uyğun gəlmir.');
+      return;
+    }
+    setStudentPwdSaving(true);
+    const res = await resetUserPassword(target.id, studentNewPwd.trim());
+    setStudentPwdSaving(false);
+    if (!res.ok) {
+      setStudentPwdError(res.error || 'Şagird şifrəsi yenilənmədi.');
+      return;
+    }
+    setStudentNewPwd('');
+    setStudentConfirmPwd('');
+    setStudentPwdSuccess(`${target.fullName} adlı şagirdin giriş şifrəsi uğurla yeniləndi.`);
+  };
+
+  const classStudents = useMemo(
+    () => state.users.filter((u) => u.role === 'student' && !u.archived && u.classId === selectedClassId),
+    [state.users, selectedClassId]
+  );
+
+  const journalFilteredStudents = useMemo(() => {
+    const q = journalSearch.trim().toLowerCase();
+    return classStudents.filter((s) => !q || s.fullName.toLowerCase().includes(q));
+  }, [classStudents, journalSearch]);
+
+  const attFilteredStudents = useMemo(() => {
+    const q = attSearch.trim().toLowerCase();
+    return classStudents.filter((s) => !q || s.fullName.toLowerCase().includes(q));
+  }, [classStudents, attSearch]);
+
+  const classHomeworks = useMemo(() => {
+    const q = taskSearch.trim().toLowerCase();
+    return state.homeworks.filter(
+      (h) =>
+        h.classId === selectedClassId &&
+        (!q ||
+          h.title.toLowerCase().includes(q) ||
+          h.subject.toLowerCase().includes(q) ||
+          localizeSubject(h.subject, lang).toLowerCase().includes(q))
+    );
+  }, [state.homeworks, selectedClassId, taskSearch, lang]);
+
+  const classExams = useMemo(() => {
+    const q = taskSearch.trim().toLowerCase();
+    return state.exams
+      .filter(
+        (ex) =>
+          ex.classId === selectedClassId &&
+          (!q ||
+            ex.title.toLowerCase().includes(q) ||
+            ex.subject.toLowerCase().includes(q) ||
+            localizeSubject(ex.subject, lang).toLowerCase().includes(q))
+      )
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }, [state.exams, selectedClassId, taskSearch, lang]);
+
+  const subjectOptions = [
+    'Riyaziyyat',
+    'Fizika',
+    'İnformatika',
+    'Azərbaycan dili',
+    'Kimya',
+    'Biologiya',
+    'İngilis dili',
+    'Tarix',
+  ];
+
+  const openKsqEditor = (studentId: string, ksq: number[], bsq: number | null) => {
+    setEditingStudentId(studentId);
+    setEditKsqText(ksq.join(', '));
+    setEditBsqText(bsq !== null ? String(bsq) : '');
+  };
+
+  const handleSaveKsqBsq = (studentId: string) => {
+    const parsedKsq = editKsqText
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s !== '')
+      .map(Number)
+      .filter((n) => !Number.isNaN(n) && n >= 0 && n <= 100);
+    const parsedBsq =
+      editBsqText.trim() === ''
+        ? null
+        : Math.min(100, Math.max(0, Number(editBsqText)));
+    updateKsqBsq(
+      studentId,
+      selectedClassId,
+      selectedSubject,
+      parsedKsq,
+      Number.isNaN(parsedBsq as number) ? null : parsedBsq
+    );
+    setEditingStudentId(null);
+  };
+
+  const handleSetAllPresent = () => {
+    const map: Record<string, AttendanceStatus> = {};
+    classStudents.forEach((s) => {
+      map[s.id] = 'present';
+    });
+    setAttStatuses(map);
+  };
+
+  const handleSaveAttendance = () => {
+    const entries = classStudents.map((s) => ({
+      studentId: s.id,
+      status: attStatuses[s.id] || 'present',
+    }));
+    saveAttendanceBatch(selectedClassId, attDate, attPeriod, selectedSubject, entries);
+  };
+
+  const handleHomeworkAttachmentSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setHwAttachmentUploading(true);
+    const res = await uploadSchoolFile(file, 'homework_attachment');
+    setHwAttachmentUploading(false);
+    if (res.ok && res.file) {
+      setHwAttachmentFile({
+        id: res.file.id,
+        fileName: res.file.fileName,
+        mimeType: res.file.mimeType,
+        sizeBytes: res.file.sizeBytes,
+      });
+      showToast('Tapşırıq faylı əlavə edildi', 'success');
+    }
+  };
+
+  const handleCreateHomework = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hwTitle.trim()) return;
+    addHomework({
+      classId: selectedClassId,
+      subject: selectedSubject,
+      title: hwTitle.trim(),
+      description:
+        hwDesc.trim() ||
+        tr(
+          lang,
+          'Dərslikdəki mövzunu təkrar edin.',
+          'Повторите тему по учебнику.',
+          'Review the topic in the textbook.'
+        ),
+      dueDate: hwDue,
+      teacherName: currentUser?.fullName || tr(lang, 'Müəllim', 'Учитель', 'Teacher'),
+      requiresFileSubmission: hwRequiresFile,
+      ...(hwAttachmentFile
+        ? {
+            attachmentFileId: hwAttachmentFile.id,
+            attachmentFileName: hwAttachmentFile.fileName,
+            attachmentMimeType: hwAttachmentFile.mimeType,
+            attachmentSizeBytes: hwAttachmentFile.sizeBytes,
+          }
+        : {}),
+    });
+    setHwTitle('');
+    setHwDesc('');
+    setHwAttachmentFile(null);
+  };
+
+  const handleReviewSubmission = async (
+    submissionId: string,
+    status: HomeworkSubmissionStatus,
+    existingGrade: number | null,
+    existingFeedback?: string
+  ) => {
+    const draft = reviewDrafts[submissionId];
+    const gradeRaw = draft?.grade !== undefined ? draft.grade : existingGrade !== null ? String(existingGrade) : '';
+    const feedbackVal = draft?.feedback !== undefined ? draft.feedback : existingFeedback || '';
+    const parsedGrade =
+      gradeRaw.trim() === '' ? null : Math.min(100, Math.max(0, Math.round(Number(gradeRaw))));
+
+    if (gradeRaw.trim() !== '' && Number.isNaN(Number(gradeRaw))) {
+      showToast('Qiymət düzgün ədəd olmalıdır (0–100).', 'error');
+      return;
+    }
+
+    setReviewDrafts((prev) => ({
+      ...prev,
+      [submissionId]: { grade: gradeRaw, feedback: feedbackVal, saving: true },
+    }));
+    await reviewHomeworkSubmission({
+      submissionId,
+      status,
+      grade: parsedGrade,
+      teacherFeedback: feedbackVal.trim() || undefined,
+    });
+    setReviewDrafts((prev) => ({
+      ...prev,
+      [submissionId]: { grade: gradeRaw, feedback: feedbackVal, saving: false },
+    }));
+  };
+
+  const handleCreateExam = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!exTitle.trim()) return;
+    addExam({
+      classId: selectedClassId,
+      subject: selectedSubject,
+      type: exType,
+      title: exTitle.trim(),
+      date: exDate,
+      time: exTime,
+      room: exRoom.trim() || '204',
+      topics: exTopics.trim() || tr(lang, 'Cari bölmə üzrə ümumiləşdirici tapşırıqlar', 'Обобщающие задания по текущему разделу', 'Review tasks for the current unit'),
+    });
+    setExTitle('');
+    setExTopics('');
+  };
+
+  // Homeroom data
+  const homeroomClass = state.classes.find((c) => c.id === homeroomClassId);
+  const homeroomStudents = state.users.filter(
+    (u) => u.role === 'student' && !u.archived && u.classId === homeroomClassId
+  );
+  const homeroomMessages = state.messages.filter(
+    (m) => m.classId === homeroomClassId || m.recipientTeacherId === currentUser?.id
+  );
+
+  const handleExportHomeroomCSV = () => {
+    const rows: string[][] = [
+      [
+        tr(lang, 'Sinif', 'Класс', 'Class'),
+        tr(lang, 'Şagirdin adı soyadı', 'ФИО ученика', 'Student full name'),
+        tr(lang, 'Ümumi orta bal (GPA)', 'Средний балл (GPA)', 'Overall GPA'),
+        tr(lang, 'İştirak', 'Присутствие', 'Present'),
+        tr(lang, 'Üzrsüz qayıb', 'Неуваж. пропуски', 'Unexcused'),
+        tr(lang, 'Üzrlü qayıb', 'Уваж. пропуски', 'Excused'),
+      ],
+    ];
+    homeroomStudents.forEach((st) => {
+      const grades = state.grades.filter((g) => g.studentId === st.id);
+      const gpa = calculateStudentGPA(grades);
+      const atts = state.attendance.filter((a) => a.studentId === st.id);
+      const pres = atts.filter((a) => a.status === 'present').length;
+      const abs = atts.filter((a) => a.status === 'absent').length;
+      const exc = atts.filter((a) => a.status === 'excused').length;
+      rows.push([
+        homeroomClass?.name || '',
+        st.fullName,
+        gpa.toFixed(2),
+        String(pres),
+        String(abs),
+        String(exc),
+      ]);
+    });
+    downloadCSV(
+      `147THFL_${tr(lang, 'Sinif_Hesabati', 'Otchet_Klassa', 'Class_Report')}_${(homeroomClass?.name || 'Class').replace(/\s+/g, '_')}.csv`,
+      rows
+    );
+  };
+
+  const handleSendBroadcast = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!broadcastTitle.trim() || !broadcastBody.trim()) return;
+    sendBroadcastToParents(homeroomClassId, broadcastTitle.trim(), broadcastBody.trim());
+    setBroadcastTitle('');
+    setBroadcastBody('');
+  };
+
+  return (
+    <DashboardShell
+      navItems={navItems}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      onBackHome={onBackHome}
+      onOpenMessagesTab={() => setActiveTab('chat')}
+    >
+      {/* Class & Subject Selector Bar (shared across Journal, Attendance, Tasks) */}
+      {!['dashboard', 'mySchedule', 'approvalsResources', 'homeroom', 'quiz', 'chat', 'risk', 'league'].includes(activeTab) && (
+        <div className="mb-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                {tr(lang, 'Sinif', 'Класс', 'Class')}
+              </label>
+              <select
+                value={selectedClassId}
+                onChange={(e) => setSelectedClassId(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+              >
+                {state.classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.section === 'Az' ? tr(lang, 'Azərbaycan', 'Азерб.', 'Azerbaijani') : tr(lang, 'Rus', 'Русский', 'Russian')})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                {tr(lang, 'Fənn', 'Предмет', 'Subject')}
+              </label>
+              <select
+                value={selectedSubject}
+                onChange={(e) => setSelectedSubject(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+              >
+                {subjectOptions.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {localizeSubject(sub, lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+            {tr(lang, 'Sinifdəki şagird sayı:', 'Учеников в классе:', 'Students in class:')}{' '}
+            <strong className="text-[#0F172A] dark:text-white">{classStudents.length}</strong>
+          </div>
+        </div>
+      )}
+
+      {/* 0. TEACHER OVERVIEW & ANALYTICS */}
+      {activeTab === 'dashboard' && (
+        <TeacherAnalyticsDashboard
+          onSelectClassAndTab={(cid, tab) => {
+            setSelectedClassId(cid);
+            setActiveTab(tab);
+          }}
+        />
+      )}
+
+      {/* 1. QUICK GRADE JOURNAL */}
+      {activeTab === 'journal' && (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="font-display text-2xl font-bold">
+                {tr(lang, 'Sürətli qiymət jurnalı', 'Быстрый журнал оценок', 'Quick grade journal')}
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {tr(
+                  lang,
+                  'Şagirdlərə bir kliklə gündəlik qiymət əlavə edin və ya KSQ/BSQ ballarını yeniləyin',
+                  'Выставляйте текущие оценки в один клик или обновляйте баллы МСО/БСО',
+                  'Add daily grades in one click or update KSQ/BSQ scores'
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={journalSearch}
+                  onChange={(e) => setJournalSearch(e.target.value)}
+                  placeholder={tr(lang, 'Şagird axtar...', 'Поиск ученика...', 'Search student...')}
+                  className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
+                />
+              </div>
+              <input
+                type="text"
+                value={gradeNote}
+                onChange={(e) => setGradeNote(e.target.value)}
+                placeholder={tr(lang, 'Qeyd (məs: lövhədə həll)', 'Примечание (напр. у доски)', 'Note (e.g. board work)')}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm w-full sm:w-56"
+              />
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
+                  <th className="py-3.5 px-5">{tr(lang, 'Şagird', 'Ученик', 'Student')}</th>
+                  <th className="py-3.5 px-4">{tr(lang, 'Mövcud qiymətlər', 'Текущие оценки', 'Current grades')}</th>
+                  <th className="py-3.5 px-4">{tr(lang, '1-klik qiymət', 'Оценка в 1 клик', '1-click grade')}</th>
+                  <th className="py-3.5 px-4">{tr(lang, 'KSQ / BSQ', 'МСО / БСО', 'KSQ / BSQ')}</th>
+                  <th className="py-3.5 px-4 text-right">{tr(lang, 'Yarımillik', 'Полугодие', 'Semester')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                {journalFilteredStudents.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-slate-500">
+                      {tr(lang, 'Bu sinifdə filtrə uyğun şagird tapılmadı.', 'В этом классе ученики по фильтру не найдены.', 'No matching students found in this class.')}
+                    </td>
+                  </tr>
+                ) : (
+                  journalFilteredStudents.map((st) => {
+                    const rec = state.grades.find(
+                      (g) => g.studentId === st.id && g.subject === selectedSubject
+                    );
+                    const ksq = rec?.ksq || [];
+                    const bsq = rec?.bsq ?? null;
+                    const sem = calculateSemesterScore(ksq, bsq);
+                    const final5 = sem !== null ? scoreToFivePointGrade(sem) : null;
+                    const isEditing = editingStudentId === st.id;
+
+                    return (
+                      <tr key={st.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                        <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-white">
+                          {st.fullName}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex flex-wrap gap-1">
+                            {rec?.dailyGrades.map((dg) => (
+                              <span
+                                key={dg.id}
+                                className={`w-6 h-6 rounded-md border font-mono tabular-nums text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+                                  dg.value
+                                )}`}
+                              >
+                                {dg.value}
+                              </span>
+                            ))}
+                            {(!rec || rec.dailyGrades.length === 0) && (
+                              <span className="text-xs text-slate-400">—</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="inline-flex items-center gap-1">
+                            {([5, 4, 3, 2] as const).map((val) => (
+                              <button
+                                key={val}
+                                type="button"
+                                onClick={() =>
+                                  addDailyGrade(
+                                    st.id,
+                                    selectedClassId,
+                                    selectedSubject,
+                                    val,
+                                    gradeNote
+                                  )
+                                }
+                                className={`w-8 h-8 rounded-lg border font-mono tabular-nums text-xs font-bold transition-transform active:scale-95 ${getGradeColorClasses(
+                                  val
+                                )} hover:brightness-95`}
+                              >
+                                +{val}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          {isEditing ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="text"
+                                value={editKsqText}
+                                onChange={(e) => setEditKsqText(e.target.value)}
+                                placeholder="KSQ: 85, 90"
+                                className="w-28 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
+                              />
+                              <input
+                                type="number"
+                                value={editBsqText}
+                                onChange={(e) => setEditBsqText(e.target.value)}
+                                placeholder="BSQ"
+                                className="w-16 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSaveKsqBsq(st.id)}
+                                className="px-2.5 py-1 rounded-md bg-[#2563EB] text-white text-xs font-semibold"
+                              >
+                                {t('saveBtn')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingStudentId(null)}
+                                className="px-2 py-1 text-xs text-slate-500"
+                              >
+                                {t('cancelBtn')}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
+                                {tr(lang, 'KSQ:', 'МСО:', 'KSQ:')} {ksq.length ? ksq.join(', ') : '—'} · {tr(lang, 'BSQ:', 'БСО:', 'BSQ:')}{' '}
+                                {bsq !== null ? bsq : '—'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openKsqEditor(st.id, ksq, bsq)}
+                                className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+                              >
+                                {tr(lang, 'Düzəliş', 'Изменить', 'Edit')}
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
+                          {sem !== null ? (
+                            <span>
+                              {sem.toFixed(1)} ·{' '}
+                              <span className="text-[#2563EB] dark:text-blue-400">
+                                {final5}
+                              </span>
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* 2. QUICK ATTENDANCE */}
+      {activeTab === 'attendance' && (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold">
+                {tr(lang, 'Sürətli davamiyyət yoxlaması', 'Быстрая проверка посещаемости', 'Quick attendance check')}
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {tr(
+                  lang,
+                  'Şagirdlərin dərsdə iştirakını bir toxunuşla qeyd edib yadda saxlayın',
+                  'Отмечайте присутствие учеников в один клик и сохраняйте журнал',
+                  'Mark student attendance in one tap and save'
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <input
+                type="date"
+                value={attDate}
+                onChange={(e) => setAttDate(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
+              />
+              <select
+                value={attPeriod}
+                onChange={(e) => setAttPeriod(Number(e.target.value))}
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+              >
+                {[1, 2, 3, 4, 5, 6, 7].map((p) => (
+                  <option key={p} value={p}>
+                    {p}{tr(lang, '-ci dərs', '-й урок', 'th period')}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleSetAllPresent}
+                className="px-3.5 py-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold"
+              >
+                {tr(lang, 'Hamısını iştirak et', 'Отметить всех', 'Mark all present')}
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveAttendance}
+                className="px-4 py-2 rounded-lg bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold"
+              >
+                {tr(lang, 'Yadda saxla', 'Сохранить', 'Save')}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={attSearch}
+                onChange={(e) => setAttSearch(e.target.value)}
+                placeholder={tr(lang, 'Şagird axtar...', 'Поиск ученика...', 'Search student...')}
+                className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-52"
+              />
+            </div>
+            <span className="text-xs text-slate-500 font-mono tabular-nums">
+              {tr(lang, 'Göstərilən:', 'Показано:', 'Showing:')} {attFilteredStudents.length} / {classStudents.length}
+            </span>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+            {attFilteredStudents.map((st) => {
+              const current = attStatuses[st.id] || 'present';
+              return (
+                <div
+                  key={st.id}
+                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <span className="font-semibold text-sm">{st.fullName}</span>
+                  <div className="inline-flex items-center gap-1.5">
+                    {(
+                      [
+                        {
+                          id: 'present',
+                          label: tr(lang, 'İştirak edir', 'Присутствует', 'Present'),
+                          cls: 'bg-emerald-600 text-white border-emerald-600',
+                        },
+                        {
+                          id: 'absent',
+                          label: tr(lang, 'Qayıb', 'Отсутствует', 'Absent'),
+                          cls: 'bg-rose-600 text-white border-rose-600',
+                        },
+                        {
+                          id: 'excused',
+                          label: tr(lang, 'Üzrlü', 'Уважит.', 'Excused'),
+                          cls: 'bg-amber-500 text-white border-amber-500',
+                        },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          setAttStatuses((prev) => ({ ...prev, [st.id]: opt.id }))
+                        }
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                          current === opt.id
+                            ? opt.cls
+                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 3. HOMEWORK, EXAMS & ROOM BOOKING */}
+      {activeTab === 'tasks' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* New Homework */}
+            <form
+              onSubmit={handleCreateHomework}
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+            >
+              <h2 className="font-display text-lg font-bold">
+                {tr(lang, 'Yeni ev tapşırığı təyin et', 'Назначить домашнее задание', 'Assign new homework')}
+              </h2>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {tr(lang, 'Tapşırığın adı', 'Название задания', 'Assignment title')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={hwTitle}
+                  onChange={(e) => setHwTitle(e.target.value)}
+                  placeholder={tr(lang, 'Məs: kvadrat tənliklər üzrə məşq', 'Напр.: упражнения по квадратным уравнениям', 'e.g. quadratic equations practice')}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {tr(lang, 'Son təhvil tarixi', 'Срок сдачи', 'Due date')}
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={hwDue}
+                  onChange={(e) => setHwDue(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {tr(lang, 'Ətraflı izah', 'Подробное описание', 'Detailed instructions')}
+                </label>
+                <textarea
+                  rows={3}
+                  value={hwDesc}
+                  onChange={(e) => setHwDesc(e.target.value)}
+                  placeholder={tr(lang, 'Dərslik səhifəsi və tapşırıq nömrələri...', 'Страница учебника и номера задач...', 'Textbook page and exercise numbers...')}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <div className="space-y-2.5 pt-1">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={hwRequiresFile}
+                    onChange={(e) => setHwRequiresFile(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
+                  />
+                  <span className="text-xs text-slate-700 dark:text-slate-200">
+                    <span className="font-semibold block">
+                      {tr(
+                        lang,
+                        'Şagirdlərdən fayl yükləməli təhvil tələb et',
+                        'Требовать загрузку файла от учеников',
+                        'Require students to upload a file submission'
+                      )}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {tr(
+                        lang,
+                        'Şagirdlər PDF, DOCX, PPTX, ZIP və ya şəkil yükləyə biləcək, siz isə yoxlayıb qiymət verə biləcəksiniz.',
+                        'Ученики смогут загрузить PDF, DOCX, PPTX, ZIP или фото, а вы сможете проверить и оценить.',
+                        'Students can upload PDF, DOCX, PPTX, ZIP, or images for your review and grading.'
+                      )}
+                    </span>
+                  </span>
+                </label>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors">
+                    <Paperclip className="w-3.5 h-3.5" />
+                    <span>
+                      {hwAttachmentUploading
+                        ? tr(lang, 'Fayl yüklənir...', 'Загрузка...', 'Uploading...')
+                        : tr(lang, 'Tapşırıq faylı əlavə et (istəyə bağlı)', 'Прикрепить файл к заданию', 'Attach reference file (optional)')}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.png,.jpg,.jpeg,.webp"
+                      onChange={handleHomeworkAttachmentSelect}
+                      disabled={hwAttachmentUploading}
+                      className="hidden"
+                    />
+                  </label>
+                  {hwAttachmentFile && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200">
+                      <FileText className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <span className="truncate max-w-[180px]">{hwAttachmentFile.fileName}</span>
+                      <button
+                        type="button"
+                        onClick={() => setHwAttachmentFile(null)}
+                        className="text-slate-400 hover:text-rose-500"
+                        aria-label="Faylı sil"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  )}
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={hwAttachmentUploading}
+                className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white font-semibold text-sm disabled:opacity-60"
+              >
+                {tr(lang, 'Tapşırığı əlavə et', 'Добавить задание', 'Add assignment')}
+              </button>
+            </form>
+
+            {/* New KSQ/BSQ Exam */}
+            <form
+              onSubmit={handleCreateExam}
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+            >
+              <h2 className="font-display text-lg font-bold">
+                {tr(lang, 'Yeni KSQ / BSQ imtahanı təyin et', 'Назначить экзамен МСО / БСО', 'Schedule KSQ / BSQ exam')}
+              </h2>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    {tr(lang, 'İmtahan növü', 'Тип экзамена', 'Exam type')}
+                  </label>
+                  <select
+                    value={exType}
+                    onChange={(e) => setExType(e.target.value as 'KSQ' | 'BSQ')}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    <option value="KSQ">{tr(lang, 'KSQ (Kiçik summativ)', 'МСО (Малое суммативное)', 'KSQ (Minor summative)')}</option>
+                    <option value="BSQ">{tr(lang, 'BSQ (Böyük summativ)', 'БСО (Большое суммативное)', 'BSQ (Major summative)')}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    {tr(lang, 'Otaq nömrəsi', 'Номер кабинета', 'Room number')}
+                  </label>
+                  <input
+                    type="text"
+                    value={exRoom}
+                    onChange={(e) => setExRoom(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {tr(lang, 'İmtahan başlığı', 'Название экзамена', 'Exam title')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={exTitle}
+                  onChange={(e) => setExTitle(e.target.value)}
+                  placeholder={tr(lang, 'Məs: KSQ №5 — Həndəsi silsilə', 'Напр.: МСО №5 — Геометрическая прогрессия', 'e.g. KSQ #5 — geometric progression')}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    {tr(lang, 'Tarix', 'Дата', 'Date')}
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={exDate}
+                    onChange={(e) => setExDate(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    {tr(lang, 'Saat', 'Время', 'Time')}
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={exTime}
+                    onChange={(e) => setExTime(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {tr(lang, 'Əhatə olunan mövzular', 'Охватываемые темы', 'Covered topics')}
+                </label>
+                <input
+                  type="text"
+                  value={exTopics}
+                  onChange={(e) => setExTopics(e.target.value)}
+                  placeholder={tr(lang, 'Mövzu adları...', 'Темы экзамена...', 'Topic names...')}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm"
+              >
+                {tr(lang, 'İmtahanı təyin et', 'Назначить экзамен', 'Schedule exam')}
+              </button>
+            </form>
+          </div>
+
+          {/* Class Active Homeworks & KSQ/BSQ Schedule */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display font-bold text-lg">
+                  {tr(lang, 'Təyin edilmiş ev tapşırıqları və KSQ/BSQ imtahanları', 'Назначенные домашние задания и экзамены МСО/БСО', 'Assigned homework & KSQ/BSQ exams')}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {tr(lang, 'Seçilmiş sinif üzrə aktiv tapşırıqları və summativ tarixlərini izləyin', 'Отслеживайте активные задания и даты суммативных по выбранному классу', 'Track active assignments and exam dates for the selected class')}
+                </p>
+              </div>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={taskSearch}
+                  onChange={(e) => setTaskSearch(e.target.value)}
+                  placeholder={tr(lang, 'Tapşırıq və ya imtahan...', 'Задание или экзамен...', 'Task or exam...')}
+                  className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-56"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-7 space-y-2.5">
+                <div className="text-xs font-semibold text-slate-500 tracking-wider">
+                  {tr(lang, 'Ev tapşırıqları və təhvil yoxlanışı', 'Домашние задания и проверка работ', 'Homework & submission review')} ({classHomeworks.length})
+                </div>
+                {classHomeworks.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4">
+                    {tr(lang, 'Bu sinif üçün tapşırıq tapılmadı.', 'Для этого класса заданий не найдено.', 'No assignments found for this class.')}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl">
+                    {classHomeworks.map((hw) => {
+                      const subs = state.homeworkSubmissions.filter((s) => s.homeworkId === hw.id);
+                      const pendingReviewCount = subs.filter((s) => s.status === 'Təhvil verilib').length;
+                      const isExpanded = expandedHomeworkId === hw.id;
+                      return (
+                        <div key={hw.id} className="p-4 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold text-[#2563EB] dark:text-blue-400">
+                                {localizeSubject(hw.subject, lang)}
+                              </span>
+                              {hw.requiresFileSubmission && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-[#1E3A8A] dark:text-blue-300 font-semibold text-[11px]">
+                                  <Upload className="w-3 h-3" />
+                                  <span>{tr(lang, 'Fayl təhvili', 'С файлом', 'File upload')}</span>
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-mono tabular-nums">
+                              {tr(lang, 'Son tarix:', 'Срок:', 'Due:')} {hw.dueDate}
+                            </span>
+                          </div>
+                          <div className="font-semibold text-sm text-[#0F172A] dark:text-white">
+                            {hw.title}
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                              <span>
+                                {tr(lang, 'Tamamlayıb:', 'Выполнили:', 'Completed by:')}{' '}
+                                <span className="font-mono font-semibold">{hw.completedByStudentIds.length}</span>{' '}
+                                {tr(lang, 'şagird', 'уч.', 'students')}
+                              </span>
+                              {hw.attachmentFileId && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    downloadProtectedFile(
+                                      hw.attachmentFileId!,
+                                      hw.attachmentFileName || 'tapsiriq'
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 text-[#2563EB] dark:text-blue-400 hover:underline font-medium"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  <span className="truncate max-w-[160px]">{hw.attachmentFileName}</span>
+                                </button>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedHomeworkId(isExpanded ? null : hw.id)
+                              }
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                pendingReviewCount > 0
+                                  ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25'
+                                  : 'border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>
+                                {tr(lang, 'Təhvilləri yoxla', 'Проверить работы', 'Review submissions')} ({subs.length})
+                              </span>
+                              {isExpanded ? (
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                              {subs.length === 0 ? (
+                                <div className="text-xs text-slate-500 py-2">
+                                  {tr(
+                                    lang,
+                                    'Hələ heç bir şagird bu tapşırıq üzrə fayl təhvil verməyib.',
+                                    'Пока никто из учеников не загрузил файл по этому заданию.',
+                                    'No student has uploaded a file submission for this assignment yet.'
+                                  )}
+                                </div>
+                              ) : (
+                                subs.map((sub) => {
+                                  const draft = reviewDrafts[sub.id];
+                                  const gradeVal =
+                                    draft?.grade !== undefined
+                                      ? draft.grade
+                                      : sub.grade !== null && sub.grade !== undefined
+                                      ? String(sub.grade)
+                                      : '';
+                                  const feedbackVal =
+                                    draft?.feedback !== undefined
+                                      ? draft.feedback
+                                      : sub.teacherFeedback || '';
+
+                                  return (
+                                    <div
+                                      key={sub.id}
+                                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 space-y-2.5"
+                                    >
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                          <div className="font-semibold text-xs text-[#0F172A] dark:text-white">
+                                            {sub.studentName}
+                                          </div>
+                                          <div className="text-[11px] font-mono text-slate-400">
+                                            {sub.submittedAt}
+                                          </div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                          {sub.grade !== null && sub.grade !== undefined && (
+                                            <span className="px-2 py-0.5 rounded-md bg-blue-500/12 text-[#1E3A8A] dark:text-blue-300 font-mono font-bold text-xs">
+                                              {sub.grade}/100
+                                            </span>
+                                          )}
+                                          <span
+                                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                                              sub.status === 'Yoxlanılıb'
+                                                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                                                : sub.status === 'Yenidən işlənməli'
+                                                ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
+                                                : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+                                            }`}
+                                          >
+                                            {sub.status}
+                                          </span>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => downloadProtectedFile(sub.fileId, sub.fileName)}
+                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800"
+                                        >
+                                          <Download className="w-3.5 h-3.5" />
+                                          <span className="truncate max-w-[200px]">{sub.fileName}</span>
+                                          <span className="text-[10px] text-slate-400 font-mono">
+                                            ({Math.max(1, Math.round(sub.sizeBytes / 1024))} KB)
+                                          </span>
+                                        </button>
+                                      </div>
+
+                                      {sub.studentNote && (
+                                        <div className="text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 rounded-lg px-3 py-2 border border-slate-100 dark:border-slate-800">
+                                          <span className="font-semibold text-slate-400">Şagird qeydi: </span>
+                                          {sub.studentNote}
+                                        </div>
+                                      )}
+
+                                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
+                                        <div className="sm:col-span-3">
+                                          <input
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            value={gradeVal}
+                                            onChange={(e) =>
+                                              setReviewDrafts((prev) => ({
+                                                ...prev,
+                                                [sub.id]: {
+                                                  grade: e.target.value,
+                                                  feedback: feedbackVal,
+                                                },
+                                              }))
+                                            }
+                                            placeholder="Bal (0-100)"
+                                            className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
+                                          />
+                                        </div>
+                                        <div className="sm:col-span-9">
+                                          <input
+                                            type="text"
+                                            value={feedbackVal}
+                                            onChange={(e) =>
+                                              setReviewDrafts((prev) => ({
+                                                ...prev,
+                                                [sub.id]: {
+                                                  grade: gradeVal,
+                                                  feedback: e.target.value,
+                                                },
+                                              }))
+                                            }
+                                            placeholder={tr(lang, 'Müəllim rəyi / qeydi...', 'Комментарий учителя...', 'Teacher feedback...')}
+                                            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                                          />
+                                        </div>
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                          type="button"
+                                          disabled={draft?.saving}
+                                          onClick={() =>
+                                            handleReviewSubmission(
+                                              sub.id,
+                                              'Yoxlanılıb',
+                                              sub.grade ?? null,
+                                              sub.teacherFeedback
+                                            )
+                                          }
+                                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-60"
+                                        >
+                                          {tr(lang, 'Yoxlanıldı — təsdiqlə', 'Проверено — принять', 'Approve & grade')}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={draft?.saving}
+                                          onClick={() =>
+                                            handleReviewSubmission(
+                                              sub.id,
+                                              'Yenidən işlənməli',
+                                              sub.grade ?? null,
+                                              sub.teacherFeedback
+                                            )
+                                          }
+                                          className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold disabled:opacity-60"
+                                        >
+                                          {tr(lang, 'Yenidən işlənməli', 'На доработку', 'Needs revision')}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-5 space-y-2.5">
+                <div className="text-xs font-semibold text-slate-500 tracking-wider">
+                  {tr(lang, 'KSQ / BSQ cədvəli', 'Расписание МСО / БСО', 'KSQ / BSQ schedule')} ({classExams.length})
+                </div>
+                {classExams.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4">
+                    {tr(lang, 'Bu sinif üçün planlanmış imtahan yoxdur.', 'Для этого класса экзамены не запланированы.', 'No exams scheduled for this class.')}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl">
+                    {classExams.map((ex) => (
+                      <div key={ex.id} className="p-3.5 flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                            {ex.type} · {localizeSubject(ex.subject, lang)}
+                          </div>
+                          <div className="font-semibold text-sm">{ex.title}</div>
+                          <div className="text-xs text-slate-500 font-mono tabular-nums">
+                            {ex.date} · {ex.time} · {tr(lang, 'Otaq', 'Каб.', 'Room')} {ex.room}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => deleteExam(ex.id)}
+                          title={tr(lang, 'İmtahanı sil', 'Удалить экзамен', 'Delete exam')}
+                          className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3B. PERSONAL SCHEDULE & SUBSTITUTIONS */}
+      {activeTab === 'mySchedule' && <TeacherScheduleAndSubs />}
+
+      {/* 3C. DIRECTOR APPROVAL REQUESTS & ROOM BOOKINGS */}
+      {activeTab === 'approvalsResources' && <TeacherApprovalsResources />}
+
+      {/* 4. HOMEROOM TEACHER SECTION */}
+      {activeTab === 'homeroom' && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold">
+                {tr(lang, 'Sinif rəhbəri paneli', 'Панель классного руководителя', 'Homeroom teacher panel')} · {homeroomClass?.name}
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {tr(
+                  lang,
+                  'Sinfin ümumi hesabatını yükləyin və valideyn müraciətlərini cavablandırın',
+                  'Скачивайте сводный отчёт класса и отвечайте на обращения родителей',
+                  'Download class summary reports and respond to parent inquiries'
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleExportHomeroomCSV}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold whitespace-nowrap shrink-0"
+            >
+              <Download className="w-4 h-4" />
+              <span>{tr(lang, 'Sinif hesabatını CSV / Excel yüklə', 'Скачать отчёт класса (CSV)', 'Export class report (CSV)')}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Student Summary Table */}
+            <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold">
+                {tr(lang, 'Sinif üzrə ümumi müvəffəqiyyət və davamiyyət', 'Общая успеваемость и посещаемость класса', 'Class performance & attendance summary')}
+              </div>
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500">
+                    <th className="py-3 px-5">{tr(lang, 'Şagird', 'Ученик', 'Student')}</th>
+                    <th className="py-3 px-4 text-right">GPA</th>
+                    <th className="py-3 px-4 text-right">{tr(lang, 'Qayıb (üzrsüz/üzrlü)', 'Пропуски (неув./ув.)', 'Absences (unexc./exc.)')}</th>
+                    <th className="py-3 px-4 text-right">{tr(lang, 'Tabel', 'Табель', 'Transcript')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {homeroomStudents.map((st) => {
+                    const stGrades = state.grades.filter((g) => g.studentId === st.id);
+                    const stAtt = state.attendance.filter((a) => a.studentId === st.id);
+                    const abs = stAtt.filter((a) => a.status === 'absent').length;
+                    const exc = stAtt.filter((a) => a.status === 'excused').length;
+                    return (
+                      <tr key={st.id}>
+                        <td className="py-3 px-5 font-semibold">{st.fullName}</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#2563EB] dark:text-blue-400">
+                          {calculateStudentGPA(stGrades).toFixed(2)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-xs">
+                          {abs} / {exc}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setTranscriptStudent(st)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>PDF</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Broadcast to Parents */}
+            <form
+              onSubmit={handleSendBroadcast}
+              className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
+            >
+              <h2 className="font-display font-bold text-base">
+                {tr(lang, 'Sinif valideynlərinə bildiriş göndər', 'Отправить уведомление родителям класса', 'Send notice to class parents')}
+              </h2>
+              <input
+                type="text"
+                required
+                value={broadcastTitle}
+                onChange={(e) => setBroadcastTitle(e.target.value)}
+                placeholder={tr(lang, 'Bildiriş başlığı (məs: valideyn iclası)', 'Заголовок (напр.: родительское собрание)', 'Notice title (e.g. parent meeting)')}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+              />
+              <textarea
+                rows={4}
+                required
+                value={broadcastBody}
+                onChange={(e) => setBroadcastBody(e.target.value)}
+                placeholder={tr(lang, 'Valideynlərə çatdırılacaq məlumat...', 'Текст сообщения для родителей...', 'Message to send to parents...')}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+              />
+              <button
+                type="submit"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold"
+              >
+                <Send className="w-4 h-4" />
+                <span>{tr(lang, 'Valideynlərə göndər', 'Отправить родителям', 'Send to parents')}</span>
+              </button>
+            </form>
+          </div>
+
+          {/* Parent Requests / Excuses */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+            <h2 className="font-display font-bold text-base">
+              {tr(lang, 'Valideyn müraciətləri və icazə ərizələri', 'Обращения и заявления родителей', 'Parent inquiries & excuse letters')}
+            </h2>
+            {homeroomMessages.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                {tr(lang, 'Hələlik müraciət daxil olmayıb.', 'Обращений пока не поступало.', 'No inquiries received yet.')}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {homeroomMessages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-[#0F172A] dark:text-white">
+                        {msg.parentName} ({tr(lang, 'Şagird:', 'Ученик:', 'Student:')} {msg.studentName}) · {localizeMessageType(msg.type, lang)}
+                      </span>
+                      <span className="font-mono text-slate-500">
+                        {msg.createdAt} · {tr(lang, 'Status:', 'Статус:', 'Status:')} {localizeStatus(msg.status, lang)}
+                      </span>
+                    </div>
+                    <div className="font-semibold text-sm">{msg.subject}</div>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">{msg.body}</p>
+                    {msg.reply ? (
+                      <div className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 rounded-lg px-3 py-2">
+                        {tr(lang, 'Cavabınız:', 'Ваш ответ:', 'Your reply:')} {msg.reply}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={replyDrafts[msg.id] || ''}
+                          onChange={(e) =>
+                            setReplyDrafts((p) => ({ ...p, [msg.id]: e.target.value }))
+                          }
+                          placeholder={tr(lang, 'Cavabınızı yazın...', 'Напишите ответ...', 'Write your reply...')}
+                          className="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            replyParentMessage(
+                              msg.id,
+                              replyDrafts[msg.id] || tr(lang, 'Müraciətiniz qəbul edildi və təsdiqləndi.', 'Ваше обращение принято и одобрено.', 'Your request has been received and approved.'),
+                              msg.type === 'İcazə ərizəsi' ? 'Təsdiqləndi' : 'Cavablandı'
+                            )
+                          }
+                          className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold shrink-0"
+                        >
+                          {tr(lang, 'Təsdiqlə və cavabla', 'Одобрить и ответить', 'Approve & reply')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 5. QUIZ CREATOR */}
+      {activeTab === 'quiz' && <QuizCenter mode="teacher" />}
+
+      {/* 6. RISK RADAR */}
+      {activeTab === 'risk' && (
+        <RiskRadarPanel
+          scope={currentUser?.isHomeroomTeacher ? 'homeroom' : 'all'}
+          classIdFilter={homeroomClassId}
+          onOpenChat={() => setActiveTab('chat')}
+        />
+      )}
+
+      {/* 7. OLYMPIAD & STEM LEAGUE */}
+      {activeTab === 'league' && <OlympiadStemLeague mode="teacher" />}
+
+      {/* 8. REAL-TIME MESSAGING */}
+      {activeTab === 'chat' && <MessagingCenter />}
+
+      {/* 9. PASSWORD & SECURITY (TEACHER OWN + STUDENT) */}
+      {activeTab === 'security' && (
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+              <KeyRound className="w-6 h-6 text-[#2563EB]" />
+              <span>Şifrə və hesab təhlükəsizliyi</span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Müəllim hesabınızın və dərs dediyiniz siniflərdəki şagirdlərin elektron portala giriş şifrələrini idarə edin
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* Card 1: Müəllimin öz şifrəsi */}
+            <form
+              onSubmit={handleChangeOwnPassword}
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] flex items-center justify-center shrink-0">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
+                    Müəllimin öz şifrəsini dəyişməsi
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
+                    {currentUser?.fullName} · {currentUser?.email}
+                  </p>
+                </div>
+              </div>
+
+              {ownPwdError && (
+                <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700 dark:text-rose-300">
+                  {ownPwdError}
+                </div>
+              )}
+              {ownPwdSuccess && (
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{ownPwdSuccess}</span>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Cari şifrə</label>
+                  <div className="relative">
+                    <input
+                      type={ownShowPwd ? 'text' : 'password'}
+                      required
+                      value={ownCurPwd}
+                      onChange={(e) => setOwnCurPwd(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setOwnShowPwd((p) => !p)}
+                      aria-label="Şifrəni göstər"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      {ownShowPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Yeni şifrə (ən azı 8 simvol)</label>
+                  <div className="relative">
+                    <input
+                      type={ownShowPwd ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      value={ownNewPwd}
+                      onChange={(e) => setOwnNewPwd(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Yeni şifrənin təkrarı</label>
+                  <input
+                    type={ownShowPwd ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={ownConfirmPwd}
+                    onChange={(e) => setOwnConfirmPwd(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={ownPwdSaving}
+                className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] hover:bg-[#172E6E] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>{ownPwdSaving ? 'Yenilənir...' : 'Şəxsi şifrəmi yenilə'}</span>
+              </button>
+            </form>
+
+            {/* Card 2: Şagirdin şifrəsini dəyiş / sıfırla */}
+            <form
+              onSubmit={handleChangeStudentPassword}
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
+                    Şagirdin şifrəsini yeniləmə / təyin etmə
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Şagird şifrəsini unutduqda müəllim tərəfindən yeni şifrə təyin edilə bilər
+                  </p>
+                </div>
+              </div>
+
+              {studentPwdError && (
+                <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700 dark:text-rose-300">
+                  {studentPwdError}
+                </div>
+              )}
+              {studentPwdSuccess && (
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{studentPwdSuccess}</span>
+                </div>
+              )}
+
+              {/* Class & Student Selector */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Sinif</label>
+                  <select
+                    value={studentTargetClassId}
+                    onChange={(e) => {
+                      setStudentTargetClassId(e.target.value);
+                      setStudentTargetId('');
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    {teachingClasses.map((cls) => (
+                      <option key={cls.id} value={cls.id}>
+                        {cls.name} {cls.id === currentUser?.homeroomClassId ? '(Rəhbər olduğum)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Şagird</label>
+                  <select
+                    value={selectedTargetStudent?.id || ''}
+                    onChange={(e) => setStudentTargetId(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    {targetClassStudents.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.fullName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {selectedTargetStudent && (
+                <div className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-sm text-[#0F172A] dark:text-white">
+                      {selectedTargetStudent.fullName}
+                    </div>
+                    <div className="text-xs text-slate-500 font-mono">
+                      {selectedTargetStudent.email}
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-[#2563EB] dark:text-blue-400 text-xs font-semibold">
+                    Seçilmiş şagird
+                  </span>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Yeni şagird şifrəsi (ən azı 8 simvol)</label>
+                  <div className="relative">
+                    <input
+                      type={studentShowPwd ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      value={studentNewPwd}
+                      onChange={(e) => setStudentNewPwd(e.target.value)}
+                      placeholder="Məs: Mekteb147!"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setStudentShowPwd((p) => !p)}
+                      aria-label="Şifrəni göstər"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      {studentShowPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Yeni şifrənin təkrarı</label>
+                  <input
+                    type={studentShowPwd ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={studentConfirmPwd}
+                    onChange={(e) => setStudentConfirmPwd(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 p-3 text-xs text-slate-500 dark:text-slate-400 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                <span>
+                  Şagirdlərin öz şifrələrini müstəqil dəyişmə hüququ məhdudlaşdırılıb. Müəllim və ya valideyn tərəfindən təyin edilmiş yeni şifrə dərhal qüvvəyə minir.
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                disabled={studentPwdSaving}
+                className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] hover:bg-[#172E6E] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>{studentPwdSaving ? 'Yenilənir...' : 'Şagird şifrəsini təyin et'}</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* PRINTABLE OFFICIAL TRANSCRIPT MODAL */}
+      {transcriptStudent && (
+        <TranscriptModal
+          student={transcriptStudent}
+          onClose={() => setTranscriptStudent(null)}
+        />
+      )}
+    </DashboardShell>
+  );
+};

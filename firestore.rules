@@ -1,0 +1,258 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // ------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'algorithmicazerbaijan@gmail.com'
+      );
+    }
+
+    function isTeacher() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+
+    // ------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap & Payload Boundaries)
+    // ------------------------------------------------------------------------
+    function isValidUserPublic(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'fullName', 'role', 'classId', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.role in ['student', 'teacher', 'parent', 'admin'] &&
+        (!('classId' in data) || isValidId(data.classId)) &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGradeRecord(data) {
+      return data.keys().hasAll(['studentId', 'classId', 'subject', 'updatedAt']) &&
+        data.keys().hasOnly(['studentId', 'classId', 'subject', 'updatedAt']) &&
+        isValidId(data.studentId) &&
+        isValidId(data.classId) &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'recipientId', 'text', 'readByRecipient', 'createdAt']) &&
+        data.keys().hasOnly(['senderId', 'recipientId', 'text', 'readByRecipient', 'createdAt']) &&
+        isValidId(data.senderId) &&
+        isValidId(data.recipientId) &&
+        data.senderId != data.recipientId &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 2000 &&
+        data.readByRecipient is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNewsItem(data) {
+      return data.keys().hasAll(['title', 'summary', 'date']) &&
+        data.keys().hasOnly(['title', 'summary', 'date']) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
+        data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 600 &&
+        data.date is string && data.date.size() >= 4 && data.date.size() <= 32;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actionType', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['actorUid', 'actionType', 'details', 'createdAt']) &&
+        isValidId(data.actorUid) &&
+        data.actionType is string && data.actionType.size() >= 2 && data.actionType.size() <= 120 &&
+        data.details is string && data.details.size() >= 2 && data.details.size() <= 1000 &&
+        data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------------
+    // Role Marker Collections (Admin-Controlled Only)
+    // ------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /teachers/{teacherId} {
+      allow get: if isValidId(teacherId) && (isOwner(teacherId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // User Profiles & Isolated PII Subcollection
+    // ------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isTeacher());
+      allow list: if isAdmin() || isTeacher();
+
+      // Prevent self-assigned privilege escalation on create: non-admins can only initialize 'student'
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserPublic(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || (isOwner(userId) && incoming().role == 'student'));
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserPublic(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().classId == existing().classId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'updatedAt']) &&
+            incoming().updatedAt == request.time)
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidUserPrivate(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidUserPrivate(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Academic Grades (Student Reads Own; Teachers/Admins Write)
+    // ------------------------------------------------------------------------
+    match /grades/{gradeId} {
+      allow get: if isValidId(gradeId) && isVerifiedUser() && (
+        isAdmin() || isTeacher() || resource.data.studentId == request.auth.uid
+      );
+      allow list: if isVerifiedUser() && (
+        isAdmin() || isTeacher() || resource.data.studentId == request.auth.uid
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(gradeId) &&
+        isValidGradeRecord(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || isTeacher());
+      allow update: if isVerifiedUser() &&
+        isValidId(gradeId) &&
+        isValidGradeRecord(incoming()) &&
+        incoming().studentId == existing().studentId &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || isTeacher());
+      allow delete: if isValidId(gradeId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Direct Private Chat Messages
+    // ------------------------------------------------------------------------
+    match /chat_messages/{messageId} {
+      allow get: if isValidId(messageId) && isVerifiedUser() && (
+        isAdmin() ||
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid
+      );
+      allow list: if isVerifiedUser() && (
+        isAdmin() ||
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidChatMessage(incoming()) &&
+        incoming().senderId == request.auth.uid &&
+        incoming().readByRecipient == false &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidChatMessage(incoming()) &&
+        incoming().senderId == existing().senderId &&
+        incoming().recipientId == existing().recipientId &&
+        incoming().text == existing().text &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (existing().recipientId == request.auth.uid &&
+            incoming().readByRecipient == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['readByRecipient']))
+        );
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Public News (Anyone Can Read, Only Admin Can Write)
+    // ------------------------------------------------------------------------
+    match /news/{newsId} {
+      allow get: if isValidId(newsId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(newsId) && isValidNewsItem(incoming());
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    // ------------------------------------------------------------------------
+    // Security Audit Logs (Strict Admin Read / Append-Only)
+    // ------------------------------------------------------------------------
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
