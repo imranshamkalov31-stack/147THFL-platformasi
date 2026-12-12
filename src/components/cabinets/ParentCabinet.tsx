@@ -60,8 +60,10 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
   const [transcriptOpen, setTranscriptOpen] = useState(false);
 
   const children = useMemo(() => {
-    const ids = currentUser?.childIds || [];
-    return state.users.filter((u) => ids.includes(u.id) && !u.archived);
+    const ids = new Set(currentUser?.childIds || []);
+    return state.users.filter(
+      (u) => !u.archived && u.role === 'student' && (ids.has(u.id) || u.parentId === currentUser?.id)
+    );
   }, [state.users, currentUser]);
 
   const [selectedChildId, setSelectedChildId] = useState<string>(

@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect } from 'react';
+import React, { Component, Suspense, useCallback, useEffect } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -11,6 +11,7 @@ import {
 import { SchoolProvider, useSchool } from './context/SchoolContext';
 import { Navbar } from './components/Navbar';
 import { PublicHome } from './components/PublicHome';
+import { LoginView } from './components/LoginView';
 import { ToastContainer } from './components/ToastContainer';
 import {
   getCabinetUrl,
@@ -22,23 +23,91 @@ import {
   SLUG_TO_ROLE,
 } from './utils/routes';
 
-// Code Splitting via React.lazy() for optimal initial bundle & load speed
-const PublicTimetable = React.lazy(() =>
+const CHUNK_RELOAD_KEY = 'thfl147_chunk_reload_ts';
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return React.lazy(async () => {
+    try {
+      const mod = await factory();
+      try {
+        sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+      } catch {
+        // ignore
+      }
+      return mod;
+    } catch (firstErr) {
+      // Retry once before recovering
+      try {
+        await new Promise((r) => setTimeout(r, 250));
+        return await factory();
+      } catch {
+        try {
+          const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
+          if (!lastReload || Date.now() - lastReload > 15000) {
+            sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+            window.location.reload();
+          }
+        } catch {
+          // ignore
+        }
+        throw firstErr;
+      }
+    }
+  });
+}
+
+class RouteErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center space-y-4 shadow-sm">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-white">
+              Səhifə yüklənərkən müvəqqəti xəta yarandı
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Portal yeniləndiyi üçün səhifəni yenidən yükləməyiniz tövsiyə olunur.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold hover:opacity-95 transition-opacity"
+            >
+              Səhifəni yenilə
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+// Code Splitting via resilient lazyWithRetry for heavy routes
+const PublicTimetable = lazyWithRetry(() =>
   import('./components/PublicTimetable').then((m) => ({ default: m.PublicTimetable }))
 );
-const LoginView = React.lazy(() =>
-  import('./components/LoginView').then((m) => ({ default: m.LoginView }))
-);
-const StudentCabinet = React.lazy(() =>
+const StudentCabinet = lazyWithRetry(() =>
   import('./components/cabinets/StudentCabinet').then((m) => ({ default: m.StudentCabinet }))
 );
-const TeacherCabinet = React.lazy(() =>
+const TeacherCabinet = lazyWithRetry(() =>
   import('./components/cabinets/TeacherCabinet').then((m) => ({ default: m.TeacherCabinet }))
 );
-const ParentCabinet = React.lazy(() =>
+const ParentCabinet = lazyWithRetry(() =>
   import('./components/cabinets/ParentCabinet').then((m) => ({ default: m.ParentCabinet }))
 );
-const AdminCabinet = React.lazy(() =>
+const AdminCabinet = lazyWithRetry(() =>
   import('./components/cabinets/AdminCabinet').then((m) => ({ default: m.AdminCabinet }))
 );
 
@@ -123,11 +192,7 @@ const LoginRouteView: React.FC<LoginRouteViewProps> = ({ onBackHome }) => {
     return <Navigate to={targetUrl} replace />;
   }
 
-  return (
-    <Suspense fallback={<CabinetLoadingFallback />}>
-      <LoginView onBackHome={onBackHome} />
-    </Suspense>
-  );
+  return <LoginView onBackHome={onBackHome} />;
 };
 
 interface CabinetRouteViewProps {
@@ -273,7 +338,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <SchoolProvider>
-        <AppRouter />
+        <RouteErrorBoundary>
+          <AppRouter />
+        </RouteErrorBoundary>
         <ToastContainer />
       </SchoolProvider>
     </BrowserRouter>

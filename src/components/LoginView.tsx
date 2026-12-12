@@ -14,6 +14,7 @@ interface LoginViewProps {
 
 export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
   const { login, quickLogin, lang, setLang, t } = useSchool();
+  const isDemoLoginEnabled = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -204,14 +205,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                   'After your first sign-in, we recommend updating your password from your cabinet profile.'
                 )}
               </li>
-              <li>
-                {tr(
-                  lang,
-                  'Sürətli sınaq üçün aşağıdakı 4 rol düyməsindən birini seçərək 1 kliklə demo giriş edə bilərsiniz.',
-                  'Для быстрого просмотра нажмите одну из 4 кнопок ролей ниже для демо-входа в 1 клик.',
-                  'For a quick preview, use any of the 4 role buttons below for 1-click demo access.'
-                )}
-              </li>
+              {isDemoLoginEnabled && (
+                <li>
+                  {tr(
+                    lang,
+                    'Sürətli sınaq üçün aşağıdakı 4 rol düyməsindən birini seçərək 1 kliklə demo giriş edə bilərsiniz.',
+                    'Для быстрого просмотра нажмите одну из 4 кнопок ролей ниже для демо-входа в 1 клик.',
+                    'For a quick preview, use any of the 4 role buttons below for 1-click demo access.'
+                  )}
+                </li>
+              )}
               <li>
                 {tr(
                   lang,
@@ -234,34 +237,36 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
             </div>
           </div>
 
-          {/* 1-Click Demo Login */}
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-[#2563EB]" />
-                {t('demoLoginTitle')}
-              </span>
-            </div>
+          {/* 1-Click Demo Login (only when VITE_ENABLE_DEMO_LOGIN === 'true') */}
+          {isDemoLoginEnabled && (
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5">
+                  <UserCheck className="w-3.5 h-3.5 text-[#2563EB]" />
+                  {t('demoLoginTitle')}
+                </span>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {demoButtons.map((btn) => (
-                <button
-                  key={btn.role}
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => void quickLogin(btn.role)}
-                  className="text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#2563EB] dark:hover:border-blue-500 disabled:opacity-60 bg-white dark:bg-slate-950 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 transition-all"
-                >
-                  <div className="text-xs font-bold text-[#0F172A] dark:text-white">
-                    {btn.label}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {btn.hint}
-                  </div>
-                </button>
-              ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {demoButtons.map((btn) => (
+                  <button
+                    key={btn.role}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void quickLogin(btn.role)}
+                    className="text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#2563EB] dark:hover:border-blue-500 disabled:opacity-60 bg-white dark:bg-slate-950 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 transition-all"
+                  >
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-white">
+                      {btn.label}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {btn.hint}
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </motion.div>
       </div>
     </div>

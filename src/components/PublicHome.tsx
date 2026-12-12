@@ -61,6 +61,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
   );
   const [autoPlay, setAutoPlay] = useState(true);
   const [demoLoading, setDemoLoading] = useState(false);
+  const isDemoLoginEnabled = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
 
   // Auto-rotate Cabinet Choices every 5 seconds until paused or interacted
   useEffect(() => {
@@ -120,11 +121,13 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
   }, [selectedNews]);
 
   const handleEnterCabinetDemo = async (role: UserRole) => {
-    if (demoLoading) return;
+    if (!isDemoLoginEnabled || demoLoading) return;
     setDemoLoading(true);
     try {
-      await quickLogin(role);
-      navigate(getCabinetUrl(role));
+      const ok = await quickLogin(role);
+      if (ok) {
+        navigate(getCabinetUrl(role));
+      }
     } finally {
       setDemoLoading(false);
     }
@@ -521,7 +524,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                       <ArrowRight className="w-4 h-4" />
                     </button>
 
-                    {(!currentUser || currentUser.role !== activeRole) && (
+                    {isDemoLoginEnabled && (!currentUser || currentUser.role !== activeRole) && (
                       <button
                         type="button"
                         disabled={demoLoading}

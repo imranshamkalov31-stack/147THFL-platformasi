@@ -796,7 +796,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                             <div>Şagird · {clsName}</div>
                             {(() => {
                               const parent = state.users.find(
-                                (p) => p.role === 'parent' && p.childIds?.includes(u.id)
+                                (p) =>
+                                  p.role === 'parent' &&
+                                  (p.id === u.parentId || p.childIds?.includes(u.id))
                               );
                               return parent ? (
                                 <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
@@ -814,7 +816,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                             <div>Valideyn</div>
                             {(() => {
                               const kids = state.users
-                                .filter((st) => u.childIds?.includes(st.id))
+                                .filter((st) => st.parentId === u.id || u.childIds?.includes(st.id))
                                 .map((st) => st.fullName);
                               return kids.length > 0 ? (
                                 <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">

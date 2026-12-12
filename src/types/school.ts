@@ -20,6 +20,7 @@ export interface SchoolUser {
   homeroomClassId?: string; // for homeroom teachers
   teachingClassIds?: string[]; // classes a teacher teaches
   childIds?: string[]; // for parents
+  parentId?: string; // for students linked to a parent
   phone?: string;
   archived?: boolean;
   archivedAt?: string;

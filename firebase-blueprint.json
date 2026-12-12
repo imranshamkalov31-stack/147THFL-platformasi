@@ -26,6 +26,12 @@
           "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -69,6 +75,12 @@
       "description": "Student subject grades (daily, KSQ, BSQ)",
       "type": "object",
       "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "studentId": {
           "type": "string",
           "minLength": 1,
@@ -86,12 +98,247 @@
           "minLength": 1,
           "maxLength": 80
         },
+        "dailyGrades": {
+          "type": "array"
+        },
+        "ksq": {
+          "type": "array"
+        },
+        "bsq": {
+          "type": "number"
+        },
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
         }
       },
-      "required": ["studentId", "classId", "subject", "updatedAt"]
+      "required": ["id", "studentId", "classId", "subject", "dailyGrades", "ksq", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Lesson-by-lesson student attendance record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 16
+        },
+        "period": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["present", "absent", "excused"]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "studentId", "classId", "date", "period", "subject", "status", "updatedAt"]
+    },
+    "HomeworkItem": {
+      "title": "HomeworkItem",
+      "description": "Class homework assignment with optional file requirement and teacher attachment",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 16
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "completedByStudentIds": {
+          "type": "array"
+        },
+        "requiresFileSubmission": {
+          "type": "boolean"
+        },
+        "attachmentFileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attachmentFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "attachmentMimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "attachmentSizeBytes": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "classId", "subject", "title", "description", "dueDate", "teacherName", "completedByStudentIds", "updatedAt"]
+    },
+    "HomeworkSubmission": {
+      "title": "HomeworkSubmission",
+      "description": "Student file submission and teacher review for a homework assignment",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "homeworkId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sizeBytes": {
+          "type": "integer"
+        },
+        "studentNote": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "submittedAt": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Təhvil verilib", "Yoxlanılıb", "Yenidən işlənməli"]
+        },
+        "grade": {
+          "type": "integer"
+        },
+        "teacherFeedback": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "reviewedAt": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "homeworkId", "studentId", "studentName", "classId", "fileId", "fileName", "mimeType", "sizeBytes", "submittedAt", "status", "updatedAt"]
     },
     "ChatMessage": {
       "title": "ChatMessage",
@@ -130,22 +377,100 @@
       "description": "Public school news and announcement entry",
       "type": "object",
       "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "title": {
           "type": "string",
           "minLength": 3,
           "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Xəbərlər", "Elanlar", "Nailiyyətlər"]
+        },
+        "date": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
         },
         "summary": {
           "type": "string",
           "minLength": 3,
           "maxLength": 600
         },
-        "date": {
+        "content": {
           "type": "string",
-          "maxLength": 32
+          "minLength": 3,
+          "maxLength": 6000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       },
-      "required": ["title", "summary", "date"]
+      "required": ["id", "title", "category", "date", "summary", "content", "author", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Targeted portal announcements, urgent broadcasts, and academic alerts",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetRole": {
+          "type": "string",
+          "enum": ["student", "teacher", "parent", "admin", "all"]
+        },
+        "targetUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "date": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "targetRole", "title", "message", "date", "read", "updatedAt"]
     },
     "AuditLog": {
       "title": "AuditLog",
@@ -174,6 +499,90 @@
         }
       },
       "required": ["actorUid", "actionType", "details", "createdAt"]
+    },
+    "SchoolRoom": {
+      "title": "SchoolRoom",
+      "description": "School room or laboratory directory document keyed by room ID",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "capacity": {
+          "type": "integer"
+        },
+        "floor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "category", "capacity", "createdAt", "updatedAt"]
+    },
+    "StudentParentLink": {
+      "title": "StudentParentLink",
+      "description": "Student-to-parent relationship document keyed by studentId with parentId reference",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "parentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["studentId", "parentId", "studentName", "parentName", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -185,9 +594,29 @@
       "schema": { "$ref": "#/entities/UserProfilePrivate" },
       "description": "Owner/admin isolated PII subcollection"
     },
+    "/school_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/SchoolRoom" },
+      "description": "School rooms/cabinets managed by ID"
+    },
+    "/student_parent_links/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentParentLink" },
+      "description": "Student-parent linkage keyed by studentId with parentId"
+    },
     "/grades/{gradeId}": {
       "schema": { "$ref": "#/entities/GradeRecord" },
-      "description": "Academic grade record scoped by studentId/teacher/admin"
+      "description": "Academic grade record scoped by studentId/parentId/teacher/admin"
+    },
+    "/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Lesson attendance record scoped by studentId/parentId/teacher/admin"
+    },
+    "/homeworks/{homeworkId}": {
+      "schema": { "$ref": "#/entities/HomeworkItem" },
+      "description": "Class homework assignments and student completion tracking"
+    },
+    "/homework_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/HomeworkSubmission" },
+      "description": "Student file submissions and teacher grading/feedback"
     },
     "/chat_messages/{messageId}": {
       "schema": { "$ref": "#/entities/ChatMessage" },
@@ -195,7 +624,11 @@
     },
     "/news/{newsId}": {
       "schema": { "$ref": "#/entities/NewsItem" },
-      "description": "Public school news articles"
+      "description": "Public school news and announcement articles"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Urgent announcements, broadcasts, and targeted portal alerts"
     },
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },

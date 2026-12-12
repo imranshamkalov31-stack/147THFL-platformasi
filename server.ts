@@ -233,6 +233,48 @@ function createRateLimiter(maxRequests: number, windowMs: number) {
   };
 }
 
+const MIND_AI_DAILY_LIMIT = 10;
+const mindAiDailyUsage = new Map<string, { date: string; count: number }>();
+
+export function getMindAiRemainingForUser(userId: string): number {
+  const today = getTodayStr();
+  const entry = mindAiDailyUsage.get(userId);
+  if (!entry || entry.date !== today) return MIND_AI_DAILY_LIMIT;
+  return Math.max(0, MIND_AI_DAILY_LIMIT - entry.count);
+}
+
+function consumeMindAiDailyQuota(userId: string): { allowed: boolean; remaining: number } {
+  const today = getTodayStr();
+  if (mindAiDailyUsage.size > 5000) {
+    for (const [k, v] of mindAiDailyUsage.entries()) {
+      if (v.date !== today) mindAiDailyUsage.delete(k);
+    }
+  }
+  const existing = mindAiDailyUsage.get(userId);
+  if (!existing || existing.date !== today) {
+    mindAiDailyUsage.set(userId, { date: today, count: 1 });
+    return { allowed: true, remaining: MIND_AI_DAILY_LIMIT - 1 };
+  }
+  if (existing.count >= MIND_AI_DAILY_LIMIT) {
+    return { allowed: false, remaining: 0 };
+  }
+  existing.count += 1;
+  return { allowed: true, remaining: Math.max(0, MIND_AI_DAILY_LIMIT - existing.count) };
+}
+
+function scrubAiPrivacyData(text: string, fullName?: string): string {
+  let cleaned = text
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[e-poçt gizlədildi]')
+    .replace(/(?:\+?\d[\d\s\-()]{6,}\d)/g, '[əlaqə gizlədildi]')
+    .replace(/\b(?:GPA|KSQ|BSQ|Yarımillik)\s*[:=]\s*[^\n.|;]+/gi, '[qiymət gizlədildi]');
+
+  if (fullName && fullName.trim().length >= 3) {
+    const escaped = fullName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    cleaned = cleaned.replace(new RegExp(escaped, 'gi'), '[istifadəçi]');
+  }
+  return cleaned;
+}
+
 export async function createConfiguredApp() {
   const app = express();
   const allowedOrigins = parseAllowedOrigins();
@@ -343,13 +385,10 @@ export async function createConfiguredApp() {
     }
   });
 
-  // 1-Click demo sign-in (disabled in production unless explicitly enabled)
+  // 1-Click demo sign-in (strictly disabled by default; requires ENABLE_DEMO_LOGIN=true)
   app.post('/api/auth/demo', demoRateLimiter, async (req, res) => {
     try {
-      const demoEnabled =
-        process.env.ENABLE_DEMO_LOGIN !== undefined
-          ? process.env.ENABLE_DEMO_LOGIN === 'true'
-          : !isProd;
+      const demoEnabled = process.env.ENABLE_DEMO_LOGIN === 'true';
       if (!demoEnabled) {
         res.status(403).json({ error: 'Demo giriş bu mühitdə deaktiv edilib.' });
         return;
@@ -384,7 +423,7 @@ export async function createConfiguredApp() {
     }
   });
 
-  // Sync Firebase Auth Google sign-in with PostgreSQL
+  // Sync Firebase Auth Google sign-in with portal store
   app.post('/api/auth/firebase-sync', requireAuth, async (req: AuthRequest, res) => {
     try {
       if (!req.schoolUser) {
@@ -1156,6 +1195,10 @@ export async function createConfiguredApp() {
         }
         const validRoles: UserRole[] = ['admin', 'teacher', 'student', 'parent'];
         const safeRole = validRoles.includes(body.role) ? body.role : 'student';
+        const parentId = typeof (body as { parentId?: string }).parentId === 'string'
+          ? (body as { parentId?: string }).parentId!.trim()
+          : '';
+        const resolvedParentId = safeRole === 'student' && parentId && isValidId(parentId) ? parentId : undefined;
         const newUser: SchoolUser = {
           ...body,
           id: `u_${safeRole}_${Date.now()}`,
@@ -1163,18 +1206,16 @@ export async function createConfiguredApp() {
           email: normalizedEmail,
           password: rawPassword,
           role: safeRole,
+          parentId: resolvedParentId,
           subject: body.subject ? sanitizePlainText(body.subject, { maxLength: 80 }) : undefined,
           phone: body.phone ? sanitizePlainText(body.phone, { maxLength: 32 }) : undefined,
         };
         await dbCreateUser(newUser);
 
         let linkedParentName = '';
-        const parentId = typeof (body as { parentId?: string }).parentId === 'string'
-          ? (body as { parentId?: string }).parentId!.trim()
-          : '';
-        if (safeRole === 'student' && parentId && isValidId(parentId)) {
-          await dbAddChildToParent(parentId, newUser.id);
-          const parentUser = await getSchoolUserById(parentId);
+        if (resolvedParentId) {
+          await dbAddChildToParent(resolvedParentId, newUser.id);
+          const parentUser = await getSchoolUserById(resolvedParentId);
           if (parentUser) {
             linkedParentName = parentUser.fullName;
           }
@@ -2810,7 +2851,7 @@ export async function createConfiguredApp() {
         res.status(401).json({ error: 'Unauthorized' });
         return;
       }
-      const body = req.body as {
+      const body = (req.body || {}) as {
         messages?: { role: 'user' | 'model'; text: string }[];
         lang?: 'az' | 'ru' | 'en';
         contextSummary?: string;
@@ -2826,7 +2867,50 @@ export async function createConfiguredApp() {
             : lang === 'en'
             ? 'Mind AI is locked during an active KSQ/BSQ assessment.'
             : 'KSQ / BSQ imtahanı zamanı Mind AI akademik dürüstlük qaydalarına uyğun olaraq müvəqqəti deaktiv edilib.';
-        res.status(403).json({ error: lockMsg });
+        res.status(403).json({
+          error: lockMsg,
+          dailyLimit: MIND_AI_DAILY_LIMIT,
+          remaining: getMindAiRemainingForUser(req.schoolUser.id),
+        });
+        return;
+      }
+
+      const incomingMessages = Array.isArray(body.messages) ? body.messages : [];
+      const cleanedMessages = incomingMessages
+        .filter((m) => m && typeof m.text === 'string' && m.text.trim().length > 0)
+        .slice(-14)
+        .map((m) => ({
+          role: m.role === 'model' ? 'model' : 'user',
+          text: scrubAiPrivacyData(
+            sanitizePlainText(m.text, { maxLength: 3500, multiline: true }),
+            req.schoolUser?.fullName
+          ),
+        }))
+        .filter((m) => m.text.length > 0);
+
+      if (cleanedMessages.length === 0) {
+        res.status(400).json({
+          error: 'Sual mətni boş ola bilməz.',
+          dailyLimit: MIND_AI_DAILY_LIMIT,
+          remaining: getMindAiRemainingForUser(req.schoolUser.id),
+        });
+        return;
+      }
+
+      const quota = consumeMindAiDailyQuota(req.schoolUser.id);
+      if (!quota.allowed) {
+        const limitMsg =
+          lang === 'ru'
+            ? 'Вы достигли дневного лимита в 10 запросов к Mind AI. Попробуйте снова завтра.'
+            : lang === 'en'
+            ? 'Daily limit of 10 Mind AI requests reached. Please try again tomorrow.'
+            : 'İstifadəçi başına gündəlik 10 Mind AI sorğu limitinə çatmısınız. Sabah yenidən cəhd edin.';
+        res.status(429).json({
+          error: limitMsg,
+          code: 'DAILY_LIMIT_EXCEEDED',
+          dailyLimit: MIND_AI_DAILY_LIMIT,
+          remaining: 0,
+        });
         return;
       }
 
@@ -2838,32 +2922,23 @@ export async function createConfiguredApp() {
             : lang === 'en'
             ? 'GEMINI_API_KEY is not configured in Settings > Secrets.'
             : 'GEMINI_API_KEY konfiqurasiya edilməyib (Settings > Secrets bölməsindən yoxlayın).';
-        res.status(503).json({ error: missingKeyMsg });
+        res.status(503).json({
+          error: missingKeyMsg,
+          dailyLimit: MIND_AI_DAILY_LIMIT,
+          remaining: quota.remaining,
+        });
         return;
       }
 
-      const incomingMessages = Array.isArray(body.messages) ? body.messages : [];
-      const cleanedMessages = incomingMessages
-        .filter((m) => m && typeof m.text === 'string' && m.text.trim().length > 0)
-        .slice(-14)
-        .map((m) => ({
-          role: m.role === 'model' ? 'model' : 'user',
-          text: sanitizePlainText(m.text, { maxLength: 3500, multiline: true }),
-        }))
-        .filter((m) => m.text.length > 0);
-
-      if (cleanedMessages.length === 0) {
-        res.status(400).json({ error: 'Sual mətni boş ola bilməz.' });
-        return;
-      }
-
-      // Derive role and identity exclusively from the authenticated session
+      // Derive role exclusively from session; keep student/parent names, grades, and contacts out of AI prompts
       const userRole = req.schoolUser.role;
-      const userName = sanitizePlainText(req.schoolUser.fullName, { maxLength: 80 }) || 'İstifadəçi';
-      const contextSummary = sanitizePlainText(body.contextSummary, {
-        maxLength: 2200,
-        multiline: true,
-      });
+      const contextSummary = scrubAiPrivacyData(
+        sanitizePlainText(body.contextSummary, {
+          maxLength: 1600,
+          multiline: true,
+        }),
+        req.schoolUser.fullName
+      );
 
       const languageRule =
         lang === 'ru'
@@ -2873,20 +2948,20 @@ export async function createConfiguredApp() {
           : 'Cavablarını yalnız səlis, aydın və rəsmi Azərbaycan dilində yaz.';
 
       const rolePolicyMap: Record<'student' | 'teacher' | 'admin' | 'parent', string> = {
-        student: `İstifadəçi rolu: ŞAGİRD (${userName}).
+        student: `İstifadəçi rolu: ŞAGİRD (anonim akademik rejim).
 Sən şagirdə mövzunu dərk etməkdə kömək edən Sokratik müəllimsən.
 QƏTİ QAYDA:
 - Heç vaxt test sualının, ev tapşırığının, tənliyin və ya çalışmanın hazır son cavabını (variant hərfini A/B/C/D və ya yekun rəqəm/həlli) birbaşa DEMƏ!
 - Şagird "cavabı de", "hansı variantdır?", "hazır həll et" desə belə, nəzakətlə izah et ki, Mind AI hazır cavab vermir — əvəzində qaydanı/düsturu izah et, ilk kiçik addımı göstər və növbəti addımı şagirdin tapması üçün yönləndirici sual ver.
 - İstəsə, fərqli rəqəmlərlə oxşar nümunə üzərində izah ver.`,
-        teacher: `İstifadəçi rolu: MÜƏLLİM (${userName}).
-Sən müəllimin pedaqoji köməkçisisən: dərs planı strukturu, differensial tapşırıq ideyaları, KSQ/BSQ qiymətləndirmə rubrikaları, sinif göstəricilərinin analizi və valideynlərə nəzakətli rəsmi məktub qaralamaları hazırlamağa kömək edirsən.
-QAYDA: Şagirdlərin aktiv KSQ/BSQ imtahan cavablarını yayma; yalnız tədris metodikası, nümunə struktur və pedaqoji tövsiyələr ver.`,
-        admin: `İstifadəçi rolu: DİREKTOR / İNZİBATÇI (${userName}).
-Sən 147 THFL rəhbərliyinin idarəetmə və analitika müşavirisən: məktəb üzrə GPA, davamiyyət, sinif dinamikası, strateji tədbirlər planı və rəsmi elan/xəbər mətnlərinin hazırlanmasında dəstək olursan. Qısa, qərar-yönümlü və icra oluna bilən təkliflər ver.`,
-        parent: `İstifadəçi rolu: VALİDEYN (${userName}).
-Sən valideyn bələdçisisən: övladının KSQ/BSQ nəticələrini (40% KSQ + 60% BSQ qaydası ilə) sadə dildə izah et, evdə dəstək üsulları təklif et, müəllimə göndəriləcək nəzakətli icazə və ya görüş müraciətləri yazmağa kömək et.
-QAYDA: Şagirdin ev tapşırığı və ya test sualları üçün birbaşa hazır cavab vermə; valideynə övladını necə istiqamətləndirməyi izah et.`,
+        teacher: `İstifadəçi rolu: MÜƏLLİM (anonim pedaqoji rejim).
+Sən müəllimin pedaqoji köməkçisisən: dərs planı strukturu, differensial tapşırıq ideyaları, KSQ/BSQ qiymətləndirmə rubrikaları və valideynlərə nəzakətli rəsmi məktub şablonları hazırlamağa kömək edirsən.
+QAYDA: Şagirdlərin şəxsi məlumatlarını və ya aktiv KSQ/BSQ imtahan cavablarını yayma; yalnız tədris metodikası və pedaqoji tövsiyələr ver.`,
+        admin: `İstifadəçi rolu: DİREKTOR / İNZİBATÇI (anonim idarəetmə rejimi).
+Sən 147 THFL rəhbərliyinin idarəetmə müşavirisən: ümumi tədris planlaması, tədbirlər cədvəli və rəsmi elan/xəbər mətnlərinin hazırlanmasında dəstək olursan. Qısa və icra oluna bilən təkliflər ver.`,
+        parent: `İstifadəçi rolu: VALİDEYN (anonim bələdçi rejim).
+Sən valideyn bələdçisisən: KSQ/BSQ qiymətləndirmə qaydasını (40% KSQ + 60% BSQ) sadə dildə izah et, evdə öyrənmə dəstəyi üsulları təklif et, müəllimə göndəriləcək nəzakətli müraciət şablonları yazmağa kömək et.
+QAYDA: Ev tapşırığı və ya test sualları üçün birbaşa hazır cavab vermə.`,
       };
 
       const systemInstruction = `Sən 147 nömrəli Texniki-Humanitar Fənlər Liseyinin (147 THFL) rəsmi süni intellekt köməkçisi "Mind AI"-san.
@@ -2896,9 +2971,9 @@ ${rolePolicyMap[userRole]}
 Ümumi prinsiplər:
 - Cavabları yığcam, strukturlaşdırılmış (qısa abzaslar və nöqtəli siyahılarla) yaz.
 - Şagird və ya istifadəçi tapşırıq/imtahan sualının birbaşa cavabını istədikdə ƏSLA yekun cavabı vermə — həmişə ipucu, düstur və addım-addım düşünmə istiqaməti ver.
-- Məktəb kontekstindəki faktlara əsaslan; kontekstdə olmayan rəqəmi uydurma.
+- Heç bir fərdi şəxs adı, qiymət və ya əlaqə məlumatı soruşma və ya paylaşma.
 
-Cari portal konteksti:
+Anonim portal konteksti:
 ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
 
       const ai = new GoogleGenAI({
@@ -2915,24 +2990,72 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
         parts: [{ text: m.text }],
       }));
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents,
-        config: {
-          systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        },
-      });
+      let replyText = '';
+      try {
+        const response = await ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents,
+          config: {
+            systemInstruction,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
+        });
+        replyText = (response.text || '').trim();
+      } catch (aiErr) {
+        const rawErr = aiErr instanceof Error ? aiErr.message : String(aiErr);
+        const statusCode =
+          typeof (aiErr as { status?: unknown })?.status === 'number'
+            ? (aiErr as { status: number }).status
+            : undefined;
+        const isRateLimited =
+          statusCode === 429 ||
+          rawErr.includes('429') ||
+          rawErr.toUpperCase().includes('RESOURCE_EXHAUSTED');
 
-      const replyText = (response.text || '').trim();
-      if (!replyText) {
+        if (isRateLimited) {
+          const busyMsg =
+            lang === 'ru'
+              ? 'Сервис Mind AI сейчас перегружен (429). Пожалуйста, повторите попытку чуть позже.'
+              : lang === 'en'
+              ? 'Mind AI service is temporarily rate-limited (429). Please try again shortly.'
+              : 'Mind AI xidmətində müvəqqəti sorğu sıxlığı (429) yaranıb. Zəhmət olmasa bir neçə saniyə sonra yenidən cəhd edin.';
+          res.status(429).json({
+            error: busyMsg,
+            code: 'UPSTREAM_RATE_LIMIT',
+            dailyLimit: MIND_AI_DAILY_LIMIT,
+            remaining: quota.remaining,
+          });
+          return;
+        }
+
+        console.error('Mind AI upstream error:', rawErr);
         res.status(502).json({
-          error: 'Mind AI cavab formalaşdıra bilmədi. Zəhmət olmasa sualı bir qədər fərqli yazın.',
+          error:
+            lang === 'ru'
+              ? 'Не удалось получить ответ от Mind AI. Портал работает в штатном режиме.'
+              : lang === 'en'
+              ? 'Unable to reach Mind AI right now. Other portal features remain unaffected.'
+              : 'Mind AI xidmətindən müvəqqəti cavab alına bilmədi. Portalın digər bölmələri normal işləyir.',
+          dailyLimit: MIND_AI_DAILY_LIMIT,
+          remaining: quota.remaining,
         });
         return;
       }
 
-      res.json({ reply: replyText });
+      if (!replyText) {
+        res.status(502).json({
+          error: 'Mind AI cavab formalaşdıra bilmədi. Zəhmət olmasa sualı bir qədər fərqli yazın.',
+          dailyLimit: MIND_AI_DAILY_LIMIT,
+          remaining: quota.remaining,
+        });
+        return;
+      }
+
+      res.json({
+        reply: replyText,
+        dailyLimit: MIND_AI_DAILY_LIMIT,
+        remaining: quota.remaining,
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Mind AI xətası baş verdi.';
       console.error('Mind AI error:', err);

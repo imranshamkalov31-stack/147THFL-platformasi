@@ -13,6 +13,7 @@ import {
   ApprovalKind,
   ApprovalRequest,
   ApprovalStatus,
+  AttendanceRecord,
   AttendanceStatus,
   AuditLogEntry,
   BellSlot,
@@ -21,11 +22,13 @@ import {
   DisciplinePraiseRecord,
   DisciplineRecordType,
   ExamItem,
+  GradeRecord,
   HomeworkItem,
   HomeworkSubmission,
   HomeworkSubmissionStatus,
   HonorsStudent,
   NewsItem,
+  NotificationItem,
   OlympiadEntry,
   OlympiadMedal,
   OnlineQuiz,
@@ -50,9 +53,29 @@ import { AppLanguage, TRANSLATIONS, TranslationKey } from '../i18n/translations'
 import { sanitizePlainText } from '../utils/sanitize';
 import {
   auth,
+  deleteNewsItemFromFirestore,
+  deleteSchoolRoomFromFirestore,
+  fetchAttendanceFromFirestore,
+  fetchGradesFromFirestore,
+  fetchHomeworksFromFirestore,
+  fetchHomeworkSubmissionsFromFirestore,
+  fetchNewsFromFirestore,
+  fetchNotificationsFromFirestore,
+  fetchSchoolRoomsFromFirestore,
+  fetchStudentParentLinksFromFirestore,
   getActiveFirebaseIdToken,
   logOutFirebase,
+  markNotificationReadInFirestore,
+  saveAttendanceBatchToFirestore,
+  saveGradeRecordToFirestore,
+  saveHomeworkSubmissionToFirestore,
+  saveHomeworkToFirestore,
+  saveNewsItemToFirestore,
+  saveNotificationsToFirestore,
+  saveSchoolRoomToFirestore,
+  saveStudentParentLinkToFirestore,
   signInWithGoogle,
+  updateHomeworkCompletionInFirestore,
 } from '../lib/firebase';
 
 const THEME_KEY = 'thfl147_theme_v1';
@@ -70,7 +93,7 @@ interface SchoolContextValue {
   showToast: (title: string, type?: ToastMessage['type']) => void;
   dismissToast: (id: string) => void;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  quickLogin: (role: UserRole) => Promise<void>;
+  quickLogin: (role: UserRole) => Promise<boolean>;
   loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   getBearerToken: () => Promise<string | null>;
@@ -372,6 +395,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [state.users, currentUserId]);
   const currentUserRef = useRef<SchoolUser | null>(currentUser);
   currentUserRef.current = currentUser;
+  const stateRef = useRef<SchoolState>(state);
+  stateRef.current = state;
 
   const wsRef = useRef<WebSocket | null>(null);
 
@@ -435,26 +460,45 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [getBearerToken, showToast]
   );
 
-  // Hydrate public homepage data from PostgreSQL on mount
+  // Hydrate public homepage data, cabinets, and news from Firestore on mount
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/public/bootstrap');
-        if (!res.ok) return;
-        const snapshot = (await res.json()) as Partial<SchoolState>;
-        if (!cancelled && snapshot && Array.isArray(snapshot.classes)) {
-          setState((prev) => ({
-            ...prev,
-            classes: snapshot.classes || prev.classes,
-            rooms: snapshot.rooms || prev.rooms,
-            bellSchedule: snapshot.bellSchedule || prev.bellSchedule,
-            timetables: snapshot.timetables || prev.timetables,
-            news: snapshot.news || prev.news,
-            honors: snapshot.honors || prev.honors,
-            olympiads: snapshot.olympiads || prev.olympiads,
-            stemProjects: snapshot.stemProjects || prev.stemProjects,
-          }));
+        const [res, firestoreRooms, firestoreNews] = await Promise.all([
+          fetch('/api/public/bootstrap'),
+          fetchSchoolRoomsFromFirestore().catch(() => [] as SchoolRoom[]),
+          fetchNewsFromFirestore().catch(() => [] as NewsItem[]),
+        ]);
+        const snapshot = res.ok ? ((await res.json()) as Partial<SchoolState>) : null;
+        if (!cancelled) {
+          setState((prev) => {
+            const baseRooms = snapshot?.rooms || prev.rooms;
+            const mergedRoomsMap = new Map<string, SchoolRoom>();
+            baseRooms.forEach((r) => mergedRoomsMap.set(r.id, r));
+            firestoreRooms.forEach((r) => mergedRoomsMap.set(r.id, r));
+
+            const baseNews = snapshot?.news || prev.news;
+            const mergedNewsMap = new Map<string, NewsItem>();
+            baseNews.forEach((n) => mergedNewsMap.set(n.id, n));
+            firestoreNews.forEach((n) => mergedNewsMap.set(n.id, n));
+
+            return {
+              ...prev,
+              classes: snapshot?.classes || prev.classes,
+              rooms: Array.from(mergedRoomsMap.values()).sort((a, b) =>
+                a.name.localeCompare(b.name)
+              ),
+              bellSchedule: snapshot?.bellSchedule || prev.bellSchedule,
+              timetables: snapshot?.timetables || prev.timetables,
+              news: Array.from(mergedNewsMap.values()).sort((a, b) =>
+                b.date.localeCompare(a.date)
+              ),
+              honors: snapshot?.honors || prev.honors,
+              olympiads: snapshot?.olympiads || prev.olympiads,
+              stemProjects: snapshot?.stemProjects || prev.stemProjects,
+            };
+          });
         }
       } catch {
         // Fallback smoothly to initial seed if server warming up
@@ -465,7 +509,82 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // Auto-restore Firebase Google Auth session if user previously signed in with Google
+  // Merge Firestore collections (rooms, parent links, news, grades, attendance, homeworks, submissions, notifications)
+  const mergeFirestoreData = useCallback(
+    async (baseState: SchoolState, user: SchoolUser): Promise<SchoolState> => {
+      const [
+        firestoreRooms,
+        firestoreLinks,
+        firestoreNews,
+        firestoreGrades,
+        firestoreAttendance,
+        firestoreHomeworks,
+        firestoreSubmissions,
+        firestoreNotifications,
+      ] = await Promise.all([
+        fetchSchoolRoomsFromFirestore().catch(() => [] as SchoolRoom[]),
+        fetchStudentParentLinksFromFirestore(user.role).catch(() => []),
+        fetchNewsFromFirestore().catch(() => [] as NewsItem[]),
+        fetchGradesFromFirestore(user.role).catch(() => [] as GradeRecord[]),
+        fetchAttendanceFromFirestore(user.role).catch(() => [] as AttendanceRecord[]),
+        fetchHomeworksFromFirestore(user.role, user.classId).catch(() => [] as HomeworkItem[]),
+        fetchHomeworkSubmissionsFromFirestore(user.role).catch(() => [] as HomeworkSubmission[]),
+        fetchNotificationsFromFirestore(user.role).catch(() => [] as NotificationItem[]),
+      ]);
+
+      const mergeById = <T extends { id: string }>(base: T[], incoming: T[]): T[] => {
+        const map = new Map<string, T>();
+        base.forEach((item) => map.set(item.id, item));
+        incoming.forEach((item) => map.set(item.id, item));
+        return Array.from(map.values());
+      };
+
+      let mergedUsers = baseState.users;
+      if (firestoreLinks.length > 0) {
+        const parentMap = new Map<string, string>();
+        const parentChildren = new Map<string, Set<string>>();
+        firestoreLinks.forEach((l) => {
+          if (l.studentId && l.parentId) {
+            parentMap.set(l.studentId, l.parentId);
+            const set = parentChildren.get(l.parentId) || new Set<string>();
+            set.add(l.studentId);
+            parentChildren.set(l.parentId, set);
+          }
+        });
+        mergedUsers = mergedUsers.map((u) => {
+          if (u.role === 'student' && parentMap.has(u.id)) {
+            return { ...u, parentId: parentMap.get(u.id) };
+          }
+          if (u.role === 'parent' && parentChildren.has(u.id)) {
+            const existing = new Set(u.childIds || []);
+            parentChildren.get(u.id)?.forEach((cid) => existing.add(cid));
+            return { ...u, childIds: Array.from(existing) };
+          }
+          return u;
+        });
+      }
+
+      return {
+        ...baseState,
+        users: mergedUsers,
+        rooms: mergeById(baseState.rooms, firestoreRooms).sort((a, b) =>
+          a.name.localeCompare(b.name)
+        ),
+        news: mergeById(baseState.news, firestoreNews).sort((a, b) =>
+          b.date.localeCompare(a.date)
+        ),
+        grades: mergeById(baseState.grades, firestoreGrades),
+        attendance: mergeById(baseState.attendance, firestoreAttendance),
+        homeworks: mergeById(baseState.homeworks, firestoreHomeworks),
+        homeworkSubmissions: mergeById(baseState.homeworkSubmissions, firestoreSubmissions),
+        notifications: mergeById(baseState.notifications, firestoreNotifications).sort((a, b) =>
+          b.date.localeCompare(a.date)
+        ),
+      };
+    },
+    []
+  );
+
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser || authTokenRef.current) return;
@@ -481,7 +600,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (!res.ok) return;
         const data = (await res.json()) as { user?: SchoolUser; state?: SchoolState };
         if (data.state && data.user) {
-          setState(data.state);
+          const merged = await mergeFirestoreData(data.state, data.user);
+          setState(merged);
           setCurrentUserId(data.user.id);
         }
       } catch {
@@ -489,7 +609,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     });
     return () => unsub();
-  }, []);
+  }, [mergeFirestoreData]);
 
   // Real-time WebSocket connection for instant internal messaging (authenticated handshake)
   useEffect(() => {
@@ -651,7 +771,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           };
         }
         authTokenRef.current = data.token;
-        setState(data.state);
+        const merged = await mergeFirestoreData(data.state, data.user);
+        setState(merged);
         setCurrentUserId(data.user.id);
         showToast(`Xoş gəldiniz, ${data.user.fullName}`, 'success');
         return { ok: true };
@@ -659,11 +780,15 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { ok: false, error: 'Serverə qoşularkən xəta baş verdi.' };
       }
     },
-    [showToast]
+    [mergeFirestoreData, showToast]
   );
 
   const quickLogin = useCallback(
-    async (role: UserRole) => {
+    async (role: UserRole): Promise<boolean> => {
+      if (import.meta.env.VITE_ENABLE_DEMO_LOGIN !== 'true') {
+        showToast('Demo giriş bu mühitdə deaktiv edilib.', 'error');
+        return false;
+      }
       try {
         const res = await fetch('/api/auth/demo', {
           method: 'POST',
@@ -678,17 +803,20 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         };
         if (!res.ok || !data.token || !data.user || !data.state) {
           showToast(data.error || 'Demo giriş uğursuz oldu.', 'error');
-          return;
+          return false;
         }
         authTokenRef.current = data.token;
-        setState(data.state);
+        const merged = await mergeFirestoreData(data.state, data.user);
+        setState(merged);
         setCurrentUserId(data.user.id);
         showToast(`${data.user.fullName} hesabına daxil olundu`, 'success');
+        return true;
       } catch {
         showToast('Serverə qoşularkən xəta baş verdi.', 'error');
+        return false;
       }
     },
-    [showToast]
+    [mergeFirestoreData, showToast]
   );
 
   const loginWithGoogle = useCallback(async () => {
@@ -711,7 +839,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { ok: false, error: data.error || 'Google hesabı sinxronizasiya edilmədi.' };
       }
       authTokenRef.current = null; // use Firebase ID token dynamically
-      setState(data.state);
+      const merged = await mergeFirestoreData(data.state, data.user);
+      setState(merged);
       setCurrentUserId(data.user.id);
       showToast(`Xoş gəldiniz, ${data.user.fullName}`, 'success');
       return { ok: true };
@@ -719,7 +848,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const msg = err instanceof Error ? err.message : 'Google girişi ləğv edildi.';
       return { ok: false, error: msg };
     }
-  }, [showToast]);
+  }, [mergeFirestoreData, showToast]);
 
   const logout = useCallback(() => {
     authTokenRef.current = null;
@@ -835,8 +964,37 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           notifications: newNotifications,
         };
       });
-      void apiRequest('/api/school/grades/daily', {
+      void apiRequest<{
+        ok?: boolean;
+        gradeRecord?: GradeRecord;
+        notifications?: NotificationItem[];
+      }>('/api/school/grades/daily', {
         body: { studentId, classId, subject, value, note },
+      }).then((res) => {
+        if (res?.gradeRecord) {
+          const st = stateRef.current.users.find((u) => u.id === studentId);
+          void saveGradeRecordToFirestore(res.gradeRecord, st?.parentId).catch(() => {});
+          setState((prev) => {
+            const exists = prev.grades.some((g) => g.id === res.gradeRecord!.id);
+            if (exists) {
+              return {
+                ...prev,
+                grades: prev.grades.map((g) =>
+                  g.id === res.gradeRecord!.id ? res.gradeRecord! : g
+                ),
+              };
+            }
+            return {
+              ...prev,
+              grades: prev.grades.map((g) =>
+                g.studentId === studentId && g.subject === subject ? res.gradeRecord! : g
+              ),
+            };
+          });
+        }
+        if (res?.notifications?.length) {
+          void saveNotificationsToFirestore(res.notifications).catch(() => {});
+        }
       });
       showToast('Qiymət uğurla yadda saxlanıldı', 'success');
     },
@@ -878,8 +1036,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           grades: updatedGrades,
         };
       });
-      void apiRequest('/api/school/grades/ksq-bsq', {
-        body: { studentId, classId, subject, ksq, bsq },
+      void apiRequest<{ ok?: boolean; gradeRecord?: GradeRecord }>(
+        '/api/school/grades/ksq-bsq',
+        {
+          body: { studentId, classId, subject, ksq, bsq },
+        }
+      ).then((res) => {
+        if (res?.gradeRecord) {
+          const st = stateRef.current.users.find((u) => u.id === studentId);
+          void saveGradeRecordToFirestore(res.gradeRecord, st?.parentId).catch(() => {});
+        }
       });
       showToast('KSQ / BSQ balları yeniləndi', 'success');
     },
@@ -913,8 +1079,20 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           attendance: [...added, ...filtered],
         };
       });
-      void apiRequest('/api/school/attendance/batch', {
-        body: { classId, date, period, subject, entries },
+      void apiRequest<{ ok?: boolean; added?: AttendanceRecord[] }>(
+        '/api/school/attendance/batch',
+        {
+          body: { classId, date, period, subject, entries },
+        }
+      ).then((res) => {
+        if (res?.added?.length) {
+          const users = stateRef.current.users;
+          const withParents = res.added.map((rec) => {
+            const st = users.find((u) => u.id === rec.studentId);
+            return st?.parentId ? { ...rec, parentId: st.parentId } : rec;
+          });
+          void saveAttendanceBatchToFirestore(withParents).catch(() => {});
+        }
       });
       showToast('Davamiyyət jurnalı yadda saxlanıldı', 'success');
     },
@@ -948,16 +1126,21 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           notifications: [...addedNotifs, ...prev.notifications],
         };
       });
-      void apiRequest<{ homework?: HomeworkItem }>('/api/school/homeworks', { body: hw }).then(
-        (res) => {
-          if (res?.homework) {
-            setState((prev) => ({
-              ...prev,
-              homeworks: prev.homeworks.map((h) => (h.id === tempId ? res.homework! : h)),
-            }));
-          }
+      void apiRequest<{
+        homework?: HomeworkItem;
+        notifications?: NotificationItem[];
+      }>('/api/school/homeworks', { body: hw }).then((res) => {
+        if (res?.homework) {
+          void saveHomeworkToFirestore(res.homework).catch(() => {});
+          setState((prev) => ({
+            ...prev,
+            homeworks: prev.homeworks.map((h) => (h.id === tempId ? res.homework! : h)),
+          }));
         }
-      );
+        if (res?.notifications?.length) {
+          void saveNotificationsToFirestore(res.notifications).catch(() => {});
+        }
+      });
       showToast('Ev tapşırığı əlavə edildi', 'success');
     },
     [apiRequest, showToast]
@@ -978,8 +1161,18 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           };
         }),
       }));
-      void apiRequest('/api/school/homeworks/toggle', {
-        body: { homeworkId, studentId },
+      void apiRequest<{ ok?: boolean; completedByStudentIds?: string[] }>(
+        '/api/school/homeworks/toggle',
+        {
+          body: { homeworkId, studentId },
+        }
+      ).then((res) => {
+        if (Array.isArray(res?.completedByStudentIds)) {
+          void updateHomeworkCompletionInFirestore(
+            homeworkId,
+            res.completedByStudentIds
+          ).catch(() => {});
+        }
       });
       showToast('Tapşırıq statusu yeniləndi', 'info');
     },
@@ -1121,8 +1314,15 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           notifications: [...newNotifs, ...prev.notifications],
         };
       });
-      void apiRequest('/api/school/notifications/broadcast', {
-        body: { classId, title, message },
+      void apiRequest<{ ok?: boolean; notifications?: NotificationItem[] }>(
+        '/api/school/notifications/broadcast',
+        {
+          body: { classId, title, message },
+        }
+      ).then((res) => {
+        if (res?.notifications?.length) {
+          void saveNotificationsToFirestore(res.notifications).catch(() => {});
+        }
       });
       showToast('Sinif valideynlərinə bildiriş göndərildi', 'success');
     },
@@ -1166,8 +1366,15 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           notifications: [...created, ...prev.notifications],
         };
       });
-      void apiRequest('/api/school/notifications/risk-alert', {
-        body: { studentId, reasons },
+      void apiRequest<{ ok?: boolean; notifications?: NotificationItem[] }>(
+        '/api/school/notifications/risk-alert',
+        {
+          body: { studentId, reasons },
+        }
+      ).then((res) => {
+        if (res?.notifications?.length) {
+          void saveNotificationsToFirestore(res.notifications).catch(() => {});
+        }
       });
       showToast('Valideynə rəsmi risk xəbərdarlığı göndərildi', 'success');
     },
@@ -1184,6 +1391,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         body: { id },
         silentError: true,
       });
+      void markNotificationReadInFirestore(id).catch(() => {});
     },
     [apiRequest]
   );
@@ -1212,7 +1420,10 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { ok: false, error: 'İstifadəçi yaradılmadı.' };
       }
       setState((prev) => {
-        let updatedUsers = [res.user!, ...prev.users];
+        const createdUser: SchoolUser = user.parentId
+          ? { ...res.user!, parentId: user.parentId }
+          : res.user!;
+        let updatedUsers = [createdUser, ...prev.users];
         if (user.parentId) {
           updatedUsers = updatedUsers.map((u) => {
             if (u.id === user.parentId) {
@@ -1229,6 +1440,18 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           users: updatedUsers,
         };
       });
+      if (res.user.role === 'student' && user.parentId) {
+        const parentUser = state.users.find((u) => u.id === user.parentId);
+        void saveStudentParentLinkToFirestore({
+          studentId: res.user.id,
+          parentId: user.parentId,
+          studentName: res.user.fullName,
+          parentName: parentUser?.fullName || 'Valideyn',
+          classId: res.user.classId,
+        }).catch(() => {
+          // Handled via handleFirestoreError logging
+        });
+      }
       showToast(`${res.user.fullName} hesabı yaradıldı`, 'success');
       return { ok: true };
     },
@@ -1432,6 +1655,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }));
       void apiRequest<{ item?: NewsItem }>('/api/school/news', { body: item }).then((res) => {
         if (res?.item) {
+          void saveNewsItemToFirestore(res.item).catch(() => {});
           setState((prev) => ({
             ...prev,
             news: prev.news.map((n) => (n.id === tempId ? res.item! : n)),
@@ -1449,9 +1673,11 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...prev,
         news: prev.news.map((n) => (n.id === item.id ? item : n)),
       }));
-      void apiRequest(`/api/school/news/${encodeURIComponent(item.id)}`, {
+      void apiRequest<{ item?: NewsItem }>(`/api/school/news/${encodeURIComponent(item.id)}`, {
         method: 'PUT',
         body: item,
+      }).then((res) => {
+        void saveNewsItemToFirestore(res?.item || item).catch(() => {});
       });
       showToast('Yazı uğurla redaktə edildi', 'success');
     },
@@ -1466,6 +1692,10 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }));
       void apiRequest(`/api/school/news/${encodeURIComponent(id)}`, {
         method: 'DELETE',
+      }).then((res) => {
+        if (res) {
+          void deleteNewsItemFromFirestore(id).catch(() => {});
+        }
       });
       showToast('Yazı silindi', 'info');
     },
@@ -2409,7 +2639,14 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ],
         };
       });
-      void apiRequest('/api/school/notifications/urgent', { body: payload });
+      void apiRequest<{ ok?: boolean; notifications?: NotificationItem[] }>(
+        '/api/school/notifications/urgent',
+        { body: payload }
+      ).then((res) => {
+        if (res?.notifications?.length) {
+          void saveNotificationsToFirestore(res.notifications).catch(() => {});
+        }
+      });
       showToast('Təcili elan seçilmiş auditoriyaya dərhal göndərildi', 'success');
     },
     [apiRequest, appendLocalAudit, showToast]
@@ -2426,6 +2663,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         body: payload,
       });
       if (!res?.room) return false;
+      void saveSchoolRoomToFirestore(res.room).catch(() => {
+        // Handled via handleFirestoreError logging
+      });
       setState((prev) => ({
         ...prev,
         rooms: [...prev.rooms, res.room!],
@@ -2452,6 +2692,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         { method: 'DELETE' }
       );
       if (!res?.ok) return;
+      void deleteSchoolRoomFromFirestore(id).catch(() => {
+        // Handled via handleFirestoreError logging
+      });
       setState((prev) => ({
         ...prev,
         rooms: prev.rooms.filter((r) => r.id !== id),
@@ -2568,6 +2811,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         },
       });
       if (!res?.submission) return false;
+      void saveHomeworkSubmissionToFirestore(res.submission).catch(() => {});
+      if (Array.isArray(res.completedByStudentIds)) {
+        void updateHomeworkCompletionInFirestore(
+          homeworkId,
+          res.completedByStudentIds
+        ).catch(() => {});
+      }
       setState((prev) => {
         const filteredSubs = prev.homeworkSubmissions.filter(
           (s) => !(s.homeworkId === homeworkId && s.studentId === res.submission!.studentId)
@@ -2605,6 +2855,22 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         notification?: SchoolState['notifications'][number];
       }>('/api/school/homeworks/review', { body: params });
       if (!res?.ok) return false;
+      const existingSub = stateRef.current.homeworkSubmissions.find(
+        (s) => s.id === params.submissionId
+      );
+      if (existingSub) {
+        void saveHomeworkSubmissionToFirestore({
+          ...existingSub,
+          status: res.status || params.status,
+          grade: res.grade !== undefined ? res.grade : params.grade,
+          teacherFeedback: res.teacherFeedback,
+          reviewedBy: res.reviewedBy,
+          reviewedAt: res.reviewedAt,
+        }).catch(() => {});
+      }
+      if (res.notification) {
+        void saveNotificationsToFirestore([res.notification]).catch(() => {});
+      }
       setState((prev) => ({
         ...prev,
         homeworkSubmissions: prev.homeworkSubmissions.map((s) =>

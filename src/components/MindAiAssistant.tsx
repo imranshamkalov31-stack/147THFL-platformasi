@@ -13,9 +13,10 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
-import { calculateSemesterScore, calculateStudentGPA } from '../utils/grading';
 import { sanitizePlainText } from '../utils/sanitize';
 import { tr } from '../i18n/localize';
+
+const DAILY_AI_LIMIT = 10;
 
 interface MindAiMessage {
   id: string;
@@ -81,12 +82,14 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [remainingDaily, setRemainingDaily] = useState<number>(DAILY_AI_LIMIT);
   const endRef = useRef<HTMLDivElement>(null);
 
   // Reset conversation when user or language changes
   useEffect(() => {
     setMessages([]);
     setErrorMsg(null);
+    setRemainingDaily(DAILY_AI_LIMIT);
   }, [currentUser?.id, lang]);
 
   // Close automatically if a KSQ/BSQ exam starts
@@ -146,96 +149,78 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
     }
   }, [currentUser, t]);
 
+  // Privacy-safe anonymized context (never sends student/parent names, grades, or contact info)
   const contextSummary = useMemo(() => {
     if (!currentUser) return '';
 
     if (currentUser.role === 'student') {
       const cls = state.classes.find((c) => c.id === currentUser.classId);
-      const myGrades = state.grades.filter((g) => g.studentId === currentUser.id);
-      const gpa = calculateStudentGPA(myGrades);
-      const subjectLines = myGrades
-        .map((g) => {
-          const sem = calculateSemesterScore(g.ksq, g.bsq);
-          return `${g.subject}: KSQ=[${g.ksq.join(',')}], BSQ=${g.bsq ?? 'yox'}, Yarımillik=${sem?.toFixed(1) ?? '-'}`;
-        })
-        .join(' | ');
-      const pendingHw = state.homeworks
-        .filter(
-          (h) =>
-            h.classId === currentUser.classId &&
-            !h.completedByStudentIds.includes(currentUser.id)
-        )
-        .map((h) => `${h.subject}: ${h.title} (${h.dueDate})`)
-        .slice(0, 4)
-        .join('; ');
-      const upcomingEx = state.exams
-        .filter((e) => e.classId === currentUser.classId)
-        .map((e) => `${e.type} ${e.subject} (${e.date})`)
-        .slice(0, 4)
-        .join('; ');
-      const absCount = state.attendance.filter(
-        (a) => a.studentId === currentUser.id && a.status !== 'present'
+      const subjectSet = Array.from(
+        new Set([
+          ...state.timetables.filter((tt) => tt.classId === currentUser.classId).map((tt) => tt.subject),
+          ...state.homeworks.filter((h) => h.classId === currentUser.classId).map((h) => h.subject),
+        ])
+      ).slice(0, 12);
+      const pendingHwCount = state.homeworks.filter(
+        (h) =>
+          h.classId === currentUser.classId &&
+          !h.completedByStudentIds.includes(currentUser.id)
+      ).length;
+      const upcomingExCount = state.exams.filter(
+        (e) => e.classId === currentUser.classId
       ).length;
 
-      return `Şagird: ${currentUser.fullName}, Sinif: ${cls?.name || '-'}, GPA: ${gpa.toFixed(2)}, Qayıb sayı: ${absCount}. Fənlər: ${subjectLines || 'yoxdur'}. Gözləyən tapşırıqlar: ${pendingHw || 'yoxdur'}. Qarşıdakı imtahanlar: ${upcomingEx || 'yoxdur'}.`;
+      return `Rol: Şagird, Sinif səviyyəsi: ${
+        cls ? `${cls.gradeLevel}-ci sinif (${cls.section} bölməsi)` : 'Ümumi'
+      }. Fənlər: ${subjectSet.join(', ') || 'Ümumi'}. Gözləyən tapşırıq sayı: ${pendingHwCount}. Planlaşdırılmış qiymətləndirmə sayı: ${upcomingExCount}.`;
     }
 
     if (currentUser.role === 'teacher') {
-      const myClasses = state.classes
-        .filter((c) =>
-          currentUser.teachingClassIds?.length
-            ? currentUser.teachingClassIds.includes(c.id)
-            : true
-        )
-        .map((c) => c.name)
-        .join(', ');
-      const myQuizzes = state.quizzes
-        .filter((q) => q.createdByTeacherId === currentUser.id)
-        .map((q) => `${q.title} (${q.assessmentType || 'Practice'})`)
-        .slice(0, 5)
-        .join('; ');
-      return `Müəllim: ${currentUser.fullName}, Fənn: ${currentUser.subject || 'Ümumi'}, Siniflər: ${myClasses || '-'}. Yaratdığı testlər/KSQ: ${myQuizzes || 'hələ yoxdur'}.`;
+      const myClassesCount = currentUser.teachingClassIds?.length || state.classes.length;
+      const myQuizzesCount = state.quizzes.filter(
+        (q) => q.createdByTeacherId === currentUser.id
+      ).length;
+      return `Rol: Müəllim, Fənn sahəsi: ${
+        currentUser.subject || 'Ümumi'
+      }, Tədris etdiyi sinif sayı: ${myClassesCount}, Hazırlanmış test sayı: ${myQuizzesCount}.`;
     }
 
     if (currentUser.role === 'admin') {
-      const students = state.users.filter((u) => u.role === 'student');
-      const teachers = state.users.filter((u) => u.role === 'teacher');
-      const avgSchoolGpa =
-        students.length > 0
-          ? students.reduce(
-              (acc, st) =>
-                acc +
-                calculateStudentGPA(state.grades.filter((g) => g.studentId === st.id)),
-              0
-            ) / students.length
-          : 0;
-      const absentCount = state.attendance.filter((a) => a.status === 'absent').length;
-      const excusedCount = state.attendance.filter((a) => a.status === 'excused').length;
-      return `Direktor/Admin: ${currentUser.fullName}. Sinif sayı: ${state.classes.length}, Şagird: ${students.length}, Müəllim: ${teachers.length}, Orta məktəb GPA: ${avgSchoolGpa.toFixed(2)}, Üzrsüz qayıb qeydləri: ${absentCount}, Üzrlü qayıb: ${excusedCount}, Xəbərlər sayı: ${state.news.length}.`;
+      const sections = Array.from(new Set(state.classes.map((c) => c.section))).join(', ');
+      return `Rol: Direktor/İnzibatçı. Aktiv sinif sayı: ${state.classes.length} (Bölmələr: ${
+        sections || 'Az'
+      }), Dərc olunmuş xəbər/elan sayı: ${state.news.length}.`;
     }
 
-    // Parent
-    const children = state.users.filter((u) => currentUser.childIds?.includes(u.id));
-    const childSummaries = children
-      .map((ch) => {
-        const cls = state.classes.find((c) => c.id === ch.classId);
-        const grades = state.grades.filter((g) => g.studentId === ch.id);
-        const gpa = calculateStudentGPA(grades);
-        const subj = grades
-          .map((g) => {
-            const sem = calculateSemesterScore(g.ksq, g.bsq);
-            return `${g.subject}(${sem?.toFixed(1) ?? '-'})`;
-          })
-          .join(', ');
-        return `${ch.fullName} (${cls?.name || '-'}, GPA: ${gpa.toFixed(2)}, Fənlər: ${subj || '-'})`;
-      })
-      .join(' | ');
-    return `Valideyn: ${currentUser.fullName}. Övladları: ${childSummaries || 'qeyd olunmayıb'}.`;
-  }, [currentUser, state]);
+    // Parent (anonymized — no child names, grades, or contact info)
+    const childIds = currentUser.childIds || [];
+    const childClasses = state.users
+      .filter((u) => childIds.includes(u.id))
+      .map((ch) => state.classes.find((c) => c.id === ch.classId))
+      .filter(Boolean);
+    const levelSummary = Array.from(
+      new Set(childClasses.map((c) => `${c!.gradeLevel}-ci sinif (${c!.section})`))
+    ).join(', ');
+    return `Rol: Valideyn. Övlad sayı: ${childIds.length}, Sinif səviyyəsi: ${
+      levelSummary || 'Ümumi'
+    }.`;
+  }, [currentUser, state.classes, state.exams, state.homeworks, state.news.length, state.quizzes, state.timetables, state.users]);
 
   const sendPrompt = async (promptText: string) => {
     const trimmed = sanitizePlainText(promptText, { maxLength: 3000, multiline: true });
     if (!trimmed || loading || isAssessmentLockActive || !currentUser) return;
+
+    if (remainingDaily <= 0) {
+      setErrorMsg(
+        tr(
+          lang,
+          'Gündəlik 10 Mind AI sorğu limitinə çatmısınız. Sabah yenidən cəhd edə bilərsiniz.',
+          'Вы достигли дневного лимита в 10 запросов к Mind AI. Попробуйте завтра.',
+          'You have reached the daily limit of 10 Mind AI requests. Please try again tomorrow.'
+        )
+      );
+      return;
+    }
 
     const userMsg: MindAiMessage = {
       id: `mai_u_${Date.now()}`,
@@ -266,15 +251,41 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
         }),
       });
 
-      const data = (await res.json()) as { reply?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        reply?: string;
+        error?: string;
+        remaining?: number;
+        code?: string;
+      };
+
+      if (typeof data.remaining === 'number') {
+        setRemainingDaily(Math.max(0, data.remaining));
+      }
+
+      if (res.status === 429) {
+        if (data.code === 'DAILY_LIMIT_EXCEEDED') {
+          setRemainingDaily(0);
+        }
+        setErrorMsg(
+          data.error ||
+            tr(
+              lang,
+              'Gündəlik 10 sorğu limiti və ya müvəqqəti sorğu sıxlığı aşılıb. Bir az sonra yenidən cəhd edin.',
+              'Превышен дневной лимит (10 запросов) или временная нагрузка. Попробуйте позже.',
+              'Daily limit of 10 requests or temporary rate limit reached. Please try again later.'
+            )
+        );
+        return;
+      }
+
       if (!res.ok || !data.reply) {
         setErrorMsg(
           data.error ||
             tr(
               lang,
-              'Mind AI cavab verə bilmədi.',
-              'Mind AI не смог сформировать ответ.',
-              'Mind AI could not generate a response.'
+              'Mind AI hazırda cavab verə bilmədi. Zəhmət olmasa bir az sonra yenidən cəhd edin.',
+              'Mind AI сейчас не смог сформировать ответ. Пожалуйста, попробуйте позже.',
+              'Mind AI could not respond right now. Please try again shortly.'
             )
         );
         return;
@@ -379,9 +390,19 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                 </div>
               </div>
 
-              <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/35 border border-white/15 text-[11px] font-medium text-blue-100">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                <span>{t('mindAiSocraticBadge')}</span>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/35 border border-white/15 text-[11px] font-medium text-blue-100">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                  <span>{t('mindAiSocraticBadge')}</span>
+                </div>
+                <div className="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 text-[11px] font-semibold text-white">
+                  {tr(
+                    lang,
+                    `Gündəlik qalıq: ${remainingDaily}/${DAILY_AI_LIMIT}`,
+                    `Осталось на сегодня: ${remainingDaily}/${DAILY_AI_LIMIT}`,
+                    `Daily left: ${remainingDaily}/${DAILY_AI_LIMIT}`
+                  )}
+                </div>
               </div>
             </div>
 
