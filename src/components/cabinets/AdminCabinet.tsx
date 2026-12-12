@@ -71,6 +71,8 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     resetUserPassword,
     changeOwnPassword,
     createClass,
+    createClassWithDetails,
+    deleteUser,
     updateTimetableSlot,
     updateBellSchedule,
     addNewsItem,
@@ -108,6 +110,70 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
   const [clsGrade, setClsGrade] = useState(10);
   const [clsSection, setClsSection] = useState<SectionType>('Az');
   const [clsRoom, setClsRoom] = useState('210');
+
+  // Advanced Class Creation / Director Panel State
+  const [advClsName, setAdvClsName] = useState('');
+  const [advClsGrade, setAdvClsGrade] = useState(10);
+  const [advClsSection, setAdvClsSection] = useState<SectionType>('Az');
+  const [advClsRoom, setAdvClsRoom] = useState('210');
+  const [advHomeroomTeacherId, setAdvHomeroomTeacherId] = useState('');
+  const [advSubjectTeacherIds, setAdvSubjectTeacherIds] = useState<string[]>([]);
+  const [advStudentCsv, setAdvStudentCsv] = useState('');
+  const [advSelectedStudentIds, setAdvSelectedStudentIds] = useState<string[]>([]);
+  const [advLoading, setAdvLoading] = useState(false);
+
+  const handleDeleteUser = async (userId: string, userName: string) => {
+    if (!window.confirm(`"${userName}" istifadəçisini sistemdən silmək istədiyinizə əminsiniz?`)) return;
+    await deleteUser(userId);
+  };
+
+  const handleCreateAdvancedClass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!advClsName.trim()) {
+      showToast('Sinif adını daxil edin.', 'warning');
+      return;
+    }
+    setAdvLoading(true);
+    try {
+      const studentRows = advStudentCsv
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split(/[,;\t]/).map((p) => p.trim());
+          const fullName = parts[0] || '';
+          const email = parts[1] || `${fullName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'student'}@147thfl.edu.az`;
+          const password = parts[2] || 'student123!';
+          return { fullName, email, password };
+        })
+        .filter((s) => s.fullName);
+
+      const result = await createClassWithDetails({
+        name: advClsName.trim(),
+        gradeLevel: advClsGrade,
+        section: advClsSection,
+        room: advClsRoom.trim() || '210',
+        homeroomTeacherId: advHomeroomTeacherId || undefined,
+        subjectTeacherIds: advSubjectTeacherIds.length > 0 ? advSubjectTeacherIds : undefined,
+        students: studentRows.length > 0 ? studentRows : undefined,
+        selectedStudentIds: advSelectedStudentIds.length > 0 ? advSelectedStudentIds : undefined,
+      });
+
+      if (result.ok) {
+        setAdvClsName('');
+        setAdvHomeroomTeacherId('');
+        setAdvSubjectTeacherIds([]);
+        setAdvStudentCsv('');
+        setAdvSelectedStudentIds([]);
+      } else {
+        showToast(result.error || 'Sinif yaradılmadı.', 'error');
+      }
+    } catch {
+      showToast('Sinif yaradılarkən xəta baş verdi.', 'error');
+    } finally {
+      setAdvLoading(false);
+    }
+  };
 
   const [ttClassId, setTtClassId] = useState(state.classes[0]?.id || '');
   const [ttDay, setTtDay] = useState<DayOfWeek>('Bazar ertəsi');
@@ -525,6 +591,206 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             </div>
           </form>
 
+          {/* Advanced Class Creation & Assignment Panel for Director */}
+          <div className="rounded-2xl border border-[#2563EB]/30 bg-gradient-to-br from-white to-blue-50/40 dark:from-slate-900 dark:to-blue-950/20 p-6 space-y-5 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/60 text-[#2563EB] flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="font-display font-bold text-lg">Sinif yarat və idarə et (Direktor paneli)</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Yeni sinif yaradın, şagird siyahısını daxil edin, sinif rəhbəri və fənn müəllimlərini təyin edin.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleCreateAdvancedClass} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Sinif adı (məs: 10C Az)</label>
+                  <input
+                    type="text"
+                    required
+                    value={advClsName}
+                    onChange={(e) => setAdvClsName(e.target.value)}
+                    placeholder="10C Az"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Səviyyə (1-11)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={11}
+                    required
+                    value={advClsGrade}
+                    onChange={(e) => setAdvClsGrade(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Bölmə</label>
+                  <select
+                    value={advClsSection}
+                    onChange={(e) => setAdvClsSection(e.target.value as SectionType)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    <option value="Az">Azərbaycan bölməsi</option>
+                    <option value="Rus">Rus bölməsi</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Otaq nömrəsi</label>
+                  <input
+                    type="text"
+                    value={advClsRoom}
+                    onChange={(e) => setAdvClsRoom(e.target.value)}
+                    placeholder="210"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Sinif rəhbəri (fənn qrupları üzrə müəllim)</label>
+                  <select
+                    value={advHomeroomTeacherId}
+                    onChange={(e) => setAdvHomeroomTeacherId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    <option value="">Sinif rəhbəri seçilməyib</option>
+                    {Object.entries(
+                      state.users
+                        .filter((u) => u.role === 'teacher' && !u.archived)
+                        .reduce((acc, t) => {
+                          const subj = t.subject?.trim() || 'Ümumi / Digər Fənnlər';
+                          if (!acc[subj]) acc[subj] = [];
+                          acc[subj].push(t);
+                          return acc;
+                        }, {} as Record<string, typeof state.users>)
+                    ).map(([subjectName, teachers]) => (
+                      <optgroup key={subjectName} label={`📚 ${subjectName}`}>
+                        {teachers.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.fullName} ({t.email})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Fənn müəllimləri (fənnə görə)</label>
+                  <div className="max-h-40 overflow-y-auto p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 space-y-2">
+                    {Object.entries(
+                      state.users
+                        .filter((u) => u.role === 'teacher' && !u.archived)
+                        .reduce((acc, t) => {
+                          const subj = t.subject?.trim() || 'Ümumi / Digər Fənnlər';
+                          if (!acc[subj]) acc[subj] = [];
+                          acc[subj].push(t);
+                          return acc;
+                        }, {} as Record<string, typeof state.users>)
+                    ).map(([subjectName, teachers]) => (
+                      <div key={subjectName} className="space-y-1">
+                        <div className="text-[11px] font-bold text-[#2563EB] dark:text-blue-400 uppercase tracking-wider px-1">
+                          {subjectName}
+                        </div>
+                        {teachers.map((t) => {
+                          const checked = advSubjectTeacherIds.includes(t.id);
+                          return (
+                            <label key={t.id} className="flex items-center gap-2 text-xs cursor-pointer select-none pl-2 py-0.5 hover:bg-slate-50 dark:hover:bg-slate-900 rounded">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setAdvSubjectTeacherIds([...advSubjectTeacherIds, t.id]);
+                                  } else {
+                                    setAdvSubjectTeacherIds(advSubjectTeacherIds.filter((id) => id !== t.id));
+                                  }
+                                }}
+                                className="rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
+                              />
+                              <span className="font-medium">{t.fullName}</span>
+                              <span className="text-slate-400 text-[10px]">({t.email})</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    Mövcud şagirdlərdən seçin (seçimli şagirdlər)
+                  </label>
+                  <div className="max-h-36 overflow-y-auto p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 space-y-1">
+                    {state.users
+                      .filter((u) => u.role === 'student' && !u.archived)
+                      .map((st) => {
+                        const checked = advSelectedStudentIds.includes(st.id);
+                        const currentCls = state.classes.find((c) => c.id === st.classId)?.name || 'Sinifsiz';
+                        return (
+                          <label key={st.id} className="flex items-center justify-between text-xs cursor-pointer select-none p-1 hover:bg-slate-50 dark:hover:bg-slate-900 rounded">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setAdvSelectedStudentIds([...advSelectedStudentIds, st.id]);
+                                  } else {
+                                    setAdvSelectedStudentIds(advSelectedStudentIds.filter((id) => id !== st.id));
+                                  }
+                                }}
+                                className="rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
+                              />
+                              <span className="font-medium">{st.fullName}</span>
+                            </div>
+                            <span className="text-[10px] px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono">
+                              {currentCls}
+                            </span>
+                          </label>
+                        );
+                      })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    Və ya yeni şagirdləri toplu yüklə (<span className="font-mono text-[#2563EB]">Ad Soyad, e-poçt</span>)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={advStudentCsv}
+                    onChange={(e) => setAdvStudentCsv(e.target.value)}
+                    placeholder="Məs:&#10;Əliyev Murad, murad@147thfl.edu.az&#10;Məmmədova Aylin, aylin@147thfl.edu.az"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={advLoading}
+                  className="px-6 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-2 shadow-sm"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>{advLoading ? 'Sinif yaradılır...' : 'Sinif yarat, şagirdləri yüklə və müəllimləri təyin et'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Create Single Account */}
             <form
@@ -766,6 +1032,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   <th className="py-3 px-4">E-poçt</th>
                   <th className="py-3 px-4">Rol / sinif</th>
                   <th className="py-3 px-4">Şifrə sıfırlama</th>
+                  <th className="py-3 px-4">Sil</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -855,6 +1122,16 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                             Yenilə
                           </button>
                         </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteUser(u.id, u.fullName)}
+                          title="İstifadəçini sil"
+                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </td>
                     </tr>
                   );

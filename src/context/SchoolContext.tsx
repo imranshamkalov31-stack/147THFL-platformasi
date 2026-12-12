@@ -148,7 +148,18 @@ interface SchoolContextValue {
     currentPassword: string,
     newPassword: string
   ) => Promise<{ ok: boolean; error?: string }>;
+  deleteUser: (userId: string) => Promise<{ ok: boolean; error?: string }>;
   createClass: (name: string, gradeLevel: number, section: SectionType, room: string) => void;
+  createClassWithDetails: (params: {
+    name: string;
+    gradeLevel: number;
+    section: SectionType;
+    room: string;
+    homeroomTeacherId?: string;
+    subjectTeacherIds?: string[];
+    students?: { fullName: string; email: string; password?: string }[];
+    selectedStudentIds?: string[];
+  }) => Promise<{ ok: boolean; error?: string }>;
   updateTimetableSlot: (slot: Omit<TimetableSlot, 'id'> & { id?: string }) => void;
   updateBellSchedule: (slots: BellSlot[]) => void;
   addNewsItem: (item: Omit<NewsItem, 'id'>) => void;
@@ -458,6 +469,36 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     },
     [getBearerToken, showToast]
+  );
+
+  const deleteUser = useCallback(
+    async (userId: string) => {
+      try {
+        const res = await apiRequest<{ ok?: boolean; error?: string; state?: SchoolState }>(
+          `/api/school/users/${userId}`,
+          { method: 'DELETE' }
+        );
+        if (!res?.ok) {
+          showToast(res?.error || 'İstifadəçi silinmədi.', 'error');
+          return { ok: false, error: res?.error };
+        }
+        if (res.state) {
+          setState(res.state);
+        } else {
+          setState((prev) => ({
+            ...prev,
+            users: prev.users.filter((u) => u.id !== userId),
+          }));
+        }
+        showToast('İstifadəçi sistemdən silindi', 'success');
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'İstifadəçi silinərkən xəta baş verdi.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+    },
+    [apiRequest, showToast]
   );
 
   // Hydrate public homepage data, cabinets, and news from Firestore on mount
@@ -1593,6 +1634,40 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       });
       showToast(`${newClass.name} sinfi yaradıldı`, 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const createClassWithDetails = useCallback(
+    async (params: {
+      name: string;
+      gradeLevel: number;
+      section: SectionType;
+      room: string;
+      homeroomTeacherId?: string;
+      subjectTeacherIds?: string[];
+      students?: { fullName: string; email: string; password?: string }[];
+    }) => {
+      try {
+        const res = await apiRequest<{ ok?: boolean; error?: string; classItem?: SchoolClass; state?: SchoolState }>(
+          '/api/school/classes/advanced',
+          { body: params }
+        );
+        if (!res?.ok) {
+          return { ok: false, error: res?.error || 'Sinif yaradılmadı.' };
+        }
+        if (res.state) {
+          setState(res.state);
+        } else {
+          const full = await apiRequest<{ state?: SchoolState }>('/api/school/state', { method: 'GET', silentError: true });
+          if (full?.state) setState(full.state);
+        }
+        showToast(`${params.name} sinfi və təyinatlar uğurla yaradıldı`, 'success');
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Sinif yaradılarkən xəta baş verdi.';
+        return { ok: false, error: msg };
+      }
     },
     [apiRequest, showToast]
   );
@@ -2928,7 +3003,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       bulkImportStudents,
       resetUserPassword,
       changeOwnPassword,
+      deleteUser,
       createClass,
+      createClassWithDetails,
       updateTimetableSlot,
       updateBellSchedule,
       addNewsItem,
@@ -3000,7 +3077,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       bulkImportStudents,
       resetUserPassword,
       changeOwnPassword,
+      deleteUser,
       createClass,
+      createClassWithDetails,
       updateTimetableSlot,
       updateBellSchedule,
       addNewsItem,

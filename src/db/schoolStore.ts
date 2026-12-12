@@ -833,6 +833,21 @@ export async function dbCreateUser(user: SchoolUser): Promise<void> {
   persistStore();
 }
 
+export async function dbDeleteUser(userId: string): Promise<{ ok: boolean; error?: string }> {
+  const data = getStore();
+  const idx = data.state.users.findIndex((u) => u.id === userId);
+  if (idx < 0) return { ok: false, error: 'İstifadəçi tapılmadı.' };
+  const user = data.state.users[idx];
+  if (user.role === 'admin' && data.state.users.filter((u) => u.role === 'admin').length <= 1) {
+    return { ok: false, error: 'Sonuncu admin (direktor) hesabını silmək qadağandır.' };
+  }
+  data.state.users.splice(idx, 1);
+  delete data.passwordHashes[userId];
+  data.state.users = syncParentChildLinks(data.state.users);
+  persistStore();
+  return { ok: true };
+}
+
 export async function dbAddChildToParent(parentId: string, childId: string): Promise<void> {
   const data = getStore();
   const parent = data.state.users.find((u) => u.id === parentId && u.role === 'parent');
@@ -909,6 +924,23 @@ export async function dbChangeOwnPassword(
 export async function dbInsertClass(cls: SchoolClass): Promise<void> {
   const data = getStore();
   data.state.classes.push(clone(cls));
+  persistStore();
+}
+
+export async function dbUpdateTeacherAssignments(params: {
+  teacherId: string;
+  homeroomClassId?: string;
+  teachingClassIds?: string[];
+}): Promise<void> {
+  const data = getStore();
+  const teacher = data.state.users.find((u) => u.id === params.teacherId && u.role === 'teacher');
+  if (!teacher) return;
+  if (params.homeroomClassId !== undefined) {
+    teacher.homeroomClassId = params.homeroomClassId || undefined;
+  }
+  if (params.teachingClassIds !== undefined) {
+    teacher.teachingClassIds = params.teachingClassIds;
+  }
   persistStore();
 }
 

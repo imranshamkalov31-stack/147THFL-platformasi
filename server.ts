@@ -14,6 +14,7 @@ import {
   dbBulkCreateUsers,
   dbChangeOwnPassword,
   dbCreateUser,
+  dbDeleteUser,
   dbDeleteExam,
   dbDeleteNewsItem,
   dbDeleteSchoolRoom,
@@ -58,6 +59,7 @@ import {
   dbTransferStudentClass,
   dbUpdateDirectorAppointment,
   dbUpdateKsqBsqRecord,
+  dbUpdateTeacherAssignments,
   dbUpsertHomeworkSubmission,
   dbUpsertNewsItem,
   dbUpsertTimetableSlot,
@@ -1238,6 +1240,31 @@ export async function createConfiguredApp() {
     }
   );
 
+  app.delete(
+    '/api/school/users/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const id = req.params.id;
+        if (!isValidId(id)) {
+          res.status(400).json({ error: 'Keçərli istifadəçi identifikatoru tələb olunur.' });
+          return;
+        }
+        const result = await dbDeleteUser(id);
+        if (!result.ok) {
+          res.status(400).json({ error: result.error || 'İstifadəçi silinmədi.' });
+          return;
+        }
+        const updatedState = await loadFullSchoolState();
+        res.json({ ok: true, state: updatedState });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'İstifadəçi silinmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
   app.post(
     '/api/school/users/bulk',
     requireAuth,
@@ -1398,6 +1425,106 @@ export async function createConfiguredApp() {
         res.json({ ok: true, classItem: cls });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Sinif yaradılmadı.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    '/api/school/classes/advanced',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const body = req.body as {
+          name?: string;
+          gradeLevel?: number;
+          section?: SectionType;
+          room?: string;
+          homeroomTeacherId?: string;
+          subjectTeacherIds?: string[];
+          students?: { fullName: string; email: string; password?: string }[];
+          selectedStudentIds?: string[];
+        };
+        const nameClean = sanitizePlainText(body.name, { maxLength: 32 });
+        if (!nameClean) {
+          res.status(400).json({ error: 'Sinif adı tələb olunur.' });
+          return;
+        }
+        const classId = `${nameClean.replace(/[^a-zA-Z0-9_-]+/g, '_')}_${Date.now().toString().slice(-4)}`;
+        const cls: SchoolClass = {
+          id: classId,
+          name: nameClean,
+          gradeLevel: Math.min(11, Math.max(1, Number(body.gradeLevel) || 10)),
+          section: body.section === 'Rus' ? 'Rus' : 'Az',
+          room: sanitizePlainText(body.room, { maxLength: 32 }) || '101',
+        };
+        await dbInsertClass(cls);
+
+        if (body.homeroomTeacherId && isValidId(body.homeroomTeacherId)) {
+          await dbUpdateTeacherAssignments({
+            teacherId: body.homeroomTeacherId,
+            homeroomClassId: classId,
+          });
+        }
+
+        if (Array.isArray(body.subjectTeacherIds)) {
+          const fullState = await loadFullSchoolState();
+          for (const tId of body.subjectTeacherIds) {
+            if (isValidId(tId)) {
+              const teacher = fullState.users.find((u) => u.id === tId && u.role === 'teacher');
+              if (teacher) {
+                const currentTeaching = teacher.teachingClassIds || [];
+                if (!currentTeaching.includes(classId)) {
+                  await dbUpdateTeacherAssignments({
+                    teacherId: tId,
+                    teachingClassIds: [...currentTeaching, classId],
+                  });
+                }
+              }
+            }
+          }
+        }
+
+        if (Array.isArray(body.selectedStudentIds) && body.selectedStudentIds.length > 0) {
+          const fullState = await loadFullSchoolState();
+          for (const sId of body.selectedStudentIds) {
+            if (isValidId(sId)) {
+              const student = fullState.users.find((u) => u.id === sId && u.role === 'student');
+              if (student) {
+                await dbTransferStudentClass(sId, classId);
+              }
+            }
+          }
+        }
+
+        if (Array.isArray(body.students) && body.students.length > 0) {
+          const fullState = await loadFullSchoolState();
+          const existingEmails = new Set(fullState.users.map((u) => u.email.toLowerCase()));
+          const studentUsers: SchoolUser[] = [];
+          body.students.forEach((s, idx) => {
+            const email = (s.email || '').trim().toLowerCase();
+            const fullName = sanitizePlainText(s.fullName, { maxLength: 100 });
+            if (!isValidEmail(email) || !fullName || existingEmails.has(email)) return;
+            existingEmails.add(email);
+            studentUsers.push({
+              id: `u_student_cls_${Date.now()}_${idx}`,
+              fullName,
+              email,
+              password: s.password?.trim() && s.password.trim().length >= 8 ? s.password.trim() : 'student123!',
+              role: 'student',
+              classId,
+            });
+          });
+          if (studentUsers.length > 0) {
+            await dbBulkCreateUsers(studentUsers);
+          }
+        }
+
+        const updatedState = await loadFullSchoolState();
+        res.json({ ok: true, classItem: cls, state: updatedState });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Sinif və təyinatlar yaradılmadı.';
         res.status(500).json({ error: message });
       }
     }
