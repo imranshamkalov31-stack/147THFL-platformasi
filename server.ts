@@ -2878,7 +2878,7 @@ export async function createConfiguredApp() {
       const incomingMessages = Array.isArray(body.messages) ? body.messages : [];
       const cleanedMessages = incomingMessages
         .filter((m) => m && typeof m.text === 'string' && m.text.trim().length > 0)
-        .slice(-14)
+        .slice(-3)
         .map((m) => ({
           role: m.role === 'model' ? 'model' : 'user',
           text: scrubAiPrivacyData(
@@ -2993,11 +2993,11 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
       let replyText = '';
       try {
         const response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: 'gemini-3.5-flash-lite',
           contents,
           config: {
             systemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
           },
         });
         replyText = (response.text || '').trim();

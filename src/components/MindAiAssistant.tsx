@@ -244,7 +244,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
         method: 'POST',
         headers,
         body: JSON.stringify({
-          messages: nextConversation.map((m) => ({ role: m.role, text: m.text })),
+          messages: nextConversation.slice(-3).map((m) => ({ role: m.role, text: m.text })),
           lang,
           contextSummary,
           assessmentActive: isAssessmentLockActive,
