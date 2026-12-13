@@ -1733,20 +1733,38 @@ export async function createConfiguredApp() {
         const body = req.body as {
           id?: string;
           title?: string;
+          titleRu?: string;
+          titleEn?: string;
           category?: NewsCategory;
           date?: string;
           summary?: string;
+          summaryRu?: string;
+          summaryEn?: string;
           content?: string;
+          contentRu?: string;
+          contentEn?: string;
           author?: string;
           imageUrl?: string;
           featured?: boolean;
         };
         const titleClean = sanitizePlainText(body.title, { maxLength: 200 });
+        const titleRuClean = sanitizePlainText(body.titleRu, { maxLength: 200 }) || undefined;
+        const titleEnClean = sanitizePlainText(body.titleEn, { maxLength: 200 }) || undefined;
         const summaryClean = sanitizePlainText(body.summary, { maxLength: 600, multiline: true });
+        const summaryRuClean = sanitizePlainText(body.summaryRu, { maxLength: 600, multiline: true }) || undefined;
+        const summaryEnClean = sanitizePlainText(body.summaryEn, { maxLength: 600, multiline: true }) || undefined;
         const contentClean = sanitizePlainText(body.content || body.summary, {
           maxLength: 5000,
           multiline: true,
         });
+        const contentRuClean = sanitizePlainText(body.contentRu || body.summaryRu, {
+          maxLength: 5000,
+          multiline: true,
+        }) || undefined;
+        const contentEnClean = sanitizePlainText(body.contentEn || body.summaryEn, {
+          maxLength: 5000,
+          multiline: true,
+        }) || undefined;
         if (!titleClean || !summaryClean) {
           res.status(400).json({ error: 'Başlıq və xülasə tələb olunur.' });
           return;
@@ -1760,12 +1778,18 @@ export async function createConfiguredApp() {
         const item = {
           id: isValidId(body.id) ? body.id! : `news_${Date.now()}`,
           title: titleClean,
+          titleRu: titleRuClean,
+          titleEn: titleEnClean,
           category: validCategories.includes(body.category as NewsCategory)
             ? (body.category as NewsCategory)
             : 'Xəbərlər',
           date: isValidIsoDate(body.date) ? body.date! : getTodayStr(),
           summary: summaryClean,
+          summaryRu: summaryRuClean,
+          summaryEn: summaryEnClean,
           content: contentClean || summaryClean,
+          contentRu: contentRuClean,
+          contentEn: contentEnClean,
           author:
             sanitizePlainText(body.author, { maxLength: 100 }) ||
             req.schoolUser?.fullName ||
@@ -1795,20 +1819,38 @@ export async function createConfiguredApp() {
         }
         const body = req.body as {
           title?: string;
+          titleRu?: string;
+          titleEn?: string;
           category?: NewsCategory;
           date?: string;
           summary?: string;
+          summaryRu?: string;
+          summaryEn?: string;
           content?: string;
+          contentRu?: string;
+          contentEn?: string;
           author?: string;
           imageUrl?: string;
           featured?: boolean;
         };
         const titleClean = sanitizePlainText(body.title, { maxLength: 200 });
+        const titleRuClean = sanitizePlainText(body.titleRu, { maxLength: 200 }) || undefined;
+        const titleEnClean = sanitizePlainText(body.titleEn, { maxLength: 200 }) || undefined;
         const summaryClean = sanitizePlainText(body.summary, { maxLength: 600, multiline: true });
+        const summaryRuClean = sanitizePlainText(body.summaryRu, { maxLength: 600, multiline: true }) || undefined;
+        const summaryEnClean = sanitizePlainText(body.summaryEn, { maxLength: 600, multiline: true }) || undefined;
         const contentClean = sanitizePlainText(body.content || body.summary, {
           maxLength: 5000,
           multiline: true,
         });
+        const contentRuClean = sanitizePlainText(body.contentRu || body.summaryRu, {
+          maxLength: 5000,
+          multiline: true,
+        }) || undefined;
+        const contentEnClean = sanitizePlainText(body.contentEn || body.summaryEn, {
+          maxLength: 5000,
+          multiline: true,
+        }) || undefined;
         if (!titleClean || !summaryClean) {
           res.status(400).json({ error: 'Başlıq və xülasə tələb olunur.' });
           return;
@@ -1822,12 +1864,18 @@ export async function createConfiguredApp() {
         const item = {
           id,
           title: titleClean,
+          titleRu: titleRuClean,
+          titleEn: titleEnClean,
           category: validCategories.includes(body.category as NewsCategory)
             ? (body.category as NewsCategory)
             : 'Xəbərlər',
           date: isValidIsoDate(body.date) ? body.date! : getTodayStr(),
           summary: summaryClean,
+          summaryRu: summaryRuClean,
+          summaryEn: summaryEnClean,
           content: contentClean || summaryClean,
+          contentRu: contentRuClean,
+          contentEn: contentEnClean,
           author:
             sanitizePlainText(body.author, { maxLength: 100 }) || 'Admin / Lisey Rəhbərliyi',
           imageUrl: safeImg,

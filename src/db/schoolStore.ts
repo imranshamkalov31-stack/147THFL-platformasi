@@ -333,11 +333,43 @@ function loadStoreFromDiskOrSeed(): PortalStoreData {
         const hydratedUsers = syncParentChildLinks(
           parsed.state.users.map((u) => ({ ...u, password: '' }))
         );
+        const seedNewsMap = new Map(seededFallback.state.news.map((n) => [n.id, n]));
+        let newsTranslated = false;
+        const hydratedNews = (
+          Array.isArray(parsed.state.news) && parsed.state.news.length > 0
+            ? parsed.state.news
+            : seededFallback.state.news
+        ).map((n) => {
+          const seedMatch = seedNewsMap.get(n.id);
+          if (!seedMatch) return n;
+          if (
+            (!n.titleRu && seedMatch.titleRu) ||
+            (!n.titleEn && seedMatch.titleEn) ||
+            (!n.summaryRu && seedMatch.summaryRu) ||
+            (!n.summaryEn && seedMatch.summaryEn) ||
+            (!n.contentRu && seedMatch.contentRu) ||
+            (!n.contentEn && seedMatch.contentEn)
+          ) {
+            newsTranslated = true;
+            return {
+              ...n,
+              titleRu: n.titleRu || seedMatch.titleRu,
+              titleEn: n.titleEn || seedMatch.titleEn,
+              summaryRu: n.summaryRu || seedMatch.summaryRu,
+              summaryEn: n.summaryEn || seedMatch.summaryEn,
+              contentRu: n.contentRu || seedMatch.contentRu,
+              contentEn: n.contentEn || seedMatch.contentEn,
+            };
+          }
+          return n;
+        });
+
         const loaded: PortalStoreData = {
           state: {
             ...seededFallback.state,
             ...parsed.state,
             users: hydratedUsers,
+            news: hydratedNews,
             rooms:
               Array.isArray(parsed.state.rooms) && parsed.state.rooms.length > 0
                 ? parsed.state.rooms
@@ -354,7 +386,7 @@ function loadStoreFromDiskOrSeed(): PortalStoreData {
           },
           activeAssessments: parsed.activeAssessments || {},
         };
-        if (syncSeedAdminFromEnv(loaded)) {
+        if (syncSeedAdminFromEnv(loaded) || newsTranslated) {
           store = loaded;
           persistStore();
         }

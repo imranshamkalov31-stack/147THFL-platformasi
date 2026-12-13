@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { calculateSemesterScore, scoreToFivePointGrade } from '../../utils/grading';
+import { localizeSubject, tr } from '../../i18n/localize';
 
 interface StudyGoal {
   id: string;
@@ -25,7 +26,7 @@ interface StudyGoal {
 const STORAGE_PREFIX = 'thfl147_student_planner_v1_';
 
 export const StudentStudyPlanner: React.FC = () => {
-  const { state, currentUser, showToast } = useSchool();
+  const { state, currentUser, showToast, lang } = useSchool();
   const studentId = currentUser?.id || 'guest';
 
   // Study goals persisted per student
@@ -42,14 +43,24 @@ export const StudentStudyPlanner: React.FC = () => {
     return [
       {
         id: 'sg_1',
-        title: 'Kvadrat tənliklər və Viyet teoremi üzrə 15 məsələ',
+        title: tr(
+          lang,
+          'Kvadrat tənliklər və Viyet teoremi üzrə 15 məsələ',
+          '15 задач по квадратным уравнениям и теореме Виета',
+          '15 problems on quadratic equations and Vieta formulas'
+        ),
         subject: 'Riyaziyyat',
         dueDate: '2026-12-13',
         done: false,
       },
       {
         id: 'sg_2',
-        title: 'Mexanika və dinamika düsturlarının təkrarı',
+        title: tr(
+          lang,
+          'Mexanika və dinamika düsturlarının təkrarı',
+          'Повторение формул механики и динамики',
+          'Review mechanics and dynamics formulas'
+        ),
         subject: 'Fizika',
         dueDate: '2026-12-14',
         done: true,
@@ -99,11 +110,27 @@ export const StudentStudyPlanner: React.FC = () => {
           setRunning(false);
           if (mode === 'focus') {
             setSessionsCompleted((s) => s + 1);
-            showToast(`${focusSubject} üzrə 25 dəqiqəlik fokus sessiyası tamamlandı!`, 'success');
+            showToast(
+              tr(
+                lang,
+                `${localizeSubject(focusSubject, lang)} üzrə 25 dəqiqəlik fokus sessiyası tamamlandı!`,
+                `25-минутная фокус-сессия по предмету "${localizeSubject(focusSubject, lang)}" завершена!`,
+                `25-minute focus session for ${localizeSubject(focusSubject, lang)} completed!`
+              ),
+              'success'
+            );
             setMode('break');
             return 5 * 60;
           } else {
-            showToast('Fasilə bitdi, yeni dərs sessiyasına başlaya bilərsiniz.', 'info');
+            showToast(
+              tr(
+                lang,
+                'Fasilə bitdi, yeni dərs sessiyasına başlaya bilərsiniz.',
+                'Перерыв окончен, можно начинать новую учебную сессию.',
+                'Break is over, you can start a new study session.'
+              ),
+              'info'
+            );
             setMode('focus');
             return 25 * 60;
           }
@@ -112,7 +139,7 @@ export const StudentStudyPlanner: React.FC = () => {
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [running, mode, focusSubject, showToast]);
+  }, [running, mode, focusSubject, showToast, lang]);
 
   const switchTimerMode = (next: 'focus' | 'break') => {
     setRunning(false);
@@ -141,12 +168,17 @@ export const StudentStudyPlanner: React.FC = () => {
     return goals.filter((g) => {
       if (filterStatus === 'active' && g.done) return false;
       if (filterStatus === 'done' && !g.done) return false;
-      if (q && !g.title.toLowerCase().includes(q) && !g.subject.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !g.title.toLowerCase().includes(q) &&
+        !g.subject.toLowerCase().includes(q) &&
+        !localizeSubject(g.subject, lang).toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
     });
-  }, [goals, filterStatus, searchQuery]);
+  }, [goals, filterStatus, searchQuery, lang]);
 
   const handleAddGoal = (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,7 +194,7 @@ export const StudentStudyPlanner: React.FC = () => {
       ...prev,
     ]);
     setTitle('');
-    showToast('Şəxsi dərs hədəfi əlavə edildi', 'success');
+    showToast(tr(lang, 'Şəxsi dərs hədəfi əlavə edildi', 'Личная учебная цель добавлена', 'Personal study goal added'), 'success');
   };
 
   return (
@@ -170,10 +202,15 @@ export const StudentStudyPlanner: React.FC = () => {
       <div>
         <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
           <Target className="w-6 h-6 text-[#2563EB]" />
-          <span>Şəxsi dərs planlayıcı və akademik hədəflər</span>
+          <span>{tr(lang, 'Şəxsi dərs planlayıcı və akademik hədəflər', 'Личный планировщик и учебные цели', 'Personal study planner & academic goals')}</span>
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Fokus taymeri ilə hazırlaşın, fənlər üzrə hədəf balınızı müəyyənləşdirin və şəxsi tapşırıq siyahınızı izləyin
+          {tr(
+            lang,
+            'Fokus taymeri ilə hazırlaşın, fənlər üzrə hədəf balınızı müəyyənləşdirin və şəxsi tapşırıq siyahınızı izləyin',
+            'Готовьтесь с фокус-таймером, задавайте целевой балл по предметам и отслеживайте список задач',
+            'Study with a focus timer, set target scores per subject, and track your personal checklist'
+          )}
         </p>
       </div>
 
@@ -183,10 +220,11 @@ export const StudentStudyPlanner: React.FC = () => {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-display font-bold text-lg">
               <Timer className="w-5 h-5 text-[#2563EB]" />
-              <span>Fokus taymeri</span>
+              <span>{tr(lang, 'Fokus taymeri', 'Фокус-таймер', 'Focus timer')}</span>
             </div>
             <span className="font-mono tabular-nums text-xs text-slate-500">
-              Tamamlanmış sessiya: <strong className="text-[#2563EB]">{sessionsCompleted}</strong>
+              {tr(lang, 'Tamamlanmış sessiya:', 'Завершено сессий:', 'Completed sessions:')}{' '}
+              <strong className="text-[#2563EB]">{sessionsCompleted}</strong>
             </span>
           </div>
 
@@ -200,7 +238,7 @@ export const StudentStudyPlanner: React.FC = () => {
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              Dərs sessiyası (25 dəq)
+              {tr(lang, 'Dərs sessiyası (25 dəq)', 'Учебная сессия (25 мин)', 'Study session (25 min)')}
             </button>
             <button
               type="button"
@@ -211,13 +249,15 @@ export const StudentStudyPlanner: React.FC = () => {
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              Qısa fasilə (5 dəq)
+              {tr(lang, 'Qısa fasilə (5 dəq)', 'Короткий перерыв (5 мин)', 'Short break (5 min)')}
             </button>
           </div>
 
           <div className="rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-6 text-center space-y-2">
             <div className="text-xs font-semibold text-slate-500">
-              {mode === 'focus' ? `Hazırlıq fənni: ${focusSubject}` : 'İstirahət vaxtı'}
+              {mode === 'focus'
+                ? `${tr(lang, 'Hazırlıq fənni:', 'Предмет подготовки:', 'Study subject:')} ${localizeSubject(focusSubject, lang)}`
+                : tr(lang, 'İstirahət vaxtı', 'Время отдыха', 'Break time')}
             </div>
             <div className="font-mono tabular-nums text-5xl font-bold text-[#1E3A8A] dark:text-blue-400">
               {formattedTime}
@@ -225,7 +265,9 @@ export const StudentStudyPlanner: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">Hazırlaşılan fənn</label>
+            <label className="block text-xs font-semibold mb-1">
+              {tr(lang, 'Hazırlaşılan fənn', 'Предмет подготовки', 'Subject')}
+            </label>
             <select
               value={focusSubject}
               onChange={(e) => setFocusSubject(e.target.value)}
@@ -242,7 +284,7 @@ export const StudentStudyPlanner: React.FC = () => {
                 'Tarix',
               ].map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {localizeSubject(s, lang)}
                 </option>
               ))}
             </select>
@@ -255,7 +297,11 @@ export const StudentStudyPlanner: React.FC = () => {
               className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold"
             >
               {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              <span>{running ? 'Dayandır' : 'Başla'}</span>
+              <span>
+                {running
+                  ? tr(lang, 'Dayandır', 'Пауза', 'Pause')
+                  : tr(lang, 'Başla', 'Старт', 'Start')}
+              </span>
             </button>
             <button
               type="button"
@@ -263,7 +309,7 @@ export const StudentStudyPlanner: React.FC = () => {
               className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Sıfırla</span>
+              <span>{tr(lang, 'Sıfırla', 'Сброс', 'Reset')}</span>
             </button>
           </div>
         </div>
@@ -272,7 +318,8 @@ export const StudentStudyPlanner: React.FC = () => {
         <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-display font-bold text-lg">
-              Şəxsi hazırlıq siyahısı ({goals.filter((g) => !g.done).length} aktiv)
+              {tr(lang, 'Şəxsi hazırlıq siyahısı', 'Личный план подготовки', 'Personal study checklist')} ({goals.filter((g) => !g.done).length}{' '}
+              {tr(lang, 'aktiv', 'активн.', 'active')})
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
@@ -281,16 +328,16 @@ export const StudentStudyPlanner: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Axtar..."
+                  placeholder={tr(lang, 'Axtar...', 'Поиск...', 'Search...')}
                   className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-36"
                 />
               </div>
               <div className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs">
                 {(
                   [
-                    { id: 'all', label: 'Hamısı' },
-                    { id: 'active', label: 'Aktiv' },
-                    { id: 'done', label: 'Bitmiş' },
+                    { id: 'all', label: tr(lang, 'Hamısı', 'Все', 'All') },
+                    { id: 'active', label: tr(lang, 'Aktiv', 'Активные', 'Active') },
+                    { id: 'done', label: tr(lang, 'Bitmiş', 'Готовые', 'Done') },
                   ] as const
                 ).map((f) => (
                   <button
@@ -316,7 +363,7 @@ export const StudentStudyPlanner: React.FC = () => {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Yeni hazırlıq hədəfi əlavə et..."
+              placeholder={tr(lang, 'Yeni hazırlıq hədəfi əlavə et...', 'Добавить учебную цель...', 'Add new study goal...')}
               className="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
             />
             <select
@@ -335,7 +382,7 @@ export const StudentStudyPlanner: React.FC = () => {
                 'Tarix',
               ].map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {localizeSubject(s, lang)}
                 </option>
               ))}
             </select>
@@ -350,14 +397,14 @@ export const StudentStudyPlanner: React.FC = () => {
               className="sm:col-span-2 inline-flex items-center justify-center gap-1 py-2 px-3 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Əlavə et</span>
+              <span>{tr(lang, 'Əlavə et', 'Добавить', 'Add')}</span>
             </button>
           </form>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {filteredGoals.length === 0 ? (
               <div className="py-8 text-center text-xs text-slate-500">
-                Bu filtr üzrə şəxsi hədəf tapılmadı.
+                {tr(lang, 'Bu filtr üzrə şəxsi hədəf tapılmadı.', 'Цели по этому фильтру не найдены.', 'No personal goals found for this filter.')}
               </div>
             ) : (
               filteredGoals.map((goal) => (
@@ -390,7 +437,7 @@ export const StudentStudyPlanner: React.FC = () => {
                         {goal.title}
                       </div>
                       <div className="text-xs text-slate-500 font-mono tabular-nums">
-                        {goal.subject} · {goal.dueDate}
+                        {localizeSubject(goal.subject, lang)} · {goal.dueDate}
                       </div>
                     </div>
                   </button>
@@ -399,7 +446,7 @@ export const StudentStudyPlanner: React.FC = () => {
                     type="button"
                     onClick={() => setGoals((prev) => prev.filter((g) => g.id !== goal.id))}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"
-                    aria-label="Hədəfi sil"
+                    aria-label={tr(lang, 'Hədəfi sil', 'Удалить цель', 'Delete goal')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -413,17 +460,17 @@ export const StudentStudyPlanner: React.FC = () => {
       {/* Subject Grade Target Tracker */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold text-base">
-          Fənlər üzrə yarımillik hədəf izləməsi
+          {tr(lang, 'Fənlər üzrə yarımillik hədəf izləməsi', 'Отслеживание полугодовых целей по предметам', 'Semester target tracking by subject')}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm min-w-[640px]">
             <thead>
               <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
-                <th className="py-3 px-5">Fənn</th>
-                <th className="py-3 px-4 text-right">Cari bal (0-100)</th>
-                <th className="py-3 px-4 text-right">Cari qiymət</th>
-                <th className="py-3 px-4 text-right">Hədəf balım</th>
-                <th className="py-3 px-5 text-right">Vəziyyət</th>
+                <th className="py-3 px-5">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</th>
+                <th className="py-3 px-4 text-right">{tr(lang, 'Cari bal (0-100)', 'Текущий балл (0-100)', 'Current score (0-100)')}</th>
+                <th className="py-3 px-4 text-right">{tr(lang, 'Cari qiymət', 'Текущая оценка', 'Current grade')}</th>
+                <th className="py-3 px-4 text-right">{tr(lang, 'Hədəf balım', 'Целевой балл', 'My target')}</th>
+                <th className="py-3 px-5 text-right">{tr(lang, 'Vəziyyət', 'Статус', 'Status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -435,7 +482,7 @@ export const StudentStudyPlanner: React.FC = () => {
 
                 return (
                   <tr key={rec.id}>
-                    <td className="py-3 px-5 font-semibold">{rec.subject}</td>
+                    <td className="py-3 px-5 font-semibold">{localizeSubject(rec.subject, lang)}</td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums font-bold">
                       {current > 0 ? current.toFixed(1) : '—'}
                     </td>
@@ -458,11 +505,11 @@ export const StudentStudyPlanner: React.FC = () => {
                     <td className="py-3 px-5 text-right font-mono tabular-nums text-xs font-semibold">
                       {diff <= 0 ? (
                         <span className="text-emerald-600 dark:text-emerald-400">
-                          Hədəfə çatılıb
+                          {tr(lang, 'Hədəfə çatılıb', 'Цель достигнута', 'Target reached')}
                         </span>
                       ) : (
                         <span className="text-amber-600 dark:text-amber-400">
-                          +{diff} bal lazımdır
+                          +{diff} {tr(lang, 'bal lazımdır', 'балла(-ов) нужно', 'pts needed')}
                         </span>
                       )}
                     </td>

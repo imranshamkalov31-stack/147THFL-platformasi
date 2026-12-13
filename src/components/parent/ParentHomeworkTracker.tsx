@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { SchoolUser } from '../../types/school';
+import { localizeStatus, localizeSubject, tr } from '../../i18n/localize';
 
 interface ParentHomeworkTrackerProps {
   child: SchoolUser;
@@ -15,7 +16,7 @@ interface ParentHomeworkTrackerProps {
 export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
   child,
 }) => {
-  const { state } = useSchool();
+  const { state, lang } = useSchool();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'pending' | 'done'>('ALL');
   const [subjectFilter, setSubjectFilter] = useState('ALL');
@@ -49,13 +50,14 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
         q &&
         !hw.title.toLowerCase().includes(q) &&
         !hw.description.toLowerCase().includes(q) &&
-        !hw.subject.toLowerCase().includes(q)
+        !hw.subject.toLowerCase().includes(q) &&
+        !localizeSubject(hw.subject, lang).toLowerCase().includes(q)
       ) {
         return false;
       }
       return true;
     });
-  }, [classHomeworks, child.id, statusFilter, subjectFilter, searchQuery]);
+  }, [classHomeworks, child.id, statusFilter, subjectFilter, searchQuery, lang]);
 
   return (
     <div className="space-y-6">
@@ -63,10 +65,17 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
             <ClipboardList className="w-6 h-6 text-[#2563EB]" />
-            <span>{child.fullName} — Ev tapşırıqları izləmə</span>
+            <span>
+              {child.fullName} — {tr(lang, 'Ev tapşırıqları izləmə', 'Контроль домашних заданий', 'Homework tracker')}
+            </span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Sinif üzrə verilən tapşırıqlar, təhvil tarixləri və şagirdin icra vəziyyəti
+            {tr(
+              lang,
+              'Sinif üzrə verilən tapşırıqlar, təhvil tarixləri və şagirdin icra vəziyyəti',
+              'Задания по классу, сроки сдачи и статус выполнения учеником',
+              'Class assignments, due dates, and student completion status'
+            )}
           </p>
         </div>
 
@@ -77,7 +86,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tapşırıq və ya fənn..."
+              placeholder={tr(lang, 'Tapşırıq və ya fənn...', 'Задание или предмет...', 'Assignment or subject...')}
               className="pl-8 pr-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
             />
           </div>
@@ -87,10 +96,10 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
             onChange={(e) => setSubjectFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
           >
-            <option value="ALL">Bütün fənlər</option>
+            <option value="ALL">{tr(lang, 'Bütün fənlər', 'Все предметы', 'All subjects')}</option>
             {subjectOptions.map((sub) => (
               <option key={sub} value={sub}>
-                {sub}
+                {localizeSubject(sub, lang)}
               </option>
             ))}
           </select>
@@ -100,9 +109,9 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'pending' | 'done')}
             className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
           >
-            <option value="ALL">Hamısı ({classHomeworks.length})</option>
-            <option value="pending">Gözləmədə ({pendingCount})</option>
-            <option value="done">Tamamlanıb ({completedCount})</option>
+            <option value="ALL">{tr(lang, 'Hamısı', 'Все', 'All')} ({classHomeworks.length})</option>
+            <option value="pending">{tr(lang, 'Gözləmədə', 'В ожидании', 'Pending')} ({pendingCount})</option>
+            <option value="done">{tr(lang, 'Tamamlanıb', 'Выполнено', 'Completed')} ({completedCount})</option>
           </select>
         </div>
       </div>
@@ -110,19 +119,19 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">Ümumi tapşırıq</div>
+          <div className="text-xs text-slate-500">{tr(lang, 'Ümumi tapşırıq', 'Всего заданий', 'Total assignments')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold mt-1">
             {classHomeworks.length}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">Tamamlanıb</div>
+          <div className="text-xs text-slate-500">{tr(lang, 'Tamamlanıb', 'Выполнено', 'Completed')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {completedCount}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">Gözləmədə</div>
+          <div className="text-xs text-slate-500">{tr(lang, 'Gözləmədə', 'В ожидании', 'Pending')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {pendingCount}
           </div>
@@ -133,7 +142,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
       <div className="space-y-3">
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500">
-            Seçilmiş filtr üzrə ev tapşırığı tapılmadı.
+            {tr(lang, 'Seçilmiş filtr üzrə ev tapşırığı tapılmadı.', 'Домашние задания по выбранному фильтру не найдены.', 'No homework assignments found for this filter.')}
           </div>
         ) : (
           filtered.map((hw) => {
@@ -150,12 +159,14 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                       <span className="font-semibold text-[#2563EB] dark:text-blue-400">
-                        {hw.subject}
+                        {localizeSubject(hw.subject, lang)}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{hw.teacherName}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">Son təhvil: {hw.dueDate}</span>
+                      <span className="font-mono tabular-nums">
+                        {tr(lang, 'Son təhvil:', 'Срок сдачи:', 'Due:')} {hw.dueDate}
+                      </span>
                     </div>
                     <h3 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
                       {hw.title}
@@ -168,7 +179,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {sub?.grade !== null && sub?.grade !== undefined && (
                       <span className="px-2.5 py-1.5 rounded-xl bg-blue-500/12 text-[#1E3A8A] dark:text-blue-300 font-mono font-bold text-xs">
-                        Bal: {sub.grade}/100
+                        {tr(lang, 'Bal:', 'Балл:', 'Score:')} {sub.grade}/100
                       </span>
                     )}
                     <div
@@ -186,7 +197,11 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                         <Clock className="w-4 h-4" />
                       )}
                       <span>
-                        {sub ? sub.status : isDone ? 'Tamamlayıb' : 'Tamamlanmayıb'}
+                        {sub
+                          ? localizeStatus(sub.status, lang)
+                          : isDone
+                          ? tr(lang, 'Tamamlayıb', 'Выполнено', 'Completed')
+                          : tr(lang, 'Tamamlanmayıb', 'Не выполнено', 'Incomplete')}
                       </span>
                     </div>
                   </div>
@@ -194,7 +209,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                 {sub?.teacherFeedback && (
                   <div className="rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs text-slate-600 dark:text-slate-300">
                     <span className="font-semibold text-[#2563EB] dark:text-blue-400">
-                      Müəllim rəyi:{' '}
+                      {tr(lang, 'Müəllim rəyi:', 'Комментарий учителя:', 'Teacher feedback:')}{' '}
                     </span>
                     {sub.teacherFeedback}
                   </div>

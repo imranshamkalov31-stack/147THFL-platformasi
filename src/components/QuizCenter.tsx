@@ -364,13 +364,23 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         }))
       );
       showToast(
-        `${res.questions.length} sual Word (.docx) faylından avtomatik çıxarıldı`,
+        tr(
+          lang,
+          `${res.questions.length} sual Word (.docx) faylından avtomatik çıxarıldı`,
+          `Из файла Word (.docx) автоматически извлечено вопросов: ${res.questions.length}`,
+          `${res.questions.length} questions automatically extracted from Word (.docx)`
+        ),
         'success'
       );
     } else {
       const fallbackText = res.rawTextPreview
         ? res.rawTextPreview.slice(0, 800)
-        : `${file.name} faylındakı tapşırıqları yerinə yetirin və cavabınızı yazın.`;
+        : tr(
+            lang,
+            `${file.name} faylındakı tapşırıqları yerinə yetirin və cavabınızı yazın.`,
+            `Выполните задания из файла ${file.name} и запишите ответ.`,
+            `Complete the tasks in ${file.name} and write your answer.`
+          );
       setQuestionsDraft([
         {
           id: `qd_docx_open_${Date.now()}`,
@@ -384,7 +394,12 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         },
       ]);
       showToast(
-        'Fayl əlavə olundu. Sual mətni açıq sual kimi yerləşdirildi — istədiyiniz kimi düzəliş edə bilərsiniz.',
+        tr(
+          lang,
+          'Fayl əlavə olundu. Sual mətni açıq sual kimi yerləşdirildi — istədiyiniz kimi düzəliş edə bilərsiniz.',
+          'Файл прикреплён. Текст добавлен как открытый вопрос — при желании отредактируйте его.',
+          'File attached. Text was added as an open question — feel free to edit it.'
+        ),
         'info'
       );
     }
@@ -435,7 +450,15 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       );
 
     if (!cleanTitle || !cleanSubject || validQuestions.length === 0) {
-      showToast('Zəhmət olmasa test adı, fənn və ən azı bir tam sual daxil edin.', 'warning');
+      showToast(
+        tr(
+          lang,
+          'Zəhmət olmasa test adı, fənn və ən azı bir tam sual daxil edin.',
+          'Пожалуйста, укажите название теста, предмет и хотя бы один заполненный вопрос.',
+          'Please enter a quiz title, subject, and at least one complete question.'
+        ),
+        'warning'
+      );
       return;
     }
 

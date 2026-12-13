@@ -678,12 +678,22 @@ export const INITIAL_SCHOOL_STATE: SchoolState = {
     {
       id: 'n_1',
       title: '147 THFL şagirdləri Respublika Fənn Olimpiadasında 4 qızıl və 3 gümüş medal qazandı',
+      titleRu: 'Учащиеся 147 ТГФЛ завоевали 4 золотые и 3 серебряные медали на Республиканской олимпиаде',
+      titleEn: '147 THFL Students Win 4 Gold and 3 Silver Medals at the National Subject Olympiad',
       category: 'Nailiyyətlər',
       date: '2026-12-06',
       summary:
         'Riyaziyyat, fizika və informatika fənləri üzrə final mərhələsində liseyimizin 7 şagirdi mükafatçılar sırasına daxil oldu.',
+      summaryRu:
+        'В финальном этапе по математике, физике и информатике 7 учеников нашего лицея вошли в число призёров.',
+      summaryEn:
+        'Seven students of our lyceum earned awards in the national finals in mathematics, physics, and computer science.',
       content:
         'Azərbaycan Respublikası Elm və Təhsil Nazirliyinin təşkilatçılığı ilə keçirilən Respublika Fənn Olimpiadalarının final mərhələsində 147 nömrəli Texniki-Humanitar Liseyin komandası möhtəşəm nəticə göstərib. 10A sinif şagirdi Məmmədova Aylin riyaziyyat üzrə, Əliyev Murad isə informatika üzrə qızıl medala layiq görülüb. Liseyin direktoru və pedaqoji kollektivi qalibləri və onların mentor müəllimlərini təbrik edir.',
+      contentRu:
+        'На финальном этапе Республиканских предметных олимпиад, организованных Министерством науки и образования Азербайджанской Республики, команда Технико-гуманитарного лицея №147 продемонстрировала выдающийся результат. Ученица 10А класса Мамедова Айлин завоевала золотую медаль по математике, а Алиев Мурад — по информатике. Директор и педагогический коллектив лицея поздравляют победителей и их наставников.',
+      contentEn:
+        'At the national finals organized by the Ministry of Science and Education of the Republic of Azerbaijan, the team of Technical-Humanitarian Lyceum No. 147 achieved outstanding results. Grade 10A student Aylin Mammadova claimed the gold medal in mathematics, and Murad Aliyev won gold in computer science. The lyceum director and faculty congratulate the winners and their mentor teachers.',
       imageUrl: OLYMPIAD_IMAGE,
       author: 'Lisey Rəhbərliyi',
       featured: true,
@@ -691,36 +701,66 @@ export const INITIAL_SCHOOL_STATE: SchoolState = {
     {
       id: 'n_2',
       title: 'Yeni STEM və Robototexnika Laboratoriyası istifadəyə verildi',
+      titleRu: 'Открыта новая лаборатория STEM и робототехники',
+      titleEn: 'New STEM and Robotics Innovation Laboratory Inaugurated',
       category: 'Xəbərlər',
       date: '2026-12-02',
       summary:
         '147 THFL-də müasir 3D printerlər, Arduino və robot qolları ilə təchiz olunmuş yeni innovasiya laboratoriyası açılıb.',
+      summaryRu:
+        'В 147 ТГФЛ открылась новая лаборатория инноваций, оснащённая 3D-принтерами, платформами Arduino и роботизированными манипуляторами.',
+      summaryEn:
+        'A new innovation laboratory equipped with modern 3D printers, Arduino hardware, and robotic arms has opened at 147 THFL.',
       content:
         'Liseyimizin texniki təmayül istiqamətini gücləndirmək məqsədilə 24 nəfərlik yeni STEM və Robototexnika laboratoriyası şagirdlərin istifadəsinə təqdim olunub. Laboratoriyada həftədə 4 dəfə beynəlxalq FIRST Robotics və Teknofest müsabiqələrinə hazırlıq məşğələləri keçiriləcək.',
+      contentRu:
+        'С целью укрепления технического профиля нашего лицея для учащихся открыта новая лаборатория STEM и робототехники на 24 рабочих места. В лаборатории четыре раза в неделю будут проходить практические занятия и подготовка к международным соревнованиям FIRST Robotics и Teknofest.',
+      contentEn:
+        'To reinforce our technical specialization, a new 24-station STEM and Robotics laboratory is now open to students. The laboratory will host regular training sessions 4 times a week for international competitions including FIRST Robotics and Teknofest.',
       imageUrl: STEM_LAB_IMAGE,
       author: 'Tədris Hissəsi',
     },
     {
       id: 'n_3',
       title: 'I Yarımil KSQ və BSQ İmtahan Həftəsi üzrə Rəsmi Qrafik',
+      titleRu: 'Официальный график недели суммативного оценивания (МСО и БСО) за I полугодие',
+      titleEn: 'Official Schedule for First-Semester Summative Exams (KSQ & BSQ)',
       category: 'Elanlar',
       date: '2026-12-08',
       summary:
         '5–11-ci siniflər üzrə I yarımil Böyük Summativ Qiymətləndirmə imtahanları 18–26 dekabr tarixlərində keçiriləcək.',
+      summaryRu:
+        'Большое суммативное оценивание (БСО) за I полугодие для 5–11 классов пройдёт с 18 по 26 декабря.',
+      summaryEn:
+        'First-semester Big Summative Assessments (BSQ) for grades 5–11 will take place from December 18 to 26.',
       content:
         'Bütün şagirdlərin və valideynlərin nəzərinə çatdırılır ki, I yarımil üzrə BSQ imtahan cədvəli elektron kabinetlərə əlavə edilmişdir. Şagirdlər imtahan günlərində dərs başlanmazdan 15 dəqiqə əvvəl məktəb formasında sinif otaqlarında olmalıdırlar. Elektron Jurnalda KSQ ədədi ortasının 40%-i və BSQ balının 60%-i avtomatik hesablanacaqdır.',
+      contentRu:
+        'Доводим до сведения учащихся и родителей, что расписание экзаменов БСО за I полугодие добавлено в электронные кабинеты. В дни экзаменов ученики должны прибыть в школьной форме за 15 минут до начала. В электронном журнале итоговый балл автоматически рассчитывается по формуле: 40% среднего балла МСО + 60% балла БСО.',
+      contentEn:
+        'Please be advised that the first-semester BSQ exam timetable is now published in user cabinets. Students must arrive in school uniform 15 minutes before the start of examinations. In the Electronic Journal, semester scores are computed automatically: 40% of the KSQ average plus 60% of the BSQ score.',
       imageUrl: LIBRARY_IMAGE,
       author: 'İmtahan Komissiyası',
     },
     {
       id: 'n_4',
       title: 'DİM Buraxılış İmtahanlarında 147 THFL məzunlarından rekord göstərici: 98% qəbul',
+      titleRu: 'Рекордный показатель выпускников 147 ТГФЛ на выпускных экзаменах ГЭЦ: 98% поступления',
+      titleEn: 'Record Success for 147 THFL Graduates in SEC Exams: 98% University Admission',
       category: 'Nailiyyətlər',
       date: '2026-11-24',
       summary:
         'Ötən tədris ilinin məzunlarından 14 nəfəri 650-dən yuxarı bal toplayaraq ölkənin və dünyanın nüfuzlu ali məktəblərinə qəbul olub.',
+      summaryRu:
+        '14 выпускников прошлого учебного года набрали более 650 баллов и поступили в ведущие университеты страны и мира.',
+      summaryEn:
+        '14 graduates from the previous school year scored over 650 points, gaining admission to premier national and international universities.',
       content:
         'Dövlət İmtahan Mərkəzinin rəsmi statistikasına əsasən, 147 nömrəli Texniki-Humanitar Fənlər Liseyinin məzunları 98% ali məktəbə qəbul göstəricisi ilə respublika üzrə ön sıralarda qərarlaşıb. Məzunlarımızın orta buraxılış balı 264.5 təşkil edib.',
+      contentRu:
+        'Согласно официальной статистике Государственного экзаменационного центра, выпускники Технико-гуманитарного лицея №147 заняли лидирующие позиции по стране с показателем поступления в вузы 98%. Средний выпускной балл составил 264.5.',
+      contentEn:
+        'According to official State Examination Center statistics, graduates of Technical-Humanitarian Lyceum No. 147 ranked among the top nationwide with a 98% higher-education admission rate. The average graduation score was 264.5 points.',
       author: 'Analitika Mərkəzi',
     },
   ],

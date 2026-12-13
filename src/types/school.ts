@@ -156,10 +156,16 @@ export type NewsCategory = 'Xəbərlər' | 'Elanlar' | 'Nailiyyətlər';
 export interface NewsItem {
   id: string;
   title: string;
+  titleRu?: string;
+  titleEn?: string;
   category: NewsCategory;
   date: string;
   summary: string;
+  summaryRu?: string;
+  summaryEn?: string;
   content: string;
+  contentRu?: string;
+  contentEn?: string;
   imageUrl?: string;
   author: string;
   featured?: boolean;

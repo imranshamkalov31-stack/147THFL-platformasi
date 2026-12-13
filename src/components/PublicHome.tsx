@@ -34,7 +34,7 @@ import { PublicPage } from './Navbar';
 import { OlympiadStemLeague } from './OlympiadStemLeague';
 import { useNavigate } from 'react-router-dom';
 import { sanitizePlainText, sanitizeSafeImageUrl } from '../utils/sanitize';
-import { localizeHonorCategory, localizeSubject, tr } from '../i18n/localize';
+import { localizeHonorCategory, localizeNews, localizeSubject, tr } from '../i18n/localize';
 import { getCabinetUrl } from '../utils/routes';
 
 interface PublicHomeProps {
@@ -92,14 +92,17 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
   const filteredNews = useMemo(() => {
     const q = sanitizePlainText(searchQuery, { maxLength: 120 }).toLowerCase();
     return state.news.filter((item) => {
+      const loc = localizeNews(item, lang);
       const catMatch = newsCategory === 'Hamısı' || item.category === newsCategory;
       const textMatch =
         !q ||
+        loc.title.toLowerCase().includes(q) ||
+        loc.summary.toLowerCase().includes(q) ||
         item.title.toLowerCase().includes(q) ||
         item.summary.toLowerCase().includes(q);
       return catMatch && textMatch;
     });
-  }, [state.news, newsCategory, searchQuery]);
+  }, [state.news, newsCategory, searchQuery, lang]);
 
   // Lock body scroll and listen for Escape key when selectedNews modal is open
   useEffect(() => {
@@ -672,119 +675,125 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             ) : (
               <div className="space-y-6">
                 {/* Lead News (Photo + Text Split) */}
-                {leadNews && (
-                  <article
-                    onClick={() => setSelectedNews(leadNews)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') setSelectedNews(leadNews);
-                    }}
-                    className="group cursor-pointer rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md transition-all grid grid-cols-1 lg:grid-cols-12 items-stretch"
-                  >
-                    <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                      {sanitizeSafeImageUrl(leadNews.imageUrl) ? (
-                        <img
-                          src={sanitizeSafeImageUrl(leadNews.imageUrl)}
-                          alt={leadNews.title}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                      ) : (
-                        <div className="w-full h-full min-h-[220px] flex items-center justify-center bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] text-white">
-                          <Newspaper className="w-12 h-12 opacity-60" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-3">
-                          <span className="text-[#2563EB] dark:text-blue-400 font-semibold">
-                            {categoryLabels[leadNews.category]}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{leadNews.date}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{leadNews.author}</span>
-                        </div>
-                        <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-white leading-snug group-hover:text-[#2563EB] dark:group-hover:text-blue-400 transition-colors">
-                          {leadNews.title}
-                        </h3>
-                        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-3 leading-relaxed">
-                          {leadNews.summary}
-                        </p>
+                {leadNews && (() => {
+                  const locLead = localizeNews(leadNews, lang);
+                  return (
+                    <article
+                      onClick={() => setSelectedNews(leadNews)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') setSelectedNews(leadNews);
+                      }}
+                      className="group cursor-pointer rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md transition-all grid grid-cols-1 lg:grid-cols-12 items-stretch"
+                    >
+                      <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        {sanitizeSafeImageUrl(leadNews.imageUrl) ? (
+                          <img
+                            src={sanitizeSafeImageUrl(leadNews.imageUrl)}
+                            alt={locLead.title}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          />
+                        ) : (
+                          <div className="w-full h-full min-h-[220px] flex items-center justify-center bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] text-white">
+                            <Newspaper className="w-12 h-12 opacity-60" />
+                          </div>
+                        )}
                       </div>
-                      <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] dark:text-blue-400">
-                        <span>{t('readMore')}</span>
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                      <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-3">
+                            <span className="text-[#2563EB] dark:text-blue-400 font-semibold">
+                              {categoryLabels[leadNews.category] || locLead.category}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{leadNews.date}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{locLead.author}</span>
+                          </div>
+                          <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-white leading-snug group-hover:text-[#2563EB] dark:group-hover:text-blue-400 transition-colors">
+                            {locLead.title}
+                          </h3>
+                          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-3 leading-relaxed">
+                            {locLead.summary}
+                          </p>
+                        </div>
+                        <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] dark:text-blue-400">
+                          <span>{t('readMore')}</span>
+                          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                        </div>
                       </div>
-                    </div>
-                  </article>
-                )}
+                    </article>
+                  );
+                })()}
 
                 {/* Remaining News Grid */}
                 {remainingNews.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {remainingNews.map((item) => (
-                      <article
-                        key={item.id}
-                        onClick={() => setSelectedNews(item)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') setSelectedNews(item);
-                        }}
-                        className="group cursor-pointer rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col"
-                      >
-                        <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800 relative">
-                          {sanitizeSafeImageUrl(item.imageUrl) ? (
-                            <img
-                              src={sanitizeSafeImageUrl(item.imageUrl)}
-                              alt={item.title}
-                              loading="lazy"
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-[#1E3A8A] to-[#0F172A] text-white text-center">
-                              <Newspaper className="w-8 h-8 opacity-75 mb-2" />
-                              <span className="text-xs font-semibold opacity-80">
-                                147 THFL
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="p-5 flex-1 flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2">
-                              <span className="text-[#2563EB] dark:text-blue-400 font-semibold">
-                                {categoryLabels[item.category]}
-                              </span>
-                              <span aria-hidden="true">·</span>
-                              <span>{item.date}</span>
-                            </div>
-
-                            <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-white leading-snug group-hover:text-[#2563EB] dark:group-hover:text-blue-400 transition-colors">
-                              {item.title}
-                            </h3>
-                            <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 line-clamp-3 leading-relaxed">
-                              {item.summary}
-                            </p>
+                    {remainingNews.map((item) => {
+                      const locItem = localizeNews(item, lang);
+                      return (
+                        <article
+                          key={item.id}
+                          onClick={() => setSelectedNews(item)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') setSelectedNews(item);
+                          }}
+                          className="group cursor-pointer rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col"
+                        >
+                          <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800 relative">
+                            {sanitizeSafeImageUrl(item.imageUrl) ? (
+                              <img
+                                src={sanitizeSafeImageUrl(item.imageUrl)}
+                                alt={locItem.title}
+                                loading="lazy"
+                                decoding="async"
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-[#1E3A8A] to-[#0F172A] text-white text-center">
+                                <Newspaper className="w-8 h-8 opacity-75 mb-2" />
+                                <span className="text-xs font-semibold opacity-80">
+                                  147 THFL
+                                </span>
+                              </div>
+                            )}
                           </div>
 
-                          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-[#2563EB] dark:text-blue-400">
-                            <span>{item.author}</span>
-                            <span className="inline-flex items-center gap-1">
-                              {t('readMore')} <ArrowRight className="w-3.5 h-3.5" />
-                            </span>
+                          <div className="p-5 flex-1 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2">
+                                <span className="text-[#2563EB] dark:text-blue-400 font-semibold">
+                                  {categoryLabels[item.category] || locItem.category}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{item.date}</span>
+                              </div>
+
+                              <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-white leading-snug group-hover:text-[#2563EB] dark:group-hover:text-blue-400 transition-colors">
+                                {locItem.title}
+                              </h3>
+                              <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 line-clamp-3 leading-relaxed">
+                                {locItem.summary}
+                              </p>
+                            </div>
+
+                            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+                              <span>{locItem.author}</span>
+                              <span className="inline-flex items-center gap-1">
+                                {t('readMore')} <ArrowRight className="w-3.5 h-3.5" />
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      </article>
-                    ))}
+                        </article>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1016,65 +1025,68 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
 
       {/* NEWS DETAIL MODAL */}
       <AnimatePresence>
-        {selectedNews && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setSelectedNews(null)}
-          >
+        {selectedNews && (() => {
+          const locModal = localizeNews(selectedNews, lang);
+          return (
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              className="max-w-2xl w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+              onClick={() => setSelectedNews(null)}
             >
-              {sanitizeSafeImageUrl(selectedNews.imageUrl) && (
-                <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
-                  <img
-                    src={sanitizeSafeImageUrl(selectedNews.imageUrl)}
-                    alt={selectedNews.title}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-              <div className="p-6 sm:p-8 overflow-y-auto space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    <span className="text-[#2563EB] dark:text-blue-400 font-semibold">
-                      {categoryLabels[selectedNews.category] || selectedNews.category}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{selectedNews.date}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{selectedNews.author}</span>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                transition={{ duration: 0.2 }}
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-2xl w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
+              >
+                {sanitizeSafeImageUrl(selectedNews.imageUrl) && (
+                  <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+                    <img
+                      src={sanitizeSafeImageUrl(selectedNews.imageUrl)}
+                      alt={locModal.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedNews(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    aria-label={t('closeBtn')}
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+                )}
+                <div className="p-6 sm:p-8 overflow-y-auto space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                      <span className="text-[#2563EB] dark:text-blue-400 font-semibold">
+                        {categoryLabels[selectedNews.category] || locModal.category}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{selectedNews.date}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{locModal.author}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedNews(null)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      aria-label={t('closeBtn')}
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
 
-                <h3 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white leading-snug">
-                  {selectedNews.title}
-                </h3>
-                <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                  {selectedNews.content}
-                </p>
-              </div>
+                  <h3 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white leading-snug">
+                    {locModal.title}
+                  </h3>
+                  <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                    {locModal.content}
+                  </p>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
+          );
+        })()}
       </AnimatePresence>
     </div>
   );

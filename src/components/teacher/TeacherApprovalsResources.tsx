@@ -10,9 +10,10 @@ import {
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { ApprovalKind, ApprovalStatus } from '../../types/school';
+import { localizeRoomCategory, localizeStatus, tr } from '../../i18n/localize';
 
 export const TeacherApprovalsResources: React.FC = () => {
-  const { state, currentUser, submitApprovalRequest, createRoomBooking } = useSchool();
+  const { state, currentUser, submitApprovalRequest, createRoomBooking, lang } = useSchool();
   const [subTab, setSubTab] = useState<'approvals' | 'rooms'>('approvals');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | ApprovalStatus>('ALL');
@@ -94,10 +95,22 @@ export const TeacherApprovalsResources: React.FC = () => {
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-[#2563EB]" />
-            <span>Direktora təsdiq sorğuları və kabinet bronu</span>
+            <span>
+              {tr(
+                lang,
+                'Direktora təsdiq sorğuları və kabinet bronu',
+                'Запросы на одобрение и бронь кабинетов',
+                'Director approvals & room bookings'
+              )}
+            </span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Sınaq imtahanı, tədbir elanı və xüsusi kabinet bron sorğularını birbaşa direktor təsdiqinə göndərin
+            {tr(
+              lang,
+              'Sınaq imtahanı, tədbir elanı və xüsusi kabinet bron sorğularını birbaşa direktor təsdiqinə göndərin',
+              'Отправляйте заявки на пробные экзамены, объявления о мероприятиях и бронирование кабинетов на утверждение директору',
+              'Submit mock exam requests, event notices, and special room bookings directly for director approval'
+            )}
           </p>
         </div>
 
@@ -111,7 +124,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
-            Təsdiq sorğuları ({myApprovals.length})
+            {tr(lang, 'Təsdiq sorğuları', 'Запросы на одобрение', 'Approval requests')} ({myApprovals.length})
           </button>
           <button
             type="button"
@@ -122,7 +135,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
-            Kabinet / zal bronu ({myBookings.length})
+            {tr(lang, 'Kabinet / zal bronu', 'Бронь кабинета / зала', 'Room / hall booking')} ({myBookings.length})
           </button>
         </div>
       </div>
@@ -135,7 +148,7 @@ export const TeacherApprovalsResources: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Başlıq, otaq və ya mətn axtar..."
+            placeholder={tr(lang, 'Başlıq, otaq və ya mətn axtar...', 'Поиск по заголовку, кабинету или тексту...', 'Search title, room, or text...')}
             className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-56"
           />
         </div>
@@ -145,10 +158,10 @@ export const TeacherApprovalsResources: React.FC = () => {
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ApprovalStatus)}
           className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
         >
-          <option value="ALL">Bütün statuslar</option>
-          <option value="Gözləmədə">Gözləmədə</option>
-          <option value="Təsdiqləndi">Təsdiqləndi</option>
-          <option value="Rədd edildi">Rədd edildi</option>
+          <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
+          <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
+          <option value="Təsdiqləndi">{localizeStatus('Təsdiqləndi', lang)}</option>
+          <option value="Rədd edildi">{localizeStatus('Rədd edildi', lang)}</option>
         </select>
       </div>
 
@@ -159,22 +172,30 @@ export const TeacherApprovalsResources: React.FC = () => {
             className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 h-fit"
           >
             <h2 className="font-display font-bold text-lg">
-              Direktor təsdiqinə sorğu göndər
+              {tr(lang, 'Direktor təsdiqinə sorğu göndər', 'Отправить запрос директору', 'Send approval request')}
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Sorğu növü</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Sorğu növü', 'Тип запроса', 'Request type')}
+                </label>
                 <select
                   value={appKind}
                   onChange={(e) => setAppKind(e.target.value as ApprovalKind)}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
                 >
-                  <option value="exam">Sınaq imtahanı / test</option>
-                  <option value="announcement">Rəsmi tədbir elanı</option>
+                  <option value="exam">
+                    {tr(lang, 'Sınaq imtahanı / test', 'Пробный экзамен / тест', 'Mock exam / test')}
+                  </option>
+                  <option value="announcement">
+                    {tr(lang, 'Rəsmi tədbir elanı', 'Официальное объявление', 'Official event notice')}
+                  </option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Tarix</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Tarix', 'Дата', 'Date')}
+                </label>
                 <input
                   type="date"
                   required
@@ -187,7 +208,9 @@ export const TeacherApprovalsResources: React.FC = () => {
 
             {appKind === 'exam' && (
               <div>
-                <label className="block text-xs font-semibold mb-1">Hədəf sinif</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Hədəf sinif', 'Целевой класс', 'Target class')}
+                </label>
                 <select
                   value={appClassId}
                   onChange={(e) => setAppClassId(e.target.value)}
@@ -203,25 +226,29 @@ export const TeacherApprovalsResources: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Başlıq</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Başlıq', 'Заголовок', 'Title')}
+              </label>
               <input
                 type="text"
                 required
                 value={appTitle}
                 onChange={(e) => setAppTitle(e.target.value)}
-                placeholder="Məs: 10A Az üçün DİM sınaq imtahanı"
+                placeholder={tr(lang, 'Məs: 10A Az üçün DİM sınaq imtahanı', 'Напр.: Пробный экзамен ГЭЦ для 10A Az', 'e.g. Practice exam for 10A Az')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Əsaslandırma və detallar</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Əsaslandırma və detallar', 'Обоснование и детали', 'Rationale & details')}
+              </label>
               <textarea
                 rows={3}
                 required
                 value={appDetails}
                 onChange={(e) => setAppDetails(e.target.value)}
-                placeholder="İmtahan formatı, sual sayı və ya tədbirin proqramı..."
+                placeholder={tr(lang, 'İmtahan formatı, sual sayı və ya tədbirin proqramı...', 'Формат экзамена, число вопросов или программа...', 'Exam format, question count, or event program...')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
@@ -231,14 +258,14 @@ export const TeacherApprovalsResources: React.FC = () => {
               className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold"
             >
               <Send className="w-4 h-4" />
-              <span>Direktor təsdiqinə göndər</span>
+              <span>{tr(lang, 'Direktor təsdiqinə göndər', 'Отправить на одобрение', 'Submit for approval')}</span>
             </button>
           </form>
 
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
             {myApprovals.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                Seçilmiş filtr üzrə təsdiq sorğusu tapılmadı.
+                {tr(lang, 'Seçilmiş filtr üzrə təsdiq sorğusu tapılmadı.', 'Запросы по выбранному фильтру не найдены.', 'No approval requests found for this filter.')}
               </div>
             ) : (
               myApprovals.map((req) => (
@@ -263,14 +290,14 @@ export const TeacherApprovalsResources: React.FC = () => {
                       ) : (
                         <Clock className="w-3.5 h-3.5" />
                       )}
-                      <span>{req.status}</span>
+                      <span>{localizeStatus(req.status, lang)}</span>
                     </span>
                   </div>
                   <div className="font-display font-bold text-base">{req.title}</div>
                   <p className="text-sm text-slate-600 dark:text-slate-300">{req.details}</p>
                   {req.rejectionReason && (
                     <div className="text-xs text-rose-600 dark:text-rose-400 pt-1">
-                      Direktorun qeydi: {req.rejectionReason}
+                      {tr(lang, 'Direktorun qeydi:', 'Примечание директора:', "Director's note:")} {req.rejectionReason}
                     </div>
                   )}
                 </div>
@@ -286,10 +313,12 @@ export const TeacherApprovalsResources: React.FC = () => {
           >
             <div className="flex items-center gap-2 font-display font-bold text-lg">
               <Building2 className="w-5 h-5 text-[#2563EB]" />
-              <span>Kabinet / zal bron sorğusu</span>
+              <span>{tr(lang, 'Kabinet / zal bron sorğusu', 'Заявка на бронь кабинета / зала', 'Room / hall booking request')}</span>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Kabinet və ya resurs</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Kabinet və ya resurs', 'Кабинет или ресурс', 'Room or resource')}
+              </label>
               <select
                 value={bkRoom}
                 onChange={(e) => setBkRoom(e.target.value)}
@@ -298,14 +327,16 @@ export const TeacherApprovalsResources: React.FC = () => {
               >
                 {state.rooms.map((r) => (
                   <option key={r.id} value={r.name}>
-                    {r.name} ({r.category})
+                    {r.name} ({localizeRoomCategory(r.category, lang)})
                   </option>
                 ))}
               </select>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Tarix</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Tarix', 'Дата', 'Date')}
+                </label>
                 <input
                   type="date"
                   required
@@ -315,7 +346,9 @@ export const TeacherApprovalsResources: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Dərs saatı</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Dərs saatı', 'Урок', 'Period')}
+                </label>
                 <select
                   value={bkPeriod}
                   onChange={(e) => setBkPeriod(Number(e.target.value))}
@@ -323,20 +356,22 @@ export const TeacherApprovalsResources: React.FC = () => {
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <option key={p} value={p}>
-                      {p}-ci dərs
+                      {p}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Təyinat / məqsəd</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Təyinat / məqsəd', 'Назначение / цель', 'Purpose / goal')}
+              </label>
               <input
                 type="text"
                 required
                 value={bkPurpose}
                 onChange={(e) => setBkPurpose(e.target.value)}
-                placeholder="Məs: 10A Az sinfi ilə laboratoriya işi"
+                placeholder={tr(lang, 'Məs: 10A Az sinfi ilə laboratoriya işi', 'Напр.: Лабораторная работа с 10A Az', 'e.g. Lab work with class 10A Az')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
@@ -344,14 +379,14 @@ export const TeacherApprovalsResources: React.FC = () => {
               type="submit"
               className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white font-semibold text-sm"
             >
-              Bron sorğusu göndər
+              {tr(lang, 'Bron sorğusu göndər', 'Отправить заявку на бронь', 'Submit booking request')}
             </button>
           </form>
 
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
             {myBookings.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                Seçilmiş filtr üzrə bron sorğunuz yoxdur.
+                {tr(lang, 'Seçilmiş filtr üzrə bron sorğunuz yoxdur.', 'Заявок на бронь по выбранному фильтру нет.', 'No booking requests for this filter.')}
               </div>
             ) : (
               myBookings.map((b) => (
@@ -363,13 +398,13 @@ export const TeacherApprovalsResources: React.FC = () => {
                     <div className="font-semibold text-sm text-[#0F172A] dark:text-white">
                       {b.roomName} ·{' '}
                       <span className="font-mono text-xs text-slate-500">
-                        {b.date} · {b.period}-ci dərs
+                        {b.date} · {b.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                       </span>
                     </div>
                     <div className="text-xs text-slate-500 mt-0.5">{b.purpose}</div>
                     {b.rejectionReason && (
                       <div className="text-xs text-rose-600 dark:text-rose-400 mt-0.5">
-                        Səbəb: {b.rejectionReason}
+                        {tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} {b.rejectionReason}
                       </div>
                     )}
                   </div>
@@ -382,7 +417,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                         : 'text-amber-600 dark:text-amber-400'
                     }`}
                   >
-                    {b.status}
+                    {localizeStatus(b.status, lang)}
                   </span>
                 </div>
               ))

@@ -165,7 +165,6 @@ interface SchoolContextValue {
   addNewsItem: (item: Omit<NewsItem, 'id'>) => void;
   updateNewsItem: (item: NewsItem) => void;
   deleteNewsItem: (id: string) => void;
-  resetToDemo: () => Promise<void>;
   // Real-time Internal Chat
   unreadChatCount: number;
   sendChatMessage: (recipientId: string, text: string, studentName?: string) => void;
@@ -1816,16 +1815,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [apiRequest, showToast]
   );
 
-  const resetToDemo = useCallback(async () => {
-    const res = await apiRequest<{ state?: SchoolState }>('/api/school/reset-demo', {
-      method: 'POST',
-    });
-    if (res?.state) {
-      setState(res.state);
-      showToast('Bütün məlumatlar ilkin demo vəziyyətinə qaytarıldı', 'info');
-    }
-  }, [apiRequest, showToast]);
-
   const unreadChatCount = useMemo(() => {
     if (!currentUser) return 0;
     return state.chatMessages.filter(
@@ -3205,7 +3194,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       addNewsItem,
       updateNewsItem,
       deleteNewsItem,
-      resetToDemo,
       unreadChatCount,
       sendChatMessage,
       markConversationRead,
@@ -3282,7 +3270,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       addNewsItem,
       updateNewsItem,
       deleteNewsItem,
-      resetToDemo,
       unreadChatCount,
       sendChatMessage,
       markConversationRead,

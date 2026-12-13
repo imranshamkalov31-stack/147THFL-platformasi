@@ -1,4 +1,5 @@
 import { AppLanguage } from './translations';
+import { NewsItem } from '../types/school';
 
 export function tr(lang: AppLanguage, az: string, ru: string, en: string): string {
   if (lang === 'ru') return ru;
@@ -97,11 +98,36 @@ const HONOR_CATEGORY_MAP: Record<string, { ru: string; en: string }> = {
   Olimpiada: { ru: 'Олимпиада', en: 'Olympiad' },
   'Ayın Əlaçısı': { ru: 'Отличник месяца', en: 'Honor student' },
   STEM: { ru: 'STEM', en: 'STEM' },
+  'Akademik fərqlənmə': { ru: 'Академическое отличие', en: 'Academic distinction' },
 };
 
 export function localizeHonorCategory(cat: string, lang: AppLanguage): string {
   if (lang === 'az') return cat;
   return HONOR_CATEGORY_MAP[cat]?.[lang] || cat;
+}
+
+const ROOM_CATEGORY_MAP: Record<string, { ru: string; en: string }> = {
+  Laboratoriya: { ru: 'Лаборатория', en: 'Laboratory' },
+  Kabinet: { ru: 'Кабинет', en: 'Classroom' },
+  'Fənn kabineti': { ru: 'Предметный кабинет', en: 'Subject room' },
+  Zallar: { ru: 'Залы', en: 'Halls' },
+  'Məktəb resursu': { ru: 'Школьный ресурс', en: 'School resource' },
+};
+
+export function localizeRoomCategory(cat: string, lang: AppLanguage): string {
+  if (lang === 'az') return cat;
+  return ROOM_CATEGORY_MAP[cat]?.[lang] || cat;
+}
+
+const DISCIPLINE_TYPE_MAP: Record<string, { ru: string; en: string }> = {
+  Tərif: { ru: 'Похвала', en: 'Praise' },
+  Olimpiada: { ru: 'Олимпиада', en: 'Olympiad' },
+  İntizam: { ru: 'Дисциплина', en: 'Discipline' },
+};
+
+export function localizeDisciplineType(type: string, lang: AppLanguage): string {
+  if (lang === 'az') return type;
+  return DISCIPLINE_TYPE_MAP[type]?.[lang] || type;
 }
 
 const STATUS_MAP: Record<string, { ru: string; en: string }> = {
@@ -115,11 +141,25 @@ const STATUS_MAP: Record<string, { ru: string; en: string }> = {
   Arxivləşdirildi: { ru: 'В архиве', en: 'Archived' },
   Köçürüldü: { ru: 'Переведён', en: 'Transferred' },
   Məzun: { ru: 'Выпускник', en: 'Graduated' },
+  'Təhvil verilib': { ru: 'Сдано на проверку', en: 'Submitted' },
+  Yoxlanılıb: { ru: 'Проверено', en: 'Reviewed' },
+  'Yenidən işlənməli': { ru: 'На доработку', en: 'Needs revision' },
 };
 
 export function localizeStatus(status: string, lang: AppLanguage): string {
   if (lang === 'az') return status;
   return STATUS_MAP[status]?.[lang] || status;
+}
+
+const LIB_TYPE_MAP: Record<string, { ru: string; en: string }> = {
+  'PDF Konspekt': { ru: 'PDF-конспект', en: 'PDF Summary' },
+  Laboratoriya: { ru: 'Лаборатория', en: 'Lab Guide' },
+  'Test Toplusu': { ru: 'Сборник тестов', en: 'Test Bank' },
+};
+
+export function localizeLibraryType(type: string, lang: AppLanguage): string {
+  if (lang === 'az') return type;
+  return LIB_TYPE_MAP[type]?.[lang] || type;
 }
 
 const NEWS_CAT_MAP: Record<string, { ru: string; en: string }> = {
@@ -141,5 +181,65 @@ const MSG_TYPE_MAP: Record<string, { ru: string; en: string }> = {
 export function localizeMessageType(type: string, lang: AppLanguage): string {
   if (lang === 'az') return type;
   return MSG_TYPE_MAP[type]?.[lang] || type;
+}
+
+export function localizeNews(
+  item: NewsItem,
+  lang: AppLanguage
+): {
+  title: string;
+  summary: string;
+  content: string;
+  category: string;
+  author: string;
+} {
+  const category = localizeNewsCategory(item.category, lang);
+  if (lang === 'ru') {
+    return {
+      title: item.titleRu?.trim() || item.title,
+      summary: item.summaryRu?.trim() || item.summary,
+      content: item.contentRu?.trim() || item.content,
+      category,
+      author:
+        item.author === 'Lisey Rəhbərliyi'
+          ? 'Руководство лицея'
+          : item.author === 'Tədris Hissəsi'
+          ? 'Учебная часть'
+          : item.author === 'İmtahan Komissiyası'
+          ? 'Экзаменационная комиссия'
+          : item.author === 'Analitika Mərkəzi'
+          ? 'Аналитический центр'
+          : item.author === 'Admin / lisey rəhbərliyi'
+          ? 'Администрация лицея'
+          : item.author,
+    };
+  }
+  if (lang === 'en') {
+    return {
+      title: item.titleEn?.trim() || item.title,
+      summary: item.summaryEn?.trim() || item.summary,
+      content: item.contentEn?.trim() || item.content,
+      category,
+      author:
+        item.author === 'Lisey Rəhbərliyi'
+          ? 'Lyceum Administration'
+          : item.author === 'Tədris Hissəsi'
+          ? 'Academic Department'
+          : item.author === 'İmtahan Komissiyası'
+          ? 'Examination Board'
+          : item.author === 'Analitika Mərkəzi'
+          ? 'Analytics Center'
+          : item.author === 'Admin / lisey rəhbərliyi'
+          ? 'Lyceum Administration'
+          : item.author,
+    };
+  }
+  return {
+    title: item.title,
+    summary: item.summary,
+    content: item.content,
+    category,
+    author: item.author,
+  };
 }
 

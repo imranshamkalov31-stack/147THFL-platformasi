@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { AttendanceStatus, SchoolUser } from '../../types/school';
+import { localizeSubject, tr } from '../../i18n/localize';
 
 interface ParentAttendanceDetailProps {
   child: SchoolUser;
@@ -18,7 +19,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
   child,
   onRequestExcuse,
 }) => {
-  const { state } = useSchool();
+  const { state, lang } = useSchool();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | AttendanceStatus>('ALL');
 
@@ -45,6 +46,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
       if (
         q &&
         !rec.subject.toLowerCase().includes(q) &&
+        !localizeSubject(rec.subject, lang).toLowerCase().includes(q) &&
         !rec.date.includes(q) &&
         !(rec.reason || '').toLowerCase().includes(q)
       ) {
@@ -52,42 +54,49 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
       }
       return true;
     });
-  }, [childAttendance, statusFilter, searchQuery]);
+  }, [childAttendance, statusFilter, searchQuery, lang]);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
           <Clock className="w-6 h-6 text-[#2563EB]" />
-          <span>{child.fullName} — Davamiyyət tarixçəsi</span>
+          <span>
+            {child.fullName} — {tr(lang, 'Davamiyyət tarixçəsi', 'История посещаемости', 'Attendance history')}
+          </span>
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Dərslərdə iştirak, üzrlü və üzrsüz qayıblar · Üzrsüz qayıb üçün bir kliklə icazə ərizəsi yazın
+          {tr(
+            lang,
+            'Dərslərdə iştirak, üzrlü və üzrsüz qayıblar · Üzrsüz qayıb üçün bir kliklə icazə ərizəsi yazın',
+            'Присутствие на уроках, уважительные и неуважительные пропуски · Подайте заявление об уважительной причине в один клик',
+            'Lesson attendance, excused and unexcused absences · Submit an excuse letter for unexcused absences in one click'
+          )}
         </p>
       </div>
 
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">İştirak edilib</div>
+          <div className="text-xs text-slate-500">{tr(lang, 'İştirak edilib', 'Присутствовал', 'Attended')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
-            {presentCount} dərs
+            {presentCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">Üzrlü qayıb</div>
+          <div className="text-xs text-slate-500">{tr(lang, 'Üzrlü qayıb', 'По уважит. причине', 'Excused absence')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
-            {excusedCount} dərs
+            {excusedCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">Üzrsüz qayıb</div>
+          <div className="text-xs text-slate-500">{tr(lang, 'Üzrsüz qayıb', 'Без уважит. причины', 'Unexcused absence')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
-            {absentCount} dərs
+            {absentCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">Ümumi davamiyyət</div>
+          <div className="text-xs text-slate-500">{tr(lang, 'Ümumi davamiyyət', 'Общая посещаемость', 'Overall attendance')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-[#1E3A8A] dark:text-blue-400 mt-1">
             {ratePct}%
           </div>
@@ -98,7 +107,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <span className="font-display font-bold text-base">
-            Qeydlər ({filtered.length})
+            {tr(lang, 'Qeydlər', 'Записи', 'Records')} ({filtered.length})
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -107,7 +116,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Fənn, tarix və ya səbəb..."
+                placeholder={tr(lang, 'Fənn, tarix və ya səbəb...', 'Предмет, дата или причина...', 'Subject, date, or reason...')}
                 className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-44"
               />
             </div>
@@ -116,10 +125,10 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | AttendanceStatus)}
               className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
             >
-              <option value="ALL">Bütün statuslar</option>
-              <option value="present">İştirak edir</option>
-              <option value="absent">Üzrsüz qayıb</option>
-              <option value="excused">Üzrlü qayıb</option>
+              <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
+              <option value="present">{tr(lang, 'İştirak edir', 'Присутствует', 'Present')}</option>
+              <option value="absent">{tr(lang, 'Üzrsüz qayıb', 'Неуважит. пропуск', 'Unexcused')}</option>
+              <option value="excused">{tr(lang, 'Üzrlü qayıb', 'Уважит. пропуск', 'Excused')}</option>
             </select>
           </div>
         </div>
@@ -127,7 +136,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">
-              Seçilmiş filtr üzrə davamiyyət qeydi tapılmadı.
+              {tr(lang, 'Seçilmiş filtr üzrə davamiyyət qeydi tapılmadı.', 'Записи посещаемости не найдены.', 'No attendance records found for this filter.')}
             </div>
           ) : (
             filtered.map((att) => {
@@ -140,11 +149,11 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
                 >
                   <div>
                     <div className="font-semibold text-sm text-[#0F172A] dark:text-white">
-                      {att.subject} · {att.period}-ci dərs
+                      {localizeSubject(att.subject, lang)} · {att.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                     </div>
                     <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
                       {att.date}
-                      {att.reason ? ` · Səbəb: ${att.reason}` : ''}
+                      {att.reason ? ` · ${tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} ${att.reason}` : ''}
                     </div>
                   </div>
 
@@ -167,10 +176,10 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
                       )}
                       <span>
                         {isPresent
-                          ? 'İştirak edir'
+                          ? tr(lang, 'İştirak edir', 'Присутствует', 'Present')
                           : isExcused
-                          ? 'Üzrlü qayıb'
-                          : 'Üzrsüz qayıb'}
+                          ? tr(lang, 'Üzrlü qayıb', 'Уважит. пропуск', 'Excused')
+                          : tr(lang, 'Üzrsüz qayıb', 'Неуважит. пропуск', 'Unexcused')}
                       </span>
                     </span>
 
@@ -181,7 +190,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-[#1E3A8A] dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
                       >
                         <FilePlus2 className="w-3.5 h-3.5" />
-                        <span>İcazə ərizəsi yaz</span>
+                        <span>{tr(lang, 'İcazə ərizəsi yaz', 'Написать заявление', 'Write excuse note')}</span>
                       </button>
                     )}
                   </div>

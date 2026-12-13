@@ -44,7 +44,7 @@ import {
   scoreToFivePointGrade,
 } from '../../utils/grading';
 import { DashboardShell, SidebarItem } from '../DashboardShell';
-import { localizeDay, localizeSubject, tr } from '../../i18n/localize';
+import { localizeDay, localizeLibraryType, localizeStatus, localizeSubject, tr } from '../../i18n/localize';
 import { useCabinetTab } from '../../utils/routes';
 
 interface StudentCabinetProps {
@@ -1157,7 +1157,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                     : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
                                 }`}
                               >
-                                {submission.status}
+                                <span>{localizeStatus(submission.status, lang)}</span>
                               </span>
                             </div>
                           </div>
@@ -1302,7 +1302,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       {localizeSubject(item.subject, lang)}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>{item.type}</span>
+                    <span>{localizeLibraryType(item.type, lang)}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">{item.pagesOrDuration}</span>
                   </div>

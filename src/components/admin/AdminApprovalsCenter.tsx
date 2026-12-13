@@ -8,9 +8,10 @@ import {
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { ApprovalKind, ApprovalStatus } from '../../types/school';
+import { localizeStatus, tr } from '../../i18n/localize';
 
 export const AdminApprovalsCenter: React.FC = () => {
-  const { state, reviewApprovalRequest } = useSchool();
+  const { state, reviewApprovalRequest, lang } = useSchool();
   const [kindFilter, setKindFilter] = useState<'ALL' | ApprovalKind>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | ApprovalStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -20,11 +21,11 @@ export const AdminApprovalsCenter: React.FC = () => {
   const kindLabel = (kind: ApprovalKind) => {
     switch (kind) {
       case 'exam':
-        return 'Sınaq imtahanı / test';
+        return tr(lang, 'Sınaq imtahanı / test', 'Пробный экзамен / тест', 'Mock exam / test');
       case 'announcement':
-        return 'Rəsmi tədbir elanı';
+        return tr(lang, 'Rəsmi tədbir elanı', 'Объявление о мероприятии', 'Official event announcement');
       case 'parent_request':
-        return 'Valideyn icazə sorğusu';
+        return tr(lang, 'Valideyn icazə sorğusu', 'Запрос разрешения от родителя', 'Parent excuse request');
     }
   };
 
@@ -51,7 +52,9 @@ export const AdminApprovalsCenter: React.FC = () => {
   }, [state.approvalRequests, kindFilter, statusFilter, searchQuery]);
 
   const handleConfirmReject = (id: string) => {
-    const reason = rejectionReason.trim() || 'Direktor tərəfindən təsdiqlənmədi.';
+    const reason =
+      rejectionReason.trim() ||
+      tr(lang, 'Direktor tərəfindən təsdiqlənmədi.', 'Отклонено директором.', 'Rejected by the director.');
     reviewApprovalRequest(id, 'Rədd edildi', reason);
     setRejectingId(null);
     setRejectionReason('');
@@ -63,15 +66,20 @@ export const AdminApprovalsCenter: React.FC = () => {
         <div>
           <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-[#2563EB]" />
-            <span>Təsdiq və nəzarət mərkəzi</span>
+            <span>{tr(lang, 'Təsdiq və nəzarət mərkəzi', 'Центр согласования и контроля', 'Approval & oversight center')}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Müəllimlərin sınaq imtahanları, rəsmi tədbir elanları və valideyn icazə sorğularının təsdiq axını
+            {tr(
+              lang,
+              'Müəllimlərin sınaq imtahanları, rəsmi tədbir elanları və valideyn icazə sorğularının təsdiq axını',
+              'Поток согласования пробных экзаменов, официальных объявлений и родительских заявлений',
+              'Approval workflow for teacher mock exams, official event notices, and parent excuse requests'
+            )}
           </p>
         </div>
 
         <div className="font-mono tabular-nums text-xs font-semibold text-amber-600 dark:text-amber-400">
-          Gözləyən sorğular: {pendingCount}
+          {tr(lang, 'Gözləyən sorğular:', 'Ожидающие запросы:', 'Pending requests:')} {pendingCount}
         </div>
       </div>
 
@@ -80,10 +88,10 @@ export const AdminApprovalsCenter: React.FC = () => {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: 'ALL', label: 'Hamısı' },
-              { id: 'exam', label: 'Sınaq imtahanları' },
-              { id: 'announcement', label: 'Tədbir elanları' },
-              { id: 'parent_request', label: 'Valideyn icazələri' },
+              { id: 'ALL', label: tr(lang, 'Hamısı', 'Все', 'All') },
+              { id: 'exam', label: tr(lang, 'Sınaq imtahanları', 'Пробные экзамены', 'Mock exams') },
+              { id: 'announcement', label: tr(lang, 'Tədbir elanları', 'Объявления', 'Event notices') },
+              { id: 'parent_request', label: tr(lang, 'Valideyn icazələri', 'Заявления родителей', 'Parent requests') },
             ] as const
           ).map((tab) => (
             <button
@@ -107,10 +115,10 @@ export const AdminApprovalsCenter: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ApprovalStatus)}
             className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
           >
-            <option value="ALL">Bütün statuslar</option>
-            <option value="Gözləmədə">Gözləmədə</option>
-            <option value="Təsdiqləndi">Təsdiqləndi</option>
-            <option value="Rədd edildi">Rədd edildi</option>
+            <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
+            <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
+            <option value="Təsdiqləndi">{localizeStatus('Təsdiqləndi', lang)}</option>
+            <option value="Rədd edildi">{localizeStatus('Rədd edildi', lang)}</option>
           </select>
 
           <div className="relative">
@@ -119,7 +127,7 @@ export const AdminApprovalsCenter: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Axtarış..."
+              placeholder={tr(lang, 'Axtarış...', 'Поиск...', 'Search...')}
               className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-48"
             />
           </div>
@@ -130,7 +138,7 @@ export const AdminApprovalsCenter: React.FC = () => {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
         {filteredRequests.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
-            Seçilmiş filtr üzrə təsdiq sorğusu tapılmadı.
+            {tr(lang, 'Seçilmiş filtr üzrə təsdiq sorğusu tapılmadı.', 'Запросы по выбранному фильтру не найдены.', 'No approval requests match this filter.')}
           </div>
         ) : (
           filteredRequests.map((req) => {
@@ -152,7 +160,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                       {clsName && (
                         <>
                           <span>·</span>
-                          <span>Sinif {clsName}</span>
+                          <span>{tr(lang, 'Sinif', 'Класс', 'Class')} {clsName}</span>
                         </>
                       )}
                       <span>·</span>
@@ -168,12 +176,12 @@ export const AdminApprovalsCenter: React.FC = () => {
 
                     {req.status === 'Rədd edildi' && req.rejectionReason && (
                       <div className="text-xs text-rose-600 dark:text-rose-400 pt-1">
-                        Rədd edilmə səbəbi: {req.rejectionReason}
+                        {tr(lang, 'Rədd edilmə səbəbi:', 'Причина отклонения:', 'Rejection reason:')} {req.rejectionReason}
                       </div>
                     )}
                     {req.reviewedBy && req.reviewedAt && (
                       <div className="text-[11px] font-mono text-slate-400 pt-0.5">
-                        Baxdı: {req.reviewedBy} · {req.reviewedAt}
+                        {tr(lang, 'Baxdı:', 'Рассмотрел(а):', 'Reviewed by:')} {req.reviewedBy} · {req.reviewedAt}
                       </div>
                     )}
                   </div>
@@ -195,7 +203,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                       ) : (
                         <Clock className="w-4 h-4" />
                       )}
-                      <span>{req.status}</span>
+                      <span>{localizeStatus(req.status, lang)}</span>
                     </span>
 
                     {req.status === 'Gözləmədə' && (
@@ -205,7 +213,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                           onClick={() => reviewApprovalRequest(req.id, 'Təsdiqləndi')}
                           className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors"
                         >
-                          Təsdiqlə
+                          {tr(lang, 'Təsdiqlə', 'Одобрить', 'Approve')}
                         </button>
                         <button
                           type="button"
@@ -215,7 +223,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                           }}
                           className="px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold transition-colors"
                         >
-                          Rədd et
+                          {tr(lang, 'Rədd et', 'Отклонить', 'Reject')}
                         </button>
                       </>
                     )}
@@ -228,7 +236,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                       type="text"
                       value={rejectionReason}
                       onChange={(e) => setRejectionReason(e.target.value)}
-                      placeholder="Rədd edilmə səbəbini qeyd edin..."
+                      placeholder={tr(lang, 'Rədd edilmə səbəbini qeyd edin...', 'Укажите причину отклонения...', 'Enter rejection reason...')}
                       className="flex-1 px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
                     />
                     <button
@@ -236,7 +244,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                       onClick={() => handleConfirmReject(req.id)}
                       className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold shrink-0"
                     >
-                      Səbəblə rədd et
+                      {tr(lang, 'Səbəblə rədd et', 'Отклонить с причиной', 'Reject with reason')}
                     </button>
                   </div>
                 )}

@@ -12,6 +12,7 @@ import {
 import { useSchool } from '../../context/SchoolContext';
 import { ApprovalStatus, DayOfWeek } from '../../types/school';
 import { DAYS_OF_WEEK } from '../../utils/grading';
+import { localizeDay, localizeRoomCategory, localizeStatus, localizeSubject, tr } from '../../i18n/localize';
 
 function getDayOfWeekAz(dateStr: string): DayOfWeek {
   const dt = new Date(`${dateStr}T12:00:00`);
@@ -43,6 +44,7 @@ export const AdminResourcesPanel: React.FC = () => {
     createRoomBooking,
     createSchoolRoom,
     deleteSchoolRoom,
+    lang,
   } = useSchool();
   const [subTab, setSubTab] = useState<'availability' | 'manage' | 'requests'>('availability');
   const [selectedDate, setSelectedDate] = useState('2026-12-15');
@@ -132,7 +134,7 @@ export const AdminResourcesPanel: React.FC = () => {
       const clsName = state.classes.find((c) => c.id === tt.classId)?.name || tt.classId;
       return {
         label: clsName,
-        detail: `${tt.subject} (${tt.teacherName})`,
+        detail: `${localizeSubject(tt.subject, lang)} (${tt.teacherName})`,
         kind: 'timetable' as const,
       };
     }
@@ -163,10 +165,15 @@ export const AdminResourcesPanel: React.FC = () => {
         <div>
           <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
             <Building2 className="w-5 h-5 text-[#2563EB]" />
-            <span>Kabinet və resurs idarəetməsi</span>
+            <span>{tr(lang, 'Kabinet və resurs idarəetməsi', 'Управление кабинетами и ресурсами', 'Room & resource management')}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Məktəb daxilində yeni kabinet yaradın, silin, boş vaxt cədvəlini və bron sorğularını idarə edin
+            {tr(
+              lang,
+              'Məktəb daxilində yeni kabinet yaradın, silin, boş vaxt cədvəlini və bron sorğularını idarə edin',
+              'Создавайте и удаляйте кабинеты, управляйте свободными слотами и запросами на бронирование',
+              'Create or delete school rooms, view availability schedule, and manage booking requests'
+            )}
           </p>
         </div>
 
@@ -177,7 +184,7 @@ export const AdminResourcesPanel: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Kabinet və ya müəllim..."
+              placeholder={tr(lang, 'Kabinet və ya müəllim...', 'Кабинет или учитель...', 'Room or teacher...')}
               className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-48"
             />
           </div>
@@ -192,7 +199,7 @@ export const AdminResourcesPanel: React.FC = () => {
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Boş vaxt cədvəli
+              {tr(lang, 'Boş vaxt cədvəli', 'Свободное время', 'Availability')}
             </button>
             <button
               type="button"
@@ -203,7 +210,7 @@ export const AdminResourcesPanel: React.FC = () => {
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Kabinetləri yarat / sil ({state.rooms.length})
+              {tr(lang, 'Kabinetləri yarat / sil', 'Создать / удалить кабинеты', 'Create / delete rooms')} ({state.rooms.length})
             </button>
             <button
               type="button"
@@ -214,7 +221,7 @@ export const AdminResourcesPanel: React.FC = () => {
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Bron sorğuları ({pendingCount})
+              {tr(lang, 'Bron sorğuları', 'Запросы на бронь', 'Booking requests')} ({pendingCount})
             </button>
           </div>
         </div>
@@ -227,7 +234,7 @@ export const AdminResourcesPanel: React.FC = () => {
             <div className="flex items-center gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                  Tarix ({DAYS_OF_WEEK.includes(selectedDayAz) ? selectedDayAz : ''})
+                  {tr(lang, 'Tarix', 'Дата', 'Date')} ({DAYS_OF_WEEK.includes(selectedDayAz) ? localizeDay(selectedDayAz, lang) : ''})
                 </label>
                 <input
                   type="date"
@@ -242,7 +249,7 @@ export const AdminResourcesPanel: React.FC = () => {
                 className="mt-5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Kabinet əlavə et / sil</span>
+                <span>{tr(lang, 'Kabinet əlavə et / sil', 'Добавить / удалить кабинет', 'Add / delete room')}</span>
               </button>
             </div>
 
@@ -262,7 +269,7 @@ export const AdminResourcesPanel: React.FC = () => {
             >
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                  Kabinet
+                  {tr(lang, 'Kabinet', 'Кабинет', 'Room')}
                 </label>
                 <select
                   value={quickRoom}
@@ -279,7 +286,7 @@ export const AdminResourcesPanel: React.FC = () => {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                  Dərs
+                  {tr(lang, 'Dərs', 'Урок', 'Period')}
                 </label>
                 <select
                   value={quickPeriod}
@@ -288,21 +295,21 @@ export const AdminResourcesPanel: React.FC = () => {
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <option key={p} value={p}>
-                      {p}-ci dərs
+                      {tr(lang, `${p}-ci dərs`, `${p}-й урок`, `Period ${p}`)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                  Təyinat
+                  {tr(lang, 'Təyinat', 'Назначение', 'Purpose')}
                 </label>
                 <input
                   type="text"
                   required
                   value={quickPurpose}
                   onChange={(e) => setQuickPurpose(e.target.value)}
-                  placeholder="Tədbir / dərs adı..."
+                  placeholder={tr(lang, 'Tədbir / dərs adı...', 'Мероприятие / урок...', 'Event / lesson title...')}
                   className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-48"
                 />
               </div>
@@ -311,7 +318,7 @@ export const AdminResourcesPanel: React.FC = () => {
                 disabled={!quickRoom}
                 className="px-4 py-2 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold disabled:opacity-50"
               >
-                Bron et
+                {tr(lang, 'Bron et', 'Забронировать', 'Book')}
               </button>
             </form>
           </div>
@@ -321,10 +328,10 @@ export const AdminResourcesPanel: React.FC = () => {
             <table className="w-full text-left text-xs min-w-[780px]">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
-                  <th className="py-3.5 px-5 font-semibold">Kabinet / resurs</th>
+                  <th className="py-3.5 px-5 font-semibold">{tr(lang, 'Kabinet / resurs', 'Кабинет / ресурс', 'Room / resource')}</th>
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <th key={p} className="py-3.5 px-2.5 text-center font-mono">
-                      {p}-ci dərs
+                      {tr(lang, `${p}-ci dərs`, `${p}-й ур.`, `P${p}`)}
                     </th>
                   ))}
                 </tr>
@@ -333,7 +340,7 @@ export const AdminResourcesPanel: React.FC = () => {
                 {filteredRooms.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-8 text-center text-sm text-slate-500">
-                      Heç bir kabinet tapılmadı.
+                      {tr(lang, 'Heç bir kabinet tapılmadı.', 'Кабинеты не найдены.', 'No rooms found.')}
                     </td>
                   </tr>
                 ) : (
@@ -344,7 +351,8 @@ export const AdminResourcesPanel: React.FC = () => {
                           {room.name}
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          {room.category} · {room.capacity} yer{room.floor ? ` · ${room.floor}` : ''}
+                          {localizeRoomCategory(room.category, lang)} · {room.capacity} {tr(lang, 'yer', 'мест', 'seats')}
+                          {room.floor ? ` · ${room.floor}` : ''}
                         </div>
                       </td>
                       {[1, 2, 3, 4, 5, 6, 7].map((period) => {
@@ -371,7 +379,7 @@ export const AdminResourcesPanel: React.FC = () => {
                                 }}
                                 className="w-full py-1.5 rounded-lg text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
                               >
-                                Boş
+                                {tr(lang, 'Boş', 'Свободно', 'Free')}
                               </button>
                             )}
                           </td>
@@ -392,28 +400,35 @@ export const AdminResourcesPanel: React.FC = () => {
           >
             <div className="flex items-center gap-2 font-display font-bold text-lg text-[#0F172A] dark:text-white">
               <DoorOpen className="w-5 h-5 text-[#2563EB]" />
-              <span>Yeni məktəb kabineti yarat</span>
+              <span>{tr(lang, 'Yeni məktəb kabineti yarat', 'Создать новый кабинет', 'Create new school room')}</span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Yaradılan kabinetlər həm direktor cədvəlində, həm də müəllimlərin kabinet bron siyahısında dərhal aktiv olur.
+              {tr(
+                lang,
+                'Yaradılan kabinetlər həm direktor cədvəlində, həm də müəllimlərin kabinet bron siyahısında dərhal aktiv olur.',
+                'Созданные кабинеты сразу становятся доступны в расписании директора и в форме бронирования учителей.',
+                'Created rooms become immediately available in the director schedule and teacher booking list.'
+              )}
             </p>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Kabinet adı və ya nömrəsi</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Kabinet adı və ya nömrəsi', 'Название или номер кабинета', 'Room name or number')}
+              </label>
               <input
                 type="text"
                 required
                 maxLength={80}
                 value={newRoomName}
                 onChange={(e) => setNewRoomName(e.target.value)}
-                placeholder="Məs: Robototexnika kabineti 305"
+                placeholder={tr(lang, 'Məs: Robototexnika kabineti 305', 'Напр.: Кабинет робототехники 305', 'e.g. Robotics Lab 305')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Kateqoriya</label>
+                <label className="block text-xs font-semibold mb-1">{tr(lang, 'Kateqoriya', 'Категория', 'Category')}</label>
                 <select
                   value={newRoomCategory}
                   onChange={(e) => setNewRoomCategory(e.target.value)}
@@ -421,13 +436,13 @@ export const AdminResourcesPanel: React.FC = () => {
                 >
                   {ROOM_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
-                      {cat}
+                      {localizeRoomCategory(cat, lang)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Yer tutumu</label>
+                <label className="block text-xs font-semibold mb-1">{tr(lang, 'Yer tutumu', 'Вместимость', 'Capacity')}</label>
                 <input
                   type="number"
                   min={1}
@@ -441,13 +456,15 @@ export const AdminResourcesPanel: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Mərtəbə / korpus (istəyə bağlı)</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Mərtəbə / korpus (istəyə bağlı)', 'Этаж / корпус (необязательно)', 'Floor / wing (optional)')}
+              </label>
               <input
                 type="text"
                 maxLength={40}
                 value={newRoomFloor}
                 onChange={(e) => setNewRoomFloor(e.target.value)}
-                placeholder="Məs: 3-cü mərtəbə"
+                placeholder={tr(lang, 'Məs: 3-cü mərtəbə', 'Напр.: 3-й этаж', 'e.g. 3rd floor')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
@@ -458,19 +475,23 @@ export const AdminResourcesPanel: React.FC = () => {
               className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white font-semibold text-sm disabled:opacity-60"
             >
               <Plus className="w-4 h-4" />
-              <span>{isCreatingRoom ? 'Yaradılır...' : 'Kabineti yarat'}</span>
+              <span>
+                {isCreatingRoom
+                  ? tr(lang, 'Yaradılır...', 'Создание...', 'Creating...')
+                  : tr(lang, 'Kabineti yarat', 'Создать кабинет', 'Create room')}
+              </span>
             </button>
           </form>
 
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
             <div className="px-5 py-4 flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
-                Mövcud məktəb kabinetləri ({filteredRooms.length})
+                {tr(lang, 'Mövcud məktəb kabinetləri', 'Существующие кабинеты', 'Existing school rooms')} ({filteredRooms.length})
               </h3>
             </div>
             {filteredRooms.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                Heç bir kabinet tapılmadı.
+                {tr(lang, 'Heç bir kabinet tapılmadı.', 'Кабинеты не найдены.', 'No rooms found.')}
               </div>
             ) : (
               filteredRooms.map((room) => {
@@ -485,7 +506,8 @@ export const AdminResourcesPanel: React.FC = () => {
                         {room.name}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {room.category} · Tutum: {room.capacity} nəfər
+                        {localizeRoomCategory(room.category, lang)} · {tr(lang, 'Tutum:', 'Мест:', 'Capacity:')}{' '}
+                        {room.capacity} {tr(lang, 'nəfər', 'чел.', 'people')}
                         {room.floor ? ` · ${room.floor}` : ''}
                       </div>
                     </div>
@@ -501,14 +523,14 @@ export const AdminResourcesPanel: React.FC = () => {
                             }}
                             className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold"
                           >
-                            Silməni təsdiqlə
+                            {tr(lang, 'Silməni təsdiqlə', 'Подтвердить удаление', 'Confirm delete')}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteRoomId(null)}
                             className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300"
                           >
-                            Ləğv et
+                            {tr(lang, 'Ləğv et', 'Отмена', 'Cancel')}
                           </button>
                         </>
                       ) : (
@@ -518,7 +540,7 @@ export const AdminResourcesPanel: React.FC = () => {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Sil</span>
+                          <span>{tr(lang, 'Sil', 'Удалить', 'Delete')}</span>
                         </button>
                       )}
                     </div>
@@ -536,17 +558,17 @@ export const AdminResourcesPanel: React.FC = () => {
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ApprovalStatus)}
               className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
             >
-              <option value="ALL">Bütün statuslar</option>
-              <option value="Gözləmədə">Gözləmədə</option>
-              <option value="Təsdiqləndi">Təsdiqləndi</option>
-              <option value="Rədd edildi">Rədd edildi</option>
+              <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
+              <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
+              <option value="Təsdiqləndi">{localizeStatus('Təsdiqləndi', lang)}</option>
+              <option value="Rədd edildi">{localizeStatus('Rədd edildi', lang)}</option>
             </select>
           </div>
 
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
             {filteredRequests.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                Bu filtr üzrə bron sorğusu tapılmadı.
+                {tr(lang, 'Bu filtr üzrə bron sorğusu tapılmadı.', 'Запросы на бронирование не найдены.', 'No booking requests match this filter.')}
               </div>
             ) : (
               filteredRequests.map((bk) => {
@@ -558,16 +580,17 @@ export const AdminResourcesPanel: React.FC = () => {
                         <div className="font-display font-bold text-base text-[#0F172A] dark:text-white">
                           {bk.roomName} ·{' '}
                           <span className="font-mono text-xs text-slate-500">
-                            {bk.date} · {bk.period}-ci dərs
+                            {bk.date} · {tr(lang, `${bk.period}-ci dərs`, `${bk.period}-й урок`, `Period ${bk.period}`)}
                           </span>
                         </div>
                         <div className="text-xs text-slate-500">
-                          Sorğuçu: <strong className="text-slate-700 dark:text-slate-200">{bk.teacherName}</strong> ·{' '}
+                          {tr(lang, 'Sorğuçu:', 'Заявитель:', 'Requester:')}{' '}
+                          <strong className="text-slate-700 dark:text-slate-200">{bk.teacherName}</strong> ·{' '}
                           {bk.purpose}
                         </div>
                         {bk.rejectionReason && (
                           <div className="text-xs text-rose-600 dark:text-rose-400">
-                            Səbəb: {bk.rejectionReason}
+                            {tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} {bk.rejectionReason}
                           </div>
                         )}
                       </div>
@@ -589,7 +612,7 @@ export const AdminResourcesPanel: React.FC = () => {
                           ) : (
                             <Clock className="w-4 h-4" />
                           )}
-                          <span>{bk.status}</span>
+                          <span>{localizeStatus(bk.status, lang)}</span>
                         </span>
 
                         {bk.status === 'Gözləmədə' && (
@@ -599,7 +622,7 @@ export const AdminResourcesPanel: React.FC = () => {
                               onClick={() => reviewRoomBooking(bk.id, 'Təsdiqləndi')}
                               className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
                             >
-                              Təsdiqlə
+                              {tr(lang, 'Təsdiqlə', 'Одобрить', 'Approve')}
                             </button>
                             <button
                               type="button"
@@ -609,7 +632,7 @@ export const AdminResourcesPanel: React.FC = () => {
                               }}
                               className="px-3.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-semibold"
                             >
-                              Rədd et
+                              {tr(lang, 'Rədd et', 'Отклонить', 'Reject')}
                             </button>
                           </>
                         )}
@@ -622,7 +645,7 @@ export const AdminResourcesPanel: React.FC = () => {
                           type="text"
                           value={rejectionReason}
                           onChange={(e) => setRejectionReason(e.target.value)}
-                          placeholder="Rədd edilmə səbəbini yazın..."
+                          placeholder={tr(lang, 'Rədd edilmə səbəbini yazın...', 'Укажите причину отклонения...', 'Enter rejection reason...')}
                           className="flex-1 px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
                         />
                         <button
@@ -631,14 +654,15 @@ export const AdminResourcesPanel: React.FC = () => {
                             reviewRoomBooking(
                               bk.id,
                               'Rədd edildi',
-                              rejectionReason.trim() || 'Kabinet həmin saatda məşğuldur.'
+                              rejectionReason.trim() ||
+                                tr(lang, 'Kabinet həmin saatda məşğuldur.', 'Кабинет занят в это время.', 'Room is occupied during this period.')
                             );
                             setRejectingId(null);
                             setRejectionReason('');
                           }}
                           className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold"
                         >
-                          Təsdiqlə və rədd et
+                          {tr(lang, 'Təsdiqlə və rədd et', 'Подтвердить отклонение', 'Confirm rejection')}
                         </button>
                       </div>
                     )}

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { calculateSemesterScore, calculateStudentGPA } from '../../utils/grading';
+import { localizeSubject, tr } from '../../i18n/localize';
 
 interface TeacherAnalyticsDashboardProps {
   onSelectClassAndTab: (classId: string, tab: string) => void;
@@ -18,7 +19,7 @@ interface TeacherAnalyticsDashboardProps {
 export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps> = ({
   onSelectClassAndTab,
 }) => {
-  const { state, currentUser } = useSchool();
+  const { state, currentUser, lang } = useSchool();
   const [searchQuery, setSearchQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState(
     currentUser?.subject || 'ALL'
@@ -129,10 +130,22 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
             <BarChart3 className="w-6 h-6 text-[#2563EB]" />
-            <span>Müəllim icmalı və sinif analitikası</span>
+            <span>
+              {tr(
+                lang,
+                'Müəllim icmalı və sinif analitikası',
+                'Обзор учителя и аналитика классов',
+                'Teacher overview & class analytics'
+              )}
+            </span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Dərs dediyiniz siniflər üzrə orta müvəffəqiyyət, həftəlik dərs yükü və sürətli keçidlər
+            {tr(
+              lang,
+              'Dərs dediyiniz siniflər üzrə orta müvəffəqiyyət, həftəlik dərs yükü və sürətli keçidlər',
+              'Средняя успеваемость по вашим классам, недельная нагрузка и быстрые переходы',
+              'Average performance across your classes, weekly teaching load, and quick links'
+            )}
           </p>
         </div>
 
@@ -143,7 +156,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Sinif axtar..."
+              placeholder={tr(lang, 'Sinif axtar...', 'Поиск класса...', 'Search class...')}
               className="pl-8 pr-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-40"
             />
           </div>
@@ -153,7 +166,9 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
             onChange={(e) => setSubjectFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
           >
-            <option value="ALL">Bütün fənlər</option>
+            <option value="ALL">
+              {tr(lang, 'Bütün fənlər', 'Все предметы', 'All subjects')}
+            </option>
             {[
               'Riyaziyyat',
               'Fizika',
@@ -165,7 +180,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
               'Tarix',
             ].map((sub) => (
               <option key={sub} value={sub}>
-                {sub}
+                {localizeSubject(sub, lang)}
               </option>
             ))}
           </select>
@@ -176,48 +191,54 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Dərs dediyim siniflər</span>
+            <span>{tr(lang, 'Dərs dediyim siniflər', 'Мои классы', 'Classes I teach')}</span>
             <Users className="w-4 h-4 text-[#2563EB]" />
           </div>
           <div className="font-mono tabular-nums text-3xl font-bold mt-2">
             {teachingClasses.length}
           </div>
           <div className="text-xs text-slate-500 mt-1">
-            {taughtStudentsCount} aktiv şagird
+            {taughtStudentsCount} {tr(lang, 'aktiv şagird', 'активных учеников', 'active students')}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Həftəlik dərs saatım</span>
+            <span>{tr(lang, 'Həftəlik dərs saatım', 'Недельная нагрузка', 'Weekly teaching load')}</span>
             <Clock className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="font-mono tabular-nums text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">
-            {weeklyHours} saat
+            {weeklyHours} {tr(lang, 'saat', 'ч.', 'hrs')}
           </div>
-          <div className="text-xs text-slate-500 mt-1">Norma: 18 saat / həftə</div>
+          <div className="text-xs text-slate-500 mt-1">
+            {tr(lang, 'Norma: 18 saat / həftə', 'Норма: 18 ч. / неделю', 'Standard: 18 hrs / week')}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Hazırladığım testlər</span>
+            <span>{tr(lang, 'Hazırladığım testlər', 'Созданные тесты', 'Quizzes created')}</span>
             <ClipboardCheck className="w-4 h-4 text-[#2563EB]" />
           </div>
           <div className="font-mono tabular-nums text-3xl font-bold text-[#1E3A8A] dark:text-blue-400 mt-2">
             {myQuizzesCount}
           </div>
-          <div className="text-xs text-slate-500 mt-1">Onlayn KSQ/BSQ və məşq</div>
+          <div className="text-xs text-slate-500 mt-1">
+            {tr(lang, 'Onlayn KSQ/BSQ və məşq', 'Онлайн МСО/БСО и тренажёры', 'Online KSQ/BSQ & practice')}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Cavab gözləyən müraciət</span>
+            <span>{tr(lang, 'Cavab gözləyən müraciət', 'Ожидающие обращения', 'Pending inquiries')}</span>
             <CheckCircle2 className="w-4 h-4 text-amber-500" />
           </div>
           <div className="font-mono tabular-nums text-3xl font-bold text-amber-600 dark:text-amber-400 mt-2">
             {pendingParentMessages}
           </div>
-          <div className="text-xs text-slate-500 mt-1">Valideyn icazə və sorğuları</div>
+          <div className="text-xs text-slate-500 mt-1">
+            {tr(lang, 'Valideyn icazə və sorğuları', 'Заявления и запросы родителей', 'Parent excuses & inquiries')}
+          </div>
         </div>
       </div>
 
@@ -227,7 +248,11 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
           <div className="flex items-center gap-2 font-display font-bold text-base">
             <BookOpen className="w-4 h-4 text-[#2563EB]" />
             <span>
-              Siniflər üzrə müvəffəqiyyət ({subjectFilter === 'ALL' ? 'Bütün fənlər' : subjectFilter})
+              {tr(lang, 'Siniflər üzrə müvəffəqiyyət', 'Успеваемость по классам', 'Class performance')} (
+              {subjectFilter === 'ALL'
+                ? tr(lang, 'Bütün fənlər', 'Все предметы', 'All subjects')
+                : localizeSubject(subjectFilter, lang)}
+              )
             </span>
           </div>
         </div>
@@ -235,19 +260,19 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
         <table className="w-full text-left text-sm min-w-[680px]">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
-              <th className="py-3 px-5">Sinif</th>
-              <th className="py-3 px-4 text-right">Şagird</th>
-              <th className="py-3 px-4">Orta bal (0–100)</th>
-              <th className="py-3 px-4 text-right">Keçid faizi</th>
-              <th className="py-3 px-4 text-right">Davamiyyət</th>
-              <th className="py-3 px-5 text-right">Sürətli keçid</th>
+              <th className="py-3 px-5">{tr(lang, 'Sinif', 'Класс', 'Class')}</th>
+              <th className="py-3 px-4 text-right">{tr(lang, 'Şagird', 'Учеников', 'Students')}</th>
+              <th className="py-3 px-4">{tr(lang, 'Orta bal (0–100)', 'Средний балл (0–100)', 'Avg score (0–100)')}</th>
+              <th className="py-3 px-4 text-right">{tr(lang, 'Keçid faizi', 'Процент сдачи', 'Pass rate')}</th>
+              <th className="py-3 px-4 text-right">{tr(lang, 'Davamiyyət', 'Посещаемость', 'Attendance')}</th>
+              <th className="py-3 px-5 text-right">{tr(lang, 'Sürətli keçid', 'Быстрый переход', 'Quick link')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {classPerformanceRows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-8 text-center text-xs text-slate-500">
-                  Axtarışa uyğun sinif tapılmadı.
+                  {tr(lang, 'Axtarışa uyğun sinif tapılmadı.', 'Подходящий класс не найден.', 'No matching classes found.')}
                 </td>
               </tr>
             ) : (
@@ -258,7 +283,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
                       {row.cls.name}
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      Otaq {row.cls.room} · GPA {row.avgGpa > 0 ? row.avgGpa.toFixed(2) : '—'}
+                      {tr(lang, 'Otaq', 'Каб.', 'Room')} {row.cls.room} · GPA {row.avgGpa > 0 ? row.avgGpa.toFixed(2) : '—'}
                     </div>
                   </td>
                   <td className="py-3.5 px-4 text-right font-mono tabular-nums">
@@ -290,14 +315,14 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
                         onClick={() => onSelectClassAndTab(row.cls.id, 'journal')}
                         className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800"
                       >
-                        Jurnal
+                        {tr(lang, 'Jurnal', 'Журнал', 'Journal')}
                       </button>
                       <button
                         type="button"
                         onClick={() => onSelectClassAndTab(row.cls.id, 'attendance')}
                         className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
                       >
-                        Davamiyyət
+                        {tr(lang, 'Davamiyyət', 'Посещаемость', 'Attendance')}
                       </button>
                     </div>
                   </td>

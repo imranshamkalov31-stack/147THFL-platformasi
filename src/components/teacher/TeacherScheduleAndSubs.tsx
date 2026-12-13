@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRightLeft, Calendar, Search } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { DAYS_OF_WEEK } from '../../utils/grading';
+import { localizeDay, localizeSubject, tr } from '../../i18n/localize';
 
 export const TeacherScheduleAndSubs: React.FC = () => {
-  const { state, currentUser } = useSchool();
+  const { state, currentUser, lang } = useSchool();
   const [searchQuery, setSearchQuery] = useState('');
 
   const mySlots = useMemo(() => {
@@ -28,6 +29,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
       if (
         q &&
         !sub.subject.toLowerCase().includes(q) &&
+        !localizeSubject(sub.subject, lang).toLowerCase().includes(q) &&
         !sub.absentTeacherName.toLowerCase().includes(q) &&
         !sub.substituteTeacherName.toLowerCase().includes(q)
       ) {
@@ -35,7 +37,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
       }
       return true;
     });
-  }, [state.substitutions, currentUser, searchQuery]);
+  }, [state.substitutions, currentUser, searchQuery, lang]);
 
   return (
     <div className="space-y-6">
@@ -43,10 +45,17 @@ export const TeacherScheduleAndSubs: React.FC = () => {
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
             <Calendar className="w-6 h-6 text-[#2563EB]" />
-            <span>Şəxsi dərs cədvəlim və əvəzetmələr</span>
+            <span>
+              {tr(lang, 'Şəxsi dərs cədvəlim və əvəzetmələr', 'Моё расписание и замены', 'My timetable & substitutions')}
+            </span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Həftə ərzində bütün siniflərdəki dərs saatlarınız ({mySlots.length} saat/həftə) və əvəzetmə cədvəli
+            {tr(
+              lang,
+              `Həftə ərzində bütün siniflərdəki dərs saatlarınız (${mySlots.length} saat/həftə) və əvəzetmə cədvəli`,
+              `Ваши учебные часы по всем классам за неделю (${mySlots.length} ч./нед.) и график замен`,
+              `Your weekly lessons across all classes (${mySlots.length} hrs/week) and substitution schedule`
+            )}
           </p>
         </div>
 
@@ -56,7 +65,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Sinif və ya fənn axtar..."
+            placeholder={tr(lang, 'Sinif və ya fənn axtar...', 'Поиск класса или предмета...', 'Search class or subject...')}
             className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-48"
           />
         </div>
@@ -66,12 +75,14 @@ export const TeacherScheduleAndSubs: React.FC = () => {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold text-base">
           <ArrowRightLeft className="w-4 h-4 text-[#2563EB]" />
-          <span>Mənə aid əvəzetmələr ({mySubstitutions.length})</span>
+          <span>
+            {tr(lang, 'Mənə aid əvəzetmələr', 'Мои замены', 'My substitutions')} ({mySubstitutions.length})
+          </span>
         </div>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {mySubstitutions.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500">
-              Hazırda sizə aid əvəzetmə qeydi yoxdur.
+              {tr(lang, 'Hazırda sizə aid əvəzetmə qeydi yoxdur.', 'На данный момент для вас замен нет.', 'No substitutions assigned to you right now.')}
             </div>
           ) : (
             mySubstitutions.map((sub) => {
@@ -86,20 +97,20 @@ export const TeacherScheduleAndSubs: React.FC = () => {
                     <div className="text-sm font-semibold">
                       {isReplacing ? (
                         <span className="text-emerald-600 dark:text-emerald-400">
-                          Əvəz edirsiniz: {sub.absentTeacherName}
+                          {tr(lang, 'Əvəz edirsiniz:', 'Вы заменяете:', 'You are covering:')} {sub.absentTeacherName}
                         </span>
                       ) : (
                         <span className="text-amber-600 dark:text-amber-400">
-                          Sizi əvəz edir: {sub.substituteTeacherName}
+                          {tr(lang, 'Sizi əvəz edir:', 'Вас заменяет:', 'Covering for you:')} {sub.substituteTeacherName}
                         </span>
                       )}
                     </div>
                     <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
-                      {sub.date} · {sub.period}-ci dərs · {clsName} · {sub.subject}
+                      {sub.date} · {sub.period}{tr(lang, '-ci dərs', '-й урок', 'th period')} · {clsName} · {localizeSubject(sub.subject, lang)}
                     </div>
                     {sub.note && (
                       <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                        Qeyd: {sub.note}
+                        {tr(lang, 'Qeyd:', 'Примечание:', 'Note:')} {sub.note}
                       </div>
                     )}
                   </div>
@@ -118,7 +129,12 @@ export const TeacherScheduleAndSubs: React.FC = () => {
             .filter((s) => {
               if (s.day !== day) return false;
               const clsName = state.classes.find((c) => c.id === s.classId)?.name || s.classId;
-              if (q && !clsName.toLowerCase().includes(q) && !s.subject.toLowerCase().includes(q)) {
+              if (
+                q &&
+                !clsName.toLowerCase().includes(q) &&
+                !s.subject.toLowerCase().includes(q) &&
+                !localizeSubject(s.subject, lang).toLowerCase().includes(q)
+              ) {
                 return false;
               }
               return true;
@@ -131,12 +147,16 @@ export const TeacherScheduleAndSubs: React.FC = () => {
               className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
             >
               <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between">
-                <span className="font-display font-bold">{day}</span>
-                <span className="font-mono text-xs text-slate-500">{daySlots.length} dərs</span>
+                <span className="font-display font-bold">{localizeDay(day, lang)}</span>
+                <span className="font-mono text-xs text-slate-500">
+                  {daySlots.length} {tr(lang, 'dərs', 'ур.', 'lessons')}
+                </span>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {daySlots.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-400">Dərs yoxdur</div>
+                  <div className="p-6 text-center text-xs text-slate-400">
+                    {tr(lang, 'Dərs yoxdur', 'Уроков нет', 'No lessons')}
+                  </div>
                 ) : (
                   daySlots.map((slot) => {
                     const clsName =
@@ -153,10 +173,10 @@ export const TeacherScheduleAndSubs: React.FC = () => {
                           </span>
                           <div className="min-w-0">
                             <div className="font-semibold text-sm truncate">
-                              {clsName} · {slot.subject}
+                              {clsName} · {localizeSubject(slot.subject, lang)}
                             </div>
                             <div className="text-xs text-slate-500 font-mono">
-                              Otaq {slot.room}
+                              {tr(lang, 'Otaq', 'Каб.', 'Room')} {slot.room}
                             </div>
                           </div>
                         </div>

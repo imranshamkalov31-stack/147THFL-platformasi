@@ -7,9 +7,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
+import { localizeSubject, tr } from '../../i18n/localize';
 
 export const AdminAcademicCalendar: React.FC = () => {
-  const { state, addExam, deleteExam } = useSchool();
+  const { state, addExam, deleteExam, lang } = useSchool();
   const [classFilter, setClassFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'KSQ' | 'BSQ'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,14 +59,15 @@ export const AdminAcademicCalendar: React.FC = () => {
         if (
           q &&
           !ex.title.toLowerCase().includes(q) &&
-          !ex.subject.toLowerCase().includes(q)
+          !ex.subject.toLowerCase().includes(q) &&
+          !localizeSubject(ex.subject, lang).toLowerCase().includes(q)
         ) {
           return false;
         }
         return true;
       })
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [state.exams, classFilter, typeFilter, searchQuery]);
+  }, [state.exams, classFilter, typeFilter, searchQuery, lang]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +80,7 @@ export const AdminAcademicCalendar: React.FC = () => {
       date,
       time,
       room: room.trim() || '204',
-      topics: topics.trim() || 'Ümumiləşdirici summativ qiymətləndirmə',
+      topics: topics.trim() || tr(lang, 'Ümumiləşdirici summativ qiymətləndirmə', 'Обобщающее суммативное оценивание', 'Comprehensive summative assessment'),
     });
     setTitle('');
     setTopics('');
@@ -89,10 +91,15 @@ export const AdminAcademicCalendar: React.FC = () => {
       <div>
         <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
           <CalendarDays className="w-5 h-5 text-[#2563EB]" />
-          <span>Akademik təqvim və KSQ / BSQ cədvəli</span>
+          <span>{tr(lang, 'Akademik təqvim və KSQ / BSQ cədvəli', 'Академический календарь и расписание МСО / БСО', 'Academic calendar & KSQ / BSQ schedule')}</span>
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Summativ qiymətləndirmə tarixlərini planlayın və sinif üzrə gündəlik imtahan yüklənməsinə nəzarət edin
+          {tr(
+            lang,
+            'Summativ qiymətləndirmə tarixlərini planlayın və sinif üzrə gündəlik imtahan yüklənməsinə nəzarət edin',
+            'Планируйте даты суммативных работ и контролируйте ежедневную экзаменационную нагрузку классов',
+            'Schedule summative assessments and monitor daily exam load per class'
+          )}
         </p>
       </div>
 
@@ -102,11 +109,16 @@ export const AdminAcademicCalendar: React.FC = () => {
           <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1 text-xs">
             <div className="font-bold text-amber-900 dark:text-amber-200">
-              Avtomatik yüklənmə xəbərdarlığı: eyni gündə 2-dən çox summativ aşkarlandı!
+              {tr(
+                lang,
+                'Avtomatik yüklənmə xəbərdarlığı: eyni gündə 2-dən çox summativ aşkarlandı!',
+                'Предупреждение о перегрузке: обнаружено более 2 суммативных работ в один день!',
+                'Automatic overload alert: more than 2 summatives scheduled on the same day!'
+              )}
             </div>
             <div className="text-amber-800 dark:text-amber-300">
               {conflictList
-                .map((c) => `${c.className} (${c.date}: ${c.count} imtahan)`)
+                .map((c) => `${c.className} (${c.date}: ${c.count} ${tr(lang, 'imtahan', 'экз.', 'exams')})`)
                 .join(' · ')}
             </div>
           </div>
@@ -121,12 +133,12 @@ export const AdminAcademicCalendar: React.FC = () => {
         >
           <div className="flex items-center gap-2 font-display font-bold text-base">
             <Plus className="w-4 h-4 text-[#2563EB]" />
-            <span>Yeni KSQ / BSQ planla</span>
+            <span>{tr(lang, 'Yeni KSQ / BSQ planla', 'Запланировать МСО / БСО', 'Schedule new KSQ / BSQ')}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold mb-1">Sinif</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Sinif', 'Класс', 'Class')}</label>
               <select
                 value={classId}
                 onChange={(e) => setClassId(e.target.value)}
@@ -140,7 +152,7 @@ export const AdminAcademicCalendar: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Növ</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Növ', 'Тип', 'Type')}</label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as 'KSQ' | 'BSQ')}
@@ -153,7 +165,7 @@ export const AdminAcademicCalendar: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">Fənn</label>
+            <label className="block text-xs font-semibold mb-1">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</label>
             <select
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -171,27 +183,27 @@ export const AdminAcademicCalendar: React.FC = () => {
                 'Coğrafiya',
               ].map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {localizeSubject(s, lang)}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">Başlıq</label>
+            <label className="block text-xs font-semibold mb-1">{tr(lang, 'Başlıq', 'Название', 'Title')}</label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Məs: BSQ I yarımil"
+              placeholder={tr(lang, 'Məs: BSQ I yarımil', 'Напр.: БСО I полугодие', 'e.g. BSQ Term I')}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             <div className="col-span-2">
-              <label className="block text-xs font-semibold mb-1">Tarix</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Tarix', 'Дата', 'Date')}</label>
               <input
                 type="date"
                 required
@@ -201,7 +213,7 @@ export const AdminAcademicCalendar: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Saat</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Saat', 'Время', 'Time')}</label>
               <input
                 type="time"
                 required
@@ -216,15 +228,19 @@ export const AdminAcademicCalendar: React.FC = () => {
             <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
               <span>
-                Diqqət: Bu sinfin seçilmiş tarixdə artıq{' '}
-                <strong className="font-mono">{formDayExistingCount}</strong> summativi var. Əlavə etsəniz gündəlik norma (2 summativ) aşılacaq.
+                {tr(
+                  lang,
+                  `Diqqət: Bu sinfin seçilmiş tarixdə artıq ${formDayExistingCount} summativi var. Əlavə etsəniz gündəlik norma (2 summativ) aşılacaq.`,
+                  `Внимание: у этого класса на выбранную дату уже назначено ${formDayExistingCount} суммативных работ. Превышение дневной нормы (2).`,
+                  `Warning: This class already has ${formDayExistingCount} summatives on this date. Adding another exceeds the daily limit (2).`
+                )}
               </span>
             </div>
           )}
 
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-xs font-semibold mb-1">Otaq</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Otaq', 'Кабинет', 'Room')}</label>
               <input
                 type="text"
                 value={room}
@@ -233,12 +249,12 @@ export const AdminAcademicCalendar: React.FC = () => {
               />
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-semibold mb-1">Mövzular</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Mövzular', 'Темы', 'Topics')}</label>
               <input
                 type="text"
                 value={topics}
                 onChange={(e) => setTopics(e.target.value)}
-                placeholder="Bölmə 1-3"
+                placeholder={tr(lang, 'Bölmə 1-3', 'Разделы 1–3', 'Units 1–3')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
               />
             </div>
@@ -248,7 +264,7 @@ export const AdminAcademicCalendar: React.FC = () => {
             type="submit"
             className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold"
           >
-            Təqvimə əlavə et
+            {tr(lang, 'Təqvimə əlavə et', 'Добавить в календарь', 'Add to calendar')}
           </button>
         </form>
 
@@ -256,7 +272,7 @@ export const AdminAcademicCalendar: React.FC = () => {
         <div className="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <span className="font-display font-bold text-base">
-              Planlaşdırılmış imtahanlar ({filteredExams.length})
+              {tr(lang, 'Planlaşdırılmış imtahanlar', 'Запланированные экзамены', 'Scheduled exams')} ({filteredExams.length})
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +282,7 @@ export const AdminAcademicCalendar: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Fənn / başlıq..."
+                  placeholder={tr(lang, 'Fənn / başlıq...', 'Предмет / назв...', 'Subject / title...')}
                   className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-36"
                 />
               </div>
@@ -275,7 +291,7 @@ export const AdminAcademicCalendar: React.FC = () => {
                 onChange={(e) => setClassFilter(e.target.value)}
                 className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
               >
-                <option value="ALL">Bütün siniflər</option>
+                <option value="ALL">{tr(lang, 'Bütün siniflər', 'Все классы', 'All classes')}</option>
                 {state.classes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -288,8 +304,8 @@ export const AdminAcademicCalendar: React.FC = () => {
                 className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
               >
                 <option value="ALL">KSQ + BSQ</option>
-                <option value="KSQ">Yalnız KSQ</option>
-                <option value="BSQ">Yalnız BSQ</option>
+                <option value="KSQ">{tr(lang, 'Yalnız KSQ', 'Только KSQ', 'KSQ only')}</option>
+                <option value="BSQ">{tr(lang, 'Yalnız BSQ', 'Только BSQ', 'BSQ only')}</option>
               </select>
             </div>
           </div>
@@ -297,7 +313,7 @@ export const AdminAcademicCalendar: React.FC = () => {
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {filteredExams.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                Seçilmiş filtr üzrə imtahan tapılmadı.
+                {tr(lang, 'Seçilmiş filtr üzrə imtahan tapılmadı.', 'Экзамены по выбранному фильтру не найдены.', 'No exams match this filter.')}
               </div>
             ) : (
               filteredExams.map((ex) => {
@@ -327,11 +343,13 @@ export const AdminAcademicCalendar: React.FC = () => {
                         <span className="text-slate-400">·</span>
                         <span className="font-semibold">{clsName}</span>
                         <span className="text-slate-400">·</span>
-                        <span>{ex.subject}</span>
+                        <span>{localizeSubject(ex.subject, lang)}</span>
                         {isConflict && (
                           <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">
                             <AlertTriangle className="w-3.5 h-3.5" />
-                            <span>Eyni gündə {dayCount} summativ</span>
+                            <span>
+                              {tr(lang, `Eyni gündə ${dayCount} summativ`, `${dayCount} суммат. в один день`, `${dayCount} summatives on same day`)}
+                            </span>
                           </span>
                         )}
                       </div>
@@ -340,7 +358,7 @@ export const AdminAcademicCalendar: React.FC = () => {
                       </div>
                       <div className="text-xs text-slate-500">
                         <span className="font-mono tabular-nums">
-                          {ex.date} · {ex.time} · Otaq {ex.room}
+                          {ex.date} · {ex.time} · {tr(lang, 'Otaq', 'Каб.', 'Room')} {ex.room}
                         </span>{' '}
                         · {ex.topics}
                       </div>
@@ -349,7 +367,7 @@ export const AdminAcademicCalendar: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => deleteExam(ex.id)}
-                      aria-label="İmtahanı sil"
+                      aria-label={tr(lang, 'İmtahanı sil', 'Удалить экзамен', 'Delete exam')}
                       className="p-2 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 self-start sm:self-center shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />

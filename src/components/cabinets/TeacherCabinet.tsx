@@ -209,28 +209,28 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     setOwnPwdError('');
     setOwnPwdSuccess('');
     if (!ownCurPwd) {
-      setOwnPwdError('Cari şifrənizi daxil edin.');
+      setOwnPwdError(tr(lang, 'Cari şifrənizi daxil edin.', 'Введите текущий пароль.', 'Please enter your current password.'));
       return;
     }
     if (ownNewPwd.trim().length < 8) {
-      setOwnPwdError('Yeni şifrə ən azı 8 simvoldan ibarət olmalıdır.');
+      setOwnPwdError(tr(lang, 'Yeni şifrə ən azı 8 simvoldan ibarət olmalıdır.', 'Новый пароль должен содержать минимум 8 символов.', 'New password must be at least 8 characters.'));
       return;
     }
     if (ownNewPwd.trim() !== ownConfirmPwd.trim()) {
-      setOwnPwdError('Yeni şifrələr bir-biri ilə uyğun gəlmir.');
+      setOwnPwdError(tr(lang, 'Yeni şifrələr bir-biri ilə uyğun gəlmir.', 'Новые пароли не совпадают.', 'New passwords do not match.'));
       return;
     }
     setOwnPwdSaving(true);
     const res = await changeOwnPassword(ownCurPwd, ownNewPwd.trim());
     setOwnPwdSaving(false);
     if (!res.ok) {
-      setOwnPwdError(res.error || 'Şifrə dəyişdirilmədi.');
+      setOwnPwdError(res.error || tr(lang, 'Şifrə dəyişdirilmədi.', 'Не удалось изменить пароль.', 'Password could not be changed.'));
       return;
     }
     setOwnCurPwd('');
     setOwnNewPwd('');
     setOwnConfirmPwd('');
-    setOwnPwdSuccess('Şəxsi müəllim şifrəniz uğurla yeniləndi.');
+    setOwnPwdSuccess(tr(lang, 'Şəxsi müəllim şifrəniz uğurla yeniləndi.', 'Ваш личный пароль учителя успешно обновлён.', 'Your teacher password has been updated.'));
   };
 
   const handleChangeStudentPassword = async (e: React.FormEvent) => {
@@ -239,27 +239,34 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     setStudentPwdSuccess('');
     const target = selectedTargetStudent;
     if (!target) {
-      setStudentPwdError('Şagird seçilməyib.');
+      setStudentPwdError(tr(lang, 'Şagird seçilməyib.', 'Ученик не выбран.', 'No student selected.'));
       return;
     }
     if (studentNewPwd.trim().length < 8) {
-      setStudentPwdError('Şagirdin yeni şifrəsi ən azı 8 simvoldan ibarət olmalıdır.');
+      setStudentPwdError(tr(lang, 'Şagirdin yeni şifrəsi ən azı 8 simvoldan ibarət olmalıdır.', 'Новый пароль ученика должен содержать минимум 8 символов.', "Student's new password must be at least 8 characters."));
       return;
     }
     if (studentNewPwd.trim() !== studentConfirmPwd.trim()) {
-      setStudentPwdError('Yeni şifrələr bir-biri ilə uyğun gəlmir.');
+      setStudentPwdError(tr(lang, 'Yeni şifrələr bir-biri ilə uyğun gəlmir.', 'Новые пароли не совпадают.', 'New passwords do not match.'));
       return;
     }
     setStudentPwdSaving(true);
     const res = await resetUserPassword(target.id, studentNewPwd.trim());
     setStudentPwdSaving(false);
     if (!res.ok) {
-      setStudentPwdError(res.error || 'Şagird şifrəsi yenilənmədi.');
+      setStudentPwdError(res.error || tr(lang, 'Şagird şifrəsi yenilənmədi.', 'Не удалось обновить пароль ученика.', 'Student password could not be updated.'));
       return;
     }
     setStudentNewPwd('');
     setStudentConfirmPwd('');
-    setStudentPwdSuccess(`${target.fullName} adlı şagirdin giriş şifrəsi uğurla yeniləndi.`);
+    setStudentPwdSuccess(
+      tr(
+        lang,
+        `${target.fullName} adlı şagirdin giriş şifrəsi uğurla yeniləndi.`,
+        `Пароль для входа ученика ${target.fullName} успешно обновлён.`,
+        `Login password for ${target.fullName} has been updated.`
+      )
+    );
   };
 
   const classStudents = useMemo(
@@ -371,7 +378,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
         mimeType: res.file.mimeType,
         sizeBytes: res.file.sizeBytes,
       });
-      showToast('Tapşırıq faylı əlavə edildi', 'success');
+      showToast(tr(lang, 'Tapşırıq faylı əlavə edildi', 'Файл задания прикреплён', 'Assignment file attached'), 'success');
     }
   };
 
@@ -420,7 +427,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       gradeRaw.trim() === '' ? null : Math.min(100, Math.max(0, Math.round(Number(gradeRaw))));
 
     if (gradeRaw.trim() !== '' && Number.isNaN(Number(gradeRaw))) {
-      showToast('Qiymət düzgün ədəd olmalıdır (0–100).', 'error');
+      showToast(tr(lang, 'Qiymət düzgün ədəd olmalıdır (0–100).', 'Оценка должна быть числом (0–100).', 'Grade must be a valid number (0–100).'), 'error');
       return;
     }
 
@@ -975,7 +982,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                         type="button"
                         onClick={() => setHwAttachmentFile(null)}
                         className="text-slate-400 hover:text-rose-500"
-                        aria-label="Faylı sil"
+                        aria-label={tr(lang, 'Faylı sil', 'Удалить файл', 'Remove file')}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -1246,7 +1253,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                                 : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
                                             }`}
                                           >
-                                            {sub.status}
+                                            <span>{localizeStatus(sub.status, lang)}</span>
                                           </span>
                                         </div>
                                       </div>
@@ -1267,7 +1274,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
 
                                       {sub.studentNote && (
                                         <div className="text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 rounded-lg px-3 py-2 border border-slate-100 dark:border-slate-800">
-                                          <span className="font-semibold text-slate-400">Şagird qeydi: </span>
+                                          <span className="font-semibold text-slate-400">
+                                            {tr(lang, 'Şagird qeydi:', 'Заметка ученика:', 'Student note:')}{' '}
+                                          </span>
                                           {sub.studentNote}
                                         </div>
                                       )}
@@ -1288,7 +1297,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                                 },
                                               }))
                                             }
-                                            placeholder="Bal (0-100)"
+                                            placeholder={tr(lang, 'Bal (0-100)', 'Балл (0-100)', 'Score (0-100)')}
                                             className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
                                           />
                                         </div>
@@ -1597,15 +1606,20 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
           <div>
             <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
               <KeyRound className="w-6 h-6 text-[#2563EB]" />
-              <span>Şifrə və hesab təhlükəsizliyi</span>
+              <span>{tr(lang, 'Şifrə və hesab təhlükəsizliyi', 'Пароль и безопасность аккаунта', 'Password & account security')}</span>
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Müəllim hesabınızın və dərs dediyiniz siniflərdəki şagirdlərin elektron portala giriş şifrələrini idarə edin
+              {tr(
+                lang,
+                'Müəllim hesabınızın və dərs dediyiniz siniflərdəki şagirdlərin elektron portala giriş şifrələrini idarə edin',
+                'Управляйте паролем вашего учительского аккаунта и паролями учеников ваших классов',
+                'Manage your teacher account password and portal login passwords for students in your classes'
+              )}
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            {/* Card 1: Müəllimin öz şifrəsi */}
+            {/* Card 1: Teacher own password */}
             <form
               onSubmit={handleChangeOwnPassword}
               className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
@@ -1616,7 +1630,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
-                    Müəllimin öz şifrəsini dəyişməsi
+                    {tr(lang, 'Müəllimin öz şifrəsini dəyişməsi', 'Смена личного пароля учителя', 'Change teacher password')}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
                     {currentUser?.fullName} · {currentUser?.email}
@@ -1638,7 +1652,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Cari şifrə</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Cari şifrə', 'Текущий пароль', 'Current password')}
+                  </label>
                   <div className="relative">
                     <input
                       type={ownShowPwd ? 'text' : 'password'}
@@ -1651,7 +1667,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     <button
                       type="button"
                       onClick={() => setOwnShowPwd((p) => !p)}
-                      aria-label="Şifrəni göstər"
+                      aria-label={tr(lang, 'Şifrəni göstər', 'Показать пароль', 'Show password')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                     >
                       {ownShowPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1660,7 +1676,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Yeni şifrə (ən azı 8 simvol)</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Yeni şifrə (ən azı 8 simvol)', 'Новый пароль (минимум 8 символов)', 'New password (at least 8 characters)')}
+                  </label>
                   <div className="relative">
                     <input
                       type={ownShowPwd ? 'text' : 'password'}
@@ -1675,7 +1693,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Yeni şifrənin təkrarı</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Yeni şifrənin təkrarı', 'Подтвердите новый пароль', 'Confirm new password')}
+                  </label>
                   <input
                     type={ownShowPwd ? 'text' : 'password'}
                     required
@@ -1694,11 +1714,15 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] hover:bg-[#172E6E] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 <KeyRound className="w-4 h-4" />
-                <span>{ownPwdSaving ? 'Yenilənir...' : 'Şəxsi şifrəmi yenilə'}</span>
+                <span>
+                  {ownPwdSaving
+                    ? tr(lang, 'Yenilənir...', 'Обновление...', 'Updating...')
+                    : tr(lang, 'Şəxsi şifrəmi yenilə', 'Обновить личный пароль', 'Update my password')}
+                </span>
               </button>
             </form>
 
-            {/* Card 2: Şagirdin şifrəsini dəyiş / sıfırla */}
+            {/* Card 2: Student password reset */}
             <form
               onSubmit={handleChangeStudentPassword}
               className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
@@ -1709,10 +1733,15 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
-                    Şagirdin şifrəsini yeniləmə / təyin etmə
+                    {tr(lang, 'Şagirdin şifrəsini yeniləmə / təyin etmə', 'Сброс / назначение пароля ученика', 'Reset / set student password')}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Şagird şifrəsini unutduqda müəllim tərəfindən yeni şifrə təyin edilə bilər
+                    {tr(
+                      lang,
+                      'Şagird şifrəsini unutduqda müəllim tərəfindən yeni şifrə təyin edilə bilər',
+                      'Если ученик забыл пароль, учитель может установить новый пароль',
+                      'If a student forgets their password, a teacher can assign a new one'
+                    )}
                   </p>
                 </div>
               </div>
@@ -1732,7 +1761,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               {/* Class & Student Selector */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Sinif</label>
+                  <label className="block text-xs font-semibold mb-1">{tr(lang, 'Sinif', 'Класс', 'Class')}</label>
                   <select
                     value={studentTargetClassId}
                     onChange={(e) => {
@@ -1743,14 +1772,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   >
                     {teachingClasses.map((cls) => (
                       <option key={cls.id} value={cls.id}>
-                        {cls.name} {cls.id === currentUser?.homeroomClassId ? '(Rəhbər olduğum)' : ''}
+                        {cls.name} {cls.id === currentUser?.homeroomClassId ? tr(lang, '(Rəhbər olduğum)', '(Мой класс)', '(My homeroom)') : ''}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Şagird</label>
+                  <label className="block text-xs font-semibold mb-1">{tr(lang, 'Şagird', 'Ученик', 'Student')}</label>
                   <select
                     value={selectedTargetStudent?.id || ''}
                     onChange={(e) => setStudentTargetId(e.target.value)}
@@ -1776,14 +1805,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     </div>
                   </div>
                   <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-[#2563EB] dark:text-blue-400 text-xs font-semibold">
-                    Seçilmiş şagird
+                    {tr(lang, 'Seçilmiş şagird', 'Выбранный ученик', 'Selected student')}
                   </span>
                 </div>
               )}
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Yeni şagird şifrəsi (ən azı 8 simvol)</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Yeni şagird şifrəsi (ən azı 8 simvol)', 'Новый пароль ученика (мин. 8 символов)', 'New student password (min. 8 characters)')}
+                  </label>
                   <div className="relative">
                     <input
                       type={studentShowPwd ? 'text' : 'password'}
@@ -1791,13 +1822,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                       minLength={8}
                       value={studentNewPwd}
                       onChange={(e) => setStudentNewPwd(e.target.value)}
-                      placeholder="Məs: Mekteb147!"
+                      placeholder={tr(lang, 'Məs: Mekteb147!', 'Напр.: Mekteb147!', 'e.g. Mekteb147!')}
                       className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => setStudentShowPwd((p) => !p)}
-                      aria-label="Şifrəni göstər"
+                      aria-label={tr(lang, 'Şifrəni göstər', 'Показать пароль', 'Show password')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                     >
                       {studentShowPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1806,7 +1837,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Yeni şifrənin təkrarı</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Yeni şifrənin təkrarı', 'Подтвердите новый пароль', 'Confirm new password')}
+                  </label>
                   <input
                     type={studentShowPwd ? 'text' : 'password'}
                     required
@@ -1822,7 +1855,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 p-3 text-xs text-slate-500 dark:text-slate-400 flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                 <span>
-                  Şagirdlərin öz şifrələrini müstəqil dəyişmə hüququ məhdudlaşdırılıb. Müəllim və ya valideyn tərəfindən təyin edilmiş yeni şifrə dərhal qüvvəyə minir.
+                  {tr(
+                    lang,
+                    'Şagirdlərin öz şifrələrini müstəqil dəyişmə hüququ məhdudlaşdırılıb. Müəllim və ya valideyn tərəfindən təyin edilmiş yeni şifrə dərhal qüvvəyə minir.',
+                    'Самостоятельная смена пароля учениками ограничена. Новый пароль, назначенный учителем или родителем, вступает в силу немедленно.',
+                    'Students cannot change their own passwords independently. A password set by a teacher or parent takes effect immediately.'
+                  )}
                 </span>
               </div>
 
@@ -1832,7 +1870,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] hover:bg-[#172E6E] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 <KeyRound className="w-4 h-4" />
-                <span>{studentPwdSaving ? 'Yenilənir...' : 'Şagird şifrəsini təyin et'}</span>
+                <span>
+                  {studentPwdSaving
+                    ? tr(lang, 'Yenilənir...', 'Обновление...', 'Updating...')
+                    : tr(lang, 'Şagird şifrəsini təyin et', 'Установить пароль ученика', 'Set student password')}
+                </span>
               </button>
             </form>
           </div>

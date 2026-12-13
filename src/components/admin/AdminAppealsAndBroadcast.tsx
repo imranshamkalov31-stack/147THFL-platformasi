@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { CalendarClock, Megaphone, Search, Send } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { AppointmentStatus } from '../../types/school';
+import { localizeStatus, tr } from '../../i18n/localize';
 
 export const AdminAppealsAndBroadcast: React.FC = () => {
-  const { state, updateDirectorAppointment, sendUrgentBroadcast } = useSchool();
+  const { state, updateDirectorAppointment, sendUrgentBroadcast, lang } = useSchool();
   const [subTab, setSubTab] = useState<'appeals' | 'broadcast'>('appeals');
   const [statusFilter, setStatusFilter] = useState<'ALL' | AppointmentStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -35,7 +36,10 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
   const urgentHistory = useMemo(
     () =>
       state.notifications
-        .filter((n) => n.title.toLowerCase().includes('elan'))
+        .filter((n) => {
+          const tl = n.title.toLowerCase();
+          return tl.includes('elan') || tl.includes('объяв') || tl.includes('notice');
+        })
         .slice(0, 10),
     [state.notifications]
   );
@@ -59,10 +63,15 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
         <div>
           <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
             <CalendarClock className="w-5 h-5 text-[#2563EB]" />
-            <span>Valideyn müraciətləri və təcili elanlar</span>
+            <span>{tr(lang, 'Valideyn müraciətləri və təcili elanlar', 'Обращения родителей и срочные объявления', 'Parent appeals & urgent broadcasts')}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Valideynlərin direktorla görüş təyinatlarını idarə edin və məktəb üzrə dərhal təcili elan göndərin
+            {tr(
+              lang,
+              'Valideynlərin direktorla görüş təyinatlarını idarə edin və məktəb üzrə dərhal təcili elan göndərin',
+              'Управляйте записью родителей к директору и отправляйте срочные объявления по лицею',
+              'Manage parent appointments with the director and send instant school-wide broadcasts'
+            )}
           </p>
         </div>
 
@@ -76,7 +85,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
-            Görüş təyinatları ({state.directorAppointments.length})
+            {tr(lang, 'Görüş təyinatları', 'Запись на приём', 'Appointments')} ({state.directorAppointments.length})
           </button>
           <button
             type="button"
@@ -87,7 +96,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
-            Təcili elan göndər
+            {tr(lang, 'Təcili elan göndər', 'Срочное объявление', 'Send urgent notice')}
           </button>
         </div>
       </div>
@@ -101,7 +110,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Valideyn, şagird və ya mövzu..."
+                placeholder={tr(lang, 'Valideyn, şagird və ya mövzu...', 'Родитель, ученик или тема...', 'Parent, student, or topic...')}
                 className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-60"
               />
             </div>
@@ -111,18 +120,18 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | AppointmentStatus)}
               className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
             >
-              <option value="ALL">Bütün statuslar</option>
-              <option value="Gözləmədə">Gözləmədə</option>
-              <option value="Təsdiqləndi">Təsdiqləndi</option>
-              <option value="Tamamlandı">Tamamlandı</option>
-              <option value="Ləğv edildi">Ləğv edildi</option>
+              <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
+              <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
+              <option value="Təsdiqləndi">{localizeStatus('Təsdiqləndi', lang)}</option>
+              <option value="Tamamlandı">{localizeStatus('Tamamlandı', lang)}</option>
+              <option value="Ləğv edildi">{localizeStatus('Ləğv edildi', lang)}</option>
             </select>
           </div>
 
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
             {filteredAppointments.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                Seçilmiş filtr üzrə görüş təyinatı tapılmadı.
+                {tr(lang, 'Seçilmiş filtr üzrə görüş təyinatı tapılmadı.', 'Записи на приём не найдены.', 'No appointments match this filter.')}
               </div>
             ) : (
               filteredAppointments.map((app) => (
@@ -130,8 +139,8 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="text-xs text-slate-500">
-                        <strong className="text-[#0F172A] dark:text-white">{app.parentName}</strong> · Şagird:{' '}
-                        {app.studentName} ·{' '}
+                        <strong className="text-[#0F172A] dark:text-white">{app.parentName}</strong> ·{' '}
+                        {tr(lang, 'Şagird:', 'Ученик:', 'Student:')} {app.studentName} ·{' '}
                         <span className="font-mono">
                           {app.preferredDate} {app.preferredTime}
                         </span>
@@ -149,7 +158,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                           : 'text-amber-600 dark:text-amber-400'
                       }`}
                     >
-                      {app.status}
+                      {localizeStatus(app.status, lang)}
                     </span>
                   </div>
 
@@ -157,7 +166,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
 
                   {app.directorReply && (
                     <div className="rounded-xl bg-blue-500/10 px-3.5 py-2 text-xs text-[#1E3A8A] dark:text-blue-300">
-                      Cavabınız: {app.directorReply}
+                      {tr(lang, 'Cavabınız:', 'Ваш ответ:', 'Your reply:')} {app.directorReply}
                     </div>
                   )}
 
@@ -168,7 +177,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                       onChange={(e) =>
                         setReplyDrafts((p) => ({ ...p, [app.id]: e.target.value }))
                       }
-                      placeholder="Görüş tarixi və ya cavab qeydi..."
+                      placeholder={tr(lang, 'Görüş tarixi və ya cavab qeydi...', 'Дата встречи или комментарий...', 'Meeting time or reply note...')}
                       className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
                     />
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -178,12 +187,12 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                           updateDirectorAppointment(
                             app.id,
                             'Təsdiqləndi',
-                            replyDrafts[app.id] || 'Görüş təyin olunan vaxtda təsdiqləndi.'
+                            replyDrafts[app.id] || tr(lang, 'Görüş təyin olunan vaxtda təsdiqləndi.', 'Встреча подтверждена на назначенное время.', 'Appointment confirmed for the scheduled time.')
                           )
                         }
                         className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
                       >
-                        Təsdiqlə
+                        {tr(lang, 'Təsdiqlə', 'Подтвердить', 'Confirm')}
                       </button>
                       <button
                         type="button"
@@ -191,12 +200,12 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                           updateDirectorAppointment(
                             app.id,
                             'Tamamlandı',
-                            replyDrafts[app.id] || app.directorReply || 'Görüş baş tutdu.'
+                            replyDrafts[app.id] || app.directorReply || tr(lang, 'Görüş baş tutdu.', 'Встреча состоялась.', 'Meeting completed.')
                           )
                         }
                         className="px-3 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold"
                       >
-                        Tamamlandı
+                        {localizeStatus('Tamamlandı', lang)}
                       </button>
                       <button
                         type="button"
@@ -204,12 +213,12 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                           updateDirectorAppointment(
                             app.id,
                             'Ləğv edildi',
-                            replyDrafts[app.id] || 'Görüş vaxtı dəyişdirildi.'
+                            replyDrafts[app.id] || tr(lang, 'Görüş vaxtı dəyişdirildi.', 'Время встречи изменено.', 'Meeting time rescheduled.')
                           )
                         }
                         className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold"
                       >
-                        Ləğv et
+                        {tr(lang, 'Ləğv et', 'Отменить', 'Cancel')}
                       </button>
                     </div>
                   </div>
@@ -226,25 +235,25 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
           >
             <div className="flex items-center gap-2 font-display font-bold text-lg">
               <Megaphone className="w-5 h-5 text-rose-500" />
-              <span>Təcili elan yayımı</span>
+              <span>{tr(lang, 'Təcili elan yayımı', 'Рассылка срочного объявления', 'Urgent broadcast dispatch')}</span>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Hədəf auditoriya</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Hədəf auditoriya', 'Целевая аудитория', 'Target audience')}</label>
               <select
                 value={scope}
                 onChange={(e) => setScope(e.target.value as 'all' | 'teachers' | 'class')}
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
               >
-                <option value="all">Bütün məktəb (şagirdlər, müəllimlər, valideynlər)</option>
-                <option value="teachers">Yalnız müəllim heyəti</option>
-                <option value="class">Seçilmiş sinif (şagirdlər və valideynlər)</option>
+                <option value="all">{tr(lang, 'Bütün məktəb (şagirdlər, müəllimlər, valideynlər)', 'Вся школа (ученики, учителя, родители)', 'Entire school (students, teachers, parents)')}</option>
+                <option value="teachers">{tr(lang, 'Yalnız müəllim heyəti', 'Только педагогический состав', 'Teaching staff only')}</option>
+                <option value="class">{tr(lang, 'Seçilmiş sinif (şagirdlər və valideynlər)', 'Выбранный класс (ученики и родители)', 'Selected class (students & parents)')}</option>
               </select>
             </div>
 
             {scope === 'class' && (
               <div>
-                <label className="block text-xs font-semibold mb-1">Sinif</label>
+                <label className="block text-xs font-semibold mb-1">{tr(lang, 'Sinif', 'Класс', 'Class')}</label>
                 <select
                   value={classId}
                   onChange={(e) => setClassId(e.target.value)}
@@ -260,25 +269,25 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Elanın başlığı</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Elanın başlığı', 'Заголовок объявления', 'Notice title')}</label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Məs: Sabahkı dərs cədvəli haqqında mühüm bildiriş"
+                placeholder={tr(lang, 'Məs: Sabahkı dərs cədvəli haqqında mühüm bildiriş', 'Напр.: Важное уведомление о расписании на завтра', 'e.g. Important update regarding tomorrow’s schedule')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Elanın mətni</label>
+              <label className="block text-xs font-semibold mb-1">{tr(lang, 'Elanın mətni', 'Текст объявления', 'Notice message')}</label>
               <textarea
                 rows={4}
                 required
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Bütün istifadəçilərin bildiriş panelinə dərhal çatdırılacaq mətn..."
+                placeholder={tr(lang, 'Bütün istifadəçilərin bildiriş panelinə dərhal çatdırılacaq mətn...', 'Текст, который мгновенно появится в уведомлениях...', 'Text delivered immediately to recipients’ notification feed...')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
@@ -288,18 +297,18 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
               className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold"
             >
               <Send className="w-4 h-4" />
-              <span>Təcili elanı dərhal göndər</span>
+              <span>{tr(lang, 'Təcili elanı dərhal göndər', 'Отправить срочное объявление', 'Send urgent notice now')}</span>
             </button>
           </form>
 
           <div className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold text-base">
-              Son göndərilən bildirişlər
+              {tr(lang, 'Son göndərilən bildirişlər', 'Последние отправленные уведомления', 'Recently sent notices')}
             </div>
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {urgentHistory.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500">
-                  Hələlik təcili elan göndərilməyib.
+                  {tr(lang, 'Hələlik təcili elan göndərilməyib.', 'Срочные объявления пока не отправлялись.', 'No urgent notices sent yet.')}
                 </div>
               ) : (
                 urgentHistory.map((n) => (

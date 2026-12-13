@@ -19,7 +19,6 @@ import {
   KeyRound,
   MessageSquare,
   Newspaper,
-  RotateCcw,
   Search,
   ShieldCheck,
   Trash2,
@@ -57,6 +56,13 @@ import {
   sanitizeSafeImageUrl,
 } from '../../utils/sanitize';
 import { useCabinetTab } from '../../utils/routes';
+import {
+  localizeDay,
+  localizeNews,
+  localizeNewsCategory,
+  localizeSubject,
+  tr,
+} from '../../i18n/localize';
 
 interface AdminCabinetProps {
   onBackHome: () => void;
@@ -79,8 +85,8 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     updateNewsItem,
     deleteNewsItem,
     uploadSchoolFile,
-    resetToDemo,
     showToast,
+    lang,
     t,
   } = useSchool();
 
@@ -123,14 +129,20 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
   const [advLoading, setAdvLoading] = useState(false);
 
   const handleDeleteUser = async (userId: string, userName: string) => {
-    if (!window.confirm(`"${userName}" istifadəçisini sistemdən silmək istədiyinizə əminsiniz?`)) return;
+    const confirmMsg =
+      lang === 'ru'
+        ? `Вы уверены, что хотите удалить пользователя «${userName}» из системы?`
+        : lang === 'en'
+        ? `Are you sure you want to delete user "${userName}" from the system?`
+        : `"${userName}" istifadəçisini sistemdən silmək istədiyinizə əminsiniz?`;
+    if (!window.confirm(confirmMsg)) return;
     await deleteUser(userId);
   };
 
   const handleCreateAdvancedClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!advClsName.trim()) {
-      showToast('Sinif adını daxil edin.', 'warning');
+      showToast(tr(lang, 'Sinif adını daxil edin.', 'Введите название класса.', 'Please enter a class name.'), 'warning');
       return;
     }
     setAdvLoading(true);
@@ -166,10 +178,10 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
         setAdvStudentCsv('');
         setAdvSelectedStudentIds([]);
       } else {
-        showToast(result.error || 'Sinif yaradılmadı.', 'error');
+        showToast(result.error || tr(lang, 'Sinif yaradılmadı.', 'Не удалось создать класс.', 'Failed to create class.'), 'error');
       }
     } catch {
-      showToast('Sinif yaradılarkən xəta baş verdi.', 'error');
+      showToast(tr(lang, 'Sinif yaradılarkən xəta baş verdi.', 'Ошибка при создании класса.', 'An error occurred while creating the class.'), 'error');
     } finally {
       setAdvLoading(false);
     }
@@ -187,14 +199,18 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
   // CMS News State
   const [editingNewsId, setEditingNewsId] = useState<string | null>(null);
   const [newsTitle, setNewsTitle] = useState('');
+  const [newsTitleRu, setNewsTitleRu] = useState('');
+  const [newsTitleEn, setNewsTitleEn] = useState('');
   const [newsCategory, setNewsCategory] = useState<NewsCategory>('Xəbərlər');
   const [newsSummary, setNewsSummary] = useState('');
+  const [newsSummaryRu, setNewsSummaryRu] = useState('');
+  const [newsSummaryEn, setNewsSummaryEn] = useState('');
   const [newsContent, setNewsContent] = useState('');
+  const [newsContentRu, setNewsContentRu] = useState('');
+  const [newsContentEn, setNewsContentEn] = useState('');
   const [newsImageUrl, setNewsImageUrl] = useState('');
   const [newsImageUploading, setNewsImageUploading] = useState(false);
-
-  // Reset confirmation modal
-  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [newsLangTab, setNewsLangTab] = useState<'az' | 'ru' | 'en'>('az');
 
   // Director Own Password Change State
   const [ownCurPwd, setOwnCurPwd] = useState('');
@@ -229,39 +245,69 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
   }, [state.users, userRoleFilter, userSearch]);
 
   const navItems: SidebarItem[] = [
-    { id: 'dashboard', label: 'Statistika və analitika', icon: BarChart3, group: 'Analitika və nəzarət' },
+    {
+      id: 'dashboard',
+      label: tr(lang, 'Statistika və analitika', 'Статистика и аналитика', 'Statistics & analytics'),
+      icon: BarChart3,
+      group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight'),
+    },
     {
       id: 'approvals',
-      label: 'Təsdiq mərkəzi',
+      label: tr(lang, 'Təsdiq mərkəzi', 'Центр подтверждений', 'Approval center'),
       icon: ShieldCheck,
-      group: 'Analitika və nəzarət',
+      group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight'),
       badge: pendingApprovalsCount,
     },
-    { id: 'risk', label: t('tabRiskRadar'), icon: AlertTriangle, group: 'Analitika və nəzarət' },
-    { id: 'calendar', label: 'KSQ / BSQ təqvimi', icon: CalendarDays, group: 'Akademik planlama' },
-    { id: 'schedule', label: t('tabAdminSchedule'), icon: CalendarCog, group: 'Akademik planlama' },
+    { id: 'risk', label: t('tabRiskRadar'), icon: AlertTriangle, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
+    {
+      id: 'calendar',
+      label: tr(lang, 'KSQ / BSQ təqvimi', 'Календарь МСО / БСО', 'KSQ / BSQ calendar'),
+      icon: CalendarDays,
+      group: tr(lang, 'Akademik planlama', 'Академическое планирование', 'Academic planning'),
+    },
+    { id: 'schedule', label: t('tabAdminSchedule'), icon: CalendarCog, group: tr(lang, 'Akademik planlama', 'Академическое планирование', 'Academic planning') },
     {
       id: 'resources',
-      label: 'Kabinet və resurslar',
+      label: tr(lang, 'Kabinet və resurslar', 'Кабинеты и ресурсы', 'Rooms & resources'),
       icon: Building2,
-      group: 'Akademik planlama',
+      group: tr(lang, 'Akademik planlama', 'Академическое планирование', 'Academic planning'),
       badge: pendingBookingsCount,
     },
-    { id: 'teachers', label: 'Müəllim dərs yükü', icon: BookOpenCheck, group: 'Heyət və şagirdlər' },
-    { id: 'transfers', label: 'Köçürmə və arxiv', icon: ArrowRightLeft, group: 'Heyət və şagirdlər' },
-    { id: 'users', label: t('tabAdminUsers'), icon: Users, group: 'Heyət və şagirdlər' },
-    { id: 'discipline', label: 'Tərif və şərəf lövhəsi', icon: Award, group: 'Heyət və şagirdlər' },
-    { id: 'league', label: t('tabOlympiadStem'), icon: Trophy, group: 'Heyət və şagirdlər' },
+    {
+      id: 'teachers',
+      label: tr(lang, 'Müəllim dərs yükü', 'Нагрузка учителей', 'Teacher workload'),
+      icon: BookOpenCheck,
+      group: tr(lang, 'Heyət və şagirdlər', 'Персонал и учащиеся', 'Staff & students'),
+    },
+    {
+      id: 'transfers',
+      label: tr(lang, 'Köçürmə və arxiv', 'Переводы и архив', 'Transfers & archive'),
+      icon: ArrowRightLeft,
+      group: tr(lang, 'Heyət və şagirdlər', 'Персонал и учащиеся', 'Staff & students'),
+    },
+    { id: 'users', label: t('tabAdminUsers'), icon: Users, group: tr(lang, 'Heyət və şagirdlər', 'Персонал и учащиеся', 'Staff & students') },
+    {
+      id: 'discipline',
+      label: tr(lang, 'Tərif və şərəf lövhəsi', 'Доска почёта и грамоты', 'Honors & awards'),
+      icon: Award,
+      group: tr(lang, 'Heyət və şagirdlər', 'Персонал и учащиеся', 'Staff & students'),
+    },
+    { id: 'league', label: t('tabOlympiadStem'), icon: Trophy, group: tr(lang, 'Heyət və şagirdlər', 'Персонал и учащиеся', 'Staff & students') },
     {
       id: 'appeals',
-      label: 'Müraciət və elanlar',
+      label: tr(lang, 'Müraciət və elanlar', 'Обращения и объявления', 'Appeals & broadcasts'),
       icon: CalendarClock,
-      group: 'Müraciətlər və hesabat',
+      group: tr(lang, 'Müraciətlər və hesabat', 'Обращения и отчёты', 'Appeals & reporting'),
       badge: pendingAppointmentsCount,
     },
-    { id: 'cms', label: t('tabAdminCms'), icon: Newspaper, group: 'Müraciətlər və hesabat' },
-    { id: 'chat', label: t('tabAdminChat'), icon: MessageSquare, group: 'Müraciətlər və hesabat' },
-    { id: 'reports', label: 'Hesabatlar və loqlar', icon: FileSpreadsheet, group: 'Müraciətlər və hesabat' },
+    { id: 'cms', label: t('tabAdminCms'), icon: Newspaper, group: tr(lang, 'Müraciətlər və hesabat', 'Обращения и отчёты', 'Appeals & reporting') },
+    { id: 'chat', label: t('tabAdminChat'), icon: MessageSquare, group: tr(lang, 'Müraciətlər və hesabat', 'Обращения и отчёты', 'Appeals & reporting') },
+    {
+      id: 'reports',
+      label: tr(lang, 'Hesabatlar və loqlar', 'Отчёты и логи', 'Reports & audit logs'),
+      icon: FileSpreadsheet,
+      group: tr(lang, 'Müraciətlər və hesabat', 'Обращения и отчёты', 'Appeals & reporting'),
+    },
   ];
 
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -270,11 +316,25 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     const cleanName = sanitizePlainText(newName, { maxLength: 120 });
     const cleanEmail = sanitizePlainText(newEmail, { maxLength: 160 }).toLowerCase();
     if (!cleanName || !isValidEmail(cleanEmail)) {
-      setUserError('Düzgün ad, soyad və e-poçt ünvanı daxil edin.');
+      setUserError(
+        tr(
+          lang,
+          'Düzgün ad, soyad və e-poçt ünvanı daxil edin.',
+          'Введите корректные ФИО и адрес электронной почты.',
+          'Please enter a valid full name and email address.'
+        )
+      );
       return;
     }
     if (newPassword.trim().length < 8) {
-      setUserError('Şifrə ən azı 8 simvoldan ibarət olmalıdır.');
+      setUserError(
+        tr(
+          lang,
+          'Şifrə ən azı 8 simvoldan ibarət olmalıdır.',
+          'Пароль должен содержать не менее 8 символов.',
+          'Password must be at least 8 characters long.'
+        )
+      );
       return;
     }
     const res = await createUser({
@@ -305,7 +365,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       ['Quliyev Rauf', 'rauf.q@147thfl.edu.az', '10A Az', '<Muveqqeti_Guclu_Sifre>'],
       ['Babayev Orxan', 'orxan.b@147thfl.edu.az', '10B Az', '<Muveqqeti_Guclu_Sifre>'],
     ]);
-    showToast('Nümunə CSV şablonu yükləndi', 'info');
+    showToast(tr(lang, 'Nümunə CSV şablonu yükləndi', 'Образец CSV-шаблона скачан', 'Sample CSV template downloaded'), 'info');
   };
 
   const processCsvString = (raw: string) => {
@@ -374,7 +434,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     setNewsImageUploading(false);
     if (res.ok && res.file) {
       setNewsImageUrl(res.file.url);
-      showToast('Şəkil uğurla yükləndi', 'success');
+      showToast(tr(lang, 'Şəkil uğurla yükləndi', 'Изображение успешно загружено', 'Image uploaded successfully'), 'success');
     }
   };
 
@@ -383,12 +443,26 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     const cleanTitle = sanitizePlainText(newsTitle, { maxLength: 200 });
     const cleanSummary = sanitizePlainText(newsSummary, { maxLength: 500 });
     const cleanContent = sanitizePlainText(newsContent, { maxLength: 5000, multiline: true });
-    if (!cleanTitle || !cleanSummary) return;
+    if (!cleanTitle || !cleanSummary) {
+      showToast(
+        tr(lang, 'Azərbaycan dilində başlıq və xülasə tələb olunur.', 'Укажите заголовок и краткое описание на азербайджанском.', 'Azerbaijani title and summary are required.'),
+        'warning'
+      );
+      return;
+    }
 
     const trimmedImg = newsImageUrl.trim();
     const safeImg = trimmedImg ? sanitizeSafeImageUrl(trimmedImg) : undefined;
     if (trimmedImg && !safeImg) {
-      showToast('Şəkil yalnız təhlükəsiz HTTPS ünvanı və ya yüklənmiş fayl ola bilər.', 'error');
+      showToast(
+        tr(
+          lang,
+          'Şəkil yalnız təhlükəsiz HTTPS ünvanı və ya yüklənmiş fayl ola bilər.',
+          'Допускается только безопасный HTTPS-адрес или загруженный файл.',
+          'Image must be a safe HTTPS URL or an uploaded image file.'
+        ),
+        'error'
+      );
       return;
     }
 
@@ -399,9 +473,15 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
         updateNewsItem({
           ...existing,
           title: cleanTitle,
+          titleRu: newsTitleRu.trim() || undefined,
+          titleEn: newsTitleEn.trim() || undefined,
           category: newsCategory,
           summary: cleanSummary,
+          summaryRu: newsSummaryRu.trim() || undefined,
+          summaryEn: newsSummaryEn.trim() || undefined,
           content: cleanContent || cleanSummary,
+          contentRu: newsContentRu.trim() || undefined,
+          contentEn: newsContentEn.trim() || undefined,
           imageUrl: safeImg,
         });
       }
@@ -409,26 +489,44 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     } else {
       addNewsItem({
         title: cleanTitle,
+        titleRu: newsTitleRu.trim() || undefined,
+        titleEn: newsTitleEn.trim() || undefined,
         category: newsCategory,
         date: today,
         summary: cleanSummary,
+        summaryRu: newsSummaryRu.trim() || undefined,
+        summaryEn: newsSummaryEn.trim() || undefined,
         content: cleanContent || cleanSummary,
-        author: 'Admin / lisey rəhbərliyi',
+        contentRu: newsContentRu.trim() || undefined,
+        contentEn: newsContentEn.trim() || undefined,
+        author: 'Lisey Rəhbərliyi',
         imageUrl: safeImg,
       });
     }
     setNewsTitle('');
+    setNewsTitleRu('');
+    setNewsTitleEn('');
     setNewsSummary('');
+    setNewsSummaryRu('');
+    setNewsSummaryEn('');
     setNewsContent('');
+    setNewsContentRu('');
+    setNewsContentEn('');
     setNewsImageUrl('');
   };
 
   const startEditNews = (item: NewsItem) => {
     setEditingNewsId(item.id);
     setNewsTitle(item.title);
+    setNewsTitleRu(item.titleRu || '');
+    setNewsTitleEn(item.titleEn || '');
     setNewsCategory(item.category);
     setNewsSummary(item.summary);
+    setNewsSummaryRu(item.summaryRu || '');
+    setNewsSummaryEn(item.summaryEn || '');
     setNewsContent(item.content);
+    setNewsContentRu(item.contentRu || '');
+    setNewsContentEn(item.contentEn || '');
     setNewsImageUrl(item.imageUrl || '');
   };
 
@@ -436,22 +534,22 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     e.preventDefault();
     setOwnPwdError('');
     if (!ownCurPwd) {
-      setOwnPwdError('Cari şifrənizi daxil edin.');
+      setOwnPwdError(tr(lang, 'Cari şifrənizi daxil edin.', 'Введите текущий пароль.', 'Please enter your current password.'));
       return;
     }
     if (ownNewPwd.trim().length < 8) {
-      setOwnPwdError('Yeni şifrə ən azı 8 simvoldan ibarət olmalıdır.');
+      setOwnPwdError(tr(lang, 'Yeni şifrə ən azı 8 simvoldan ibarət olmalıdır.', 'Новый пароль должен содержать не менее 8 символов.', 'New password must be at least 8 characters long.'));
       return;
     }
     if (ownNewPwd.trim() !== ownConfirmPwd.trim()) {
-      setOwnPwdError('Yeni şifrə və təkrarı uyğun gəlmir.');
+      setOwnPwdError(tr(lang, 'Yeni şifrə və təkrarı uyğun gəlmir.', 'Новый пароль и подтверждение не совпадают.', 'New password and confirmation do not match.'));
       return;
     }
     setOwnPwdSaving(true);
     const res = await changeOwnPassword(ownCurPwd, ownNewPwd.trim());
     setOwnPwdSaving(false);
     if (!res.ok) {
-      setOwnPwdError(res.error || 'Şifrə dəyişdirilmədi.');
+      setOwnPwdError(res.error || tr(lang, 'Şifrə dəyişdirilmədi.', 'Не удалось изменить пароль.', 'Failed to update password.'));
       return;
     }
     setOwnCurPwd('');
@@ -467,24 +565,6 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       onBackHome={onBackHome}
       onOpenMessagesTab={() => setActiveTab('chat')}
     >
-      {/* Top Director Control Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Direktor idarəetmə mərkəzi</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Məktəbin akademik analitikası, təsdiq axınları, dərs yükü, resurs bronları və audit nəzarəti
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setConfirmResetOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors whitespace-nowrap shrink-0"
-        >
-          <RotateCcw className="w-4 h-4" />
-          <span>Məlumatları sıfırla / demo vəziyyətinə qaytar</span>
-        </button>
-      </div>
 
       {/* NEW DIRECTOR SECTIONS */}
       {activeTab === 'dashboard' && <AdminAnalyticsDashboard />}
@@ -512,7 +592,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 </div>
                 <div>
                   <h2 className="font-display font-bold text-base">
-                    Direktor hesabı təhlükəsizliyi · {currentUser?.fullName || 'Kəmalə Şahmirova'}
+                    {tr(lang, 'Direktor hesabı təhlükəsizliyi', 'Безопасность аккаунта директора', 'Director account security')} · {currentUser?.fullName || 'Kəmalə Şahmirova'}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                     {currentUser?.email || 'direktor@147thfl.edu.az'}
@@ -525,20 +605,26 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#2563EB]"
               >
                 {ownPwdShow ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                <span>{ownPwdShow ? 'Şifrələri gizlət' : 'Şifrələri göstər'}</span>
+                <span>
+                  {ownPwdShow
+                    ? tr(lang, 'Şifrələri gizlət', 'Скрыть пароли', 'Hide passwords')
+                    : tr(lang, 'Şifrələri göstər', 'Показать пароли', 'Show passwords')}
+                </span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold">Cari şifrə</label>
+                  <label className="block text-xs font-semibold">
+                    {tr(lang, 'Cari şifrə', 'Текущий пароль', 'Current password')}
+                  </label>
                   <button
                     type="button"
                     onClick={() => setOwnCurPwd('director147thfl!')}
                     className="text-[10px] text-[#2563EB] dark:text-blue-400 hover:underline"
                   >
-                    Defaultu doldur
+                    {tr(lang, 'Defaultu doldur', 'Подставить стандартный', 'Fill default')}
                   </button>
                 </div>
                 <input
@@ -551,26 +637,30 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Yeni şifrə (min. 8 simvol)</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Yeni şifrə (min. 8 simvol)', 'Новый пароль (мин. 8 симв.)', 'New password (min. 8 chars)')}
+                </label>
                 <input
                   type={ownPwdShow ? 'text' : 'password'}
                   required
                   minLength={8}
                   value={ownNewPwd}
                   onChange={(e) => setOwnNewPwd(e.target.value)}
-                  placeholder="Yeni şifrə"
+                  placeholder={tr(lang, 'Yeni şifrə', 'Новый пароль', 'New password')}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Yeni şifrənin təkrarı</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Yeni şifrənin təkrarı', 'Повтор нового пароля', 'Confirm new password')}
+                </label>
                 <input
                   type={ownPwdShow ? 'text' : 'password'}
                   required
                   minLength={8}
                   value={ownConfirmPwd}
                   onChange={(e) => setOwnConfirmPwd(e.target.value)}
-                  placeholder="Təkrar daxil edin"
+                  placeholder={tr(lang, 'Təkrar daxil edin', 'Введите повторно', 'Re-enter password')}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
@@ -586,7 +676,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 disabled={ownPwdSaving}
                 className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] disabled:opacity-60 text-white text-xs font-semibold"
               >
-                {ownPwdSaving ? 'Yenilənir...' : 'Direktor şifrəsini yenilə'}
+                {ownPwdSaving
+                  ? tr(lang, 'Yenilənir...', 'Обновление...', 'Updating...')
+                  : tr(lang, 'Direktor şifrəsini yenilə', 'Обновить пароль директора', 'Update director password')}
               </button>
             </div>
           </form>
@@ -598,9 +690,16 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <Building2 className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="font-display font-bold text-lg">Sinif yarat və idarə et (Direktor paneli)</h2>
+                <h2 className="font-display font-bold text-lg">
+                  {tr(lang, 'Sinif yarat və idarə et (Direktor paneli)', 'Создать и настроить класс (панель директора)', 'Create & manage class (Director panel)')}
+                </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Yeni sinif yaradın, şagird siyahısını daxil edin, sinif rəhbəri və fənn müəllimlərini təyin edin.
+                  {tr(
+                    lang,
+                    'Yeni sinif yaradın, şagird siyahısını daxil edin, sinif rəhbəri və fənn müəllimlərini təyin edin.',
+                    'Создайте новый класс, добавьте учеников, назначьте классного руководителя и учителей-предметников.',
+                    'Create a new class, assign students, and designate a homeroom and subject teachers.'
+                  )}
                 </p>
               </div>
             </div>
@@ -608,7 +707,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             <form onSubmit={handleCreateAdvancedClass} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Sinif adı (məs: 10C Az)</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Sinif adı (məs: 10C Az)', 'Название класса (напр.: 10C Az)', 'Class name (e.g. 10C Az)')}
+                  </label>
                   <input
                     type="text"
                     required
@@ -619,7 +720,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Səviyyə (1-11)</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Səviyyə (1-11)', 'Параллель (1–11)', 'Grade level (1–11)')}
+                  </label>
                   <input
                     type="number"
                     min={1}
@@ -631,18 +734,22 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Bölmə</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Bölmə', 'Сектор', 'Section')}
+                  </label>
                   <select
                     value={advClsSection}
                     onChange={(e) => setAdvClsSection(e.target.value as SectionType)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold"
                   >
-                    <option value="Az">Azərbaycan bölməsi</option>
-                    <option value="Rus">Rus bölməsi</option>
+                    <option value="Az">{tr(lang, 'Azərbaycan bölməsi', 'Азербайджанский сектор', 'Azerbaijani section')}</option>
+                    <option value="Rus">{tr(lang, 'Rus bölməsi', 'Русский сектор', 'Russian section')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Otaq nömrəsi</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Otaq nömrəsi', 'Номер кабинета', 'Room number')}
+                  </label>
                   <input
                     type="text"
                     value={advClsRoom}
@@ -655,27 +762,29 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Sinif rəhbəri (fənn qrupları üzrə müəllim)</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Sinif rəhbəri (fənn qrupları üzrə müəllim)', 'Классный руководитель (по предметам)', 'Homeroom teacher (by subject)')}
+                  </label>
                   <select
                     value={advHomeroomTeacherId}
                     onChange={(e) => setAdvHomeroomTeacherId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold"
                   >
-                    <option value="">Sinif rəhbəri seçilməyib</option>
+                    <option value="">{tr(lang, 'Sinif rəhbəri seçilməyib', 'Классный руководитель не выбран', 'No homeroom teacher selected')}</option>
                     {Object.entries(
                       state.users
                         .filter((u) => u.role === 'teacher' && !u.archived)
-                        .reduce((acc, t) => {
-                          const subj = t.subject?.trim() || 'Ümumi / Digər Fənnlər';
+                        .reduce((acc, teacher) => {
+                          const subj = teacher.subject?.trim() || 'Ümumi';
                           if (!acc[subj]) acc[subj] = [];
-                          acc[subj].push(t);
+                          acc[subj].push(teacher);
                           return acc;
                         }, {} as Record<string, typeof state.users>)
                     ).map(([subjectName, teachers]) => (
-                      <optgroup key={subjectName} label={`📚 ${subjectName}`}>
-                        {teachers.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.fullName} ({t.email})
+                      <optgroup key={subjectName} label={`📚 ${localizeSubject(subjectName, lang)}`}>
+                        {teachers.map((teacher) => (
+                          <option key={teacher.id} value={teacher.id}>
+                            {teacher.fullName} ({teacher.email})
                           </option>
                         ))}
                       </optgroup>
@@ -684,40 +793,42 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Fənn müəllimləri (fənnə görə)</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Fənn müəllimləri (fənnə görə)', 'Учителя-предметники (по предметам)', 'Subject teachers (by subject)')}
+                  </label>
                   <div className="max-h-40 overflow-y-auto p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 space-y-2">
                     {Object.entries(
                       state.users
                         .filter((u) => u.role === 'teacher' && !u.archived)
-                        .reduce((acc, t) => {
-                          const subj = t.subject?.trim() || 'Ümumi / Digər Fənnlər';
+                        .reduce((acc, teacher) => {
+                          const subj = teacher.subject?.trim() || 'Ümumi';
                           if (!acc[subj]) acc[subj] = [];
-                          acc[subj].push(t);
+                          acc[subj].push(teacher);
                           return acc;
                         }, {} as Record<string, typeof state.users>)
                     ).map(([subjectName, teachers]) => (
                       <div key={subjectName} className="space-y-1">
                         <div className="text-[11px] font-bold text-[#2563EB] dark:text-blue-400 uppercase tracking-wider px-1">
-                          {subjectName}
+                          {localizeSubject(subjectName, lang)}
                         </div>
-                        {teachers.map((t) => {
-                          const checked = advSubjectTeacherIds.includes(t.id);
+                        {teachers.map((teacher) => {
+                          const checked = advSubjectTeacherIds.includes(teacher.id);
                           return (
-                            <label key={t.id} className="flex items-center gap-2 text-xs cursor-pointer select-none pl-2 py-0.5 hover:bg-slate-50 dark:hover:bg-slate-900 rounded">
+                            <label key={teacher.id} className="flex items-center gap-2 text-xs cursor-pointer select-none pl-2 py-0.5 hover:bg-slate-50 dark:hover:bg-slate-900 rounded">
                               <input
                                 type="checkbox"
                                 checked={checked}
                                 onChange={(e) => {
                                   if (e.target.checked) {
-                                    setAdvSubjectTeacherIds([...advSubjectTeacherIds, t.id]);
+                                    setAdvSubjectTeacherIds([...advSubjectTeacherIds, teacher.id]);
                                   } else {
-                                    setAdvSubjectTeacherIds(advSubjectTeacherIds.filter((id) => id !== t.id));
+                                    setAdvSubjectTeacherIds(advSubjectTeacherIds.filter((id) => id !== teacher.id));
                                   }
                                 }}
                                 className="rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
                               />
-                              <span className="font-medium">{t.fullName}</span>
-                              <span className="text-slate-400 text-[10px]">({t.email})</span>
+                              <span className="font-medium">{teacher.fullName}</span>
+                              <span className="text-slate-400 text-[10px]">({teacher.email})</span>
                             </label>
                           );
                         })}
@@ -730,14 +841,14 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold mb-1">
-                    Mövcud şagirdlərdən seçin (seçimli şagirdlər)
+                    {tr(lang, 'Mövcud şagirdlərdən seçin (seçimli şagirdlər)', 'Выберите из существующих учеников', 'Select existing students')}
                   </label>
                   <div className="max-h-36 overflow-y-auto p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 space-y-1">
                     {state.users
                       .filter((u) => u.role === 'student' && !u.archived)
                       .map((st) => {
                         const checked = advSelectedStudentIds.includes(st.id);
-                        const currentCls = state.classes.find((c) => c.id === st.classId)?.name || 'Sinifsiz';
+                        const currentCls = state.classes.find((c) => c.id === st.classId)?.name || tr(lang, 'Sinifsiz', 'Без класса', 'Unassigned');
                         return (
                           <label key={st.id} className="flex items-center justify-between text-xs cursor-pointer select-none p-1 hover:bg-slate-50 dark:hover:bg-slate-900 rounded">
                             <div className="flex items-center gap-2">
@@ -766,13 +877,21 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
 
                 <div>
                   <label className="block text-xs font-semibold mb-1">
-                    Və ya yeni şagirdləri toplu yüklə (<span className="font-mono text-[#2563EB]">Ad Soyad, e-poçt</span>)
+                    {tr(lang, 'Və ya yeni şagirdləri toplu yüklə', 'Или загрузите новых учеников списком', 'Or bulk upload new students')} (
+                    <span className="font-mono text-[#2563EB]">
+                      {tr(lang, 'Ad Soyad, e-poçt', 'ФИО, e-mail', 'Full Name, email')}
+                    </span>)
                   </label>
                   <textarea
                     rows={4}
                     value={advStudentCsv}
                     onChange={(e) => setAdvStudentCsv(e.target.value)}
-                    placeholder="Məs:&#10;Əliyev Murad, murad@147thfl.edu.az&#10;Məmmədova Aylin, aylin@147thfl.edu.az"
+                    placeholder={tr(
+                      lang,
+                      'Məs:\nƏliyev Murad, murad@147thfl.edu.az\nMəmmədova Aylin, aylin@147thfl.edu.az',
+                      'Напр.:\nАлиев Мурад, murad@147thfl.edu.az\nМамедова Айлин, aylin@147thfl.edu.az',
+                      'e.g.:\nMurad Aliyev, murad@147thfl.edu.az\nAylin Mammadova, aylin@147thfl.edu.az'
+                    )}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
                   />
                 </div>
@@ -785,7 +904,11 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   className="px-6 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-2 shadow-sm"
                 >
                   <UserPlus className="w-4 h-4" />
-                  <span>{advLoading ? 'Sinif yaradılır...' : 'Sinif yarat, şagirdləri yüklə və müəllimləri təyin et'}</span>
+                  <span>
+                    {advLoading
+                      ? tr(lang, 'Sinif yaradılır...', 'Создание класса...', 'Creating class...')
+                      : tr(lang, 'Sinif yarat, şagirdləri yüklə və müəllimləri təyin et', 'Создать класс, добавить учеников и учителей', 'Create class, enroll students & assign teachers')}
+                  </span>
                 </button>
               </div>
             </form>
@@ -799,23 +922,27 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             >
               <div className="flex items-center gap-2 font-display font-bold text-lg">
                 <UserPlus className="w-5 h-5 text-[#2563EB]" />
-                <span>Yeni istifadəçi hesabı yarat</span>
+                <span>{tr(lang, 'Yeni istifadəçi hesabı yarat', 'Создать новый аккаунт', 'Create new user account')}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Ad və soyad</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Ad və soyad', 'Имя и фамилия', 'Full name')}
+                  </label>
                   <input
                     type="text"
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    placeholder="Məs: Vəliyev Emil"
+                    placeholder={tr(lang, 'Məs: Vəliyev Emil', 'Напр.: Велиев Эмиль', 'e.g. Emil Valiyev')}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">E-poçt ünvanı</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'E-poçt ünvanı', 'Электронная почта', 'Email address')}
+                  </label>
                   <input
                     type="email"
                     required
@@ -829,27 +956,31 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Rol</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Rol', 'Роль', 'Role')}
+                  </label>
                   <select
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value as UserRole)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
                   >
-                    <option value="student">Şagird</option>
-                    <option value="teacher">Müəllim</option>
-                    <option value="parent">Valideyn</option>
-                    <option value="admin">Admin</option>
+                    <option value="student">{tr(lang, 'Şagird', 'Ученик', 'Student')}</option>
+                    <option value="teacher">{tr(lang, 'Müəllim', 'Учитель', 'Teacher')}</option>
+                    <option value="parent">{tr(lang, 'Valideyn', 'Родитель', 'Parent')}</option>
+                    <option value="admin">{tr(lang, 'Admin', 'Админ', 'Admin')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">İlkin şifrə (min. 8 simvol)</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'İlkin şifrə (min. 8 simvol)', 'Начальный пароль (мин. 8 симв.)', 'Initial password (min. 8 chars)')}
+                  </label>
                   <input
                     type="password"
                     required
                     minLength={8}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 8 simvol"
+                    placeholder={tr(lang, 'Minimum 8 simvol', 'Минимум 8 символов', 'Minimum 8 characters')}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                   />
                 </div>
@@ -858,7 +989,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               {newRole === 'student' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Sinif</label>
+                    <label className="block text-xs font-semibold mb-1">{tr(lang, 'Sinif', 'Класс', 'Class')}</label>
                     <select
                       value={newClassId}
                       onChange={(e) => setNewClassId(e.target.value)}
@@ -873,21 +1004,21 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold mb-1">
-                      Valideyn hesabı (kimin övladıdır)
+                      {tr(lang, 'Valideyn hesabı (kimin övladıdır)', 'Аккаунт родителя (чей ребёнок)', 'Parent account (linked child)')}
                     </label>
                     <select
                       value={selectedParentId}
                       onChange={(e) => setSelectedParentId(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
                     >
-                      <option value="">Valideyn təyin edilməyib (sərbəst)</option>
+                      <option value="">{tr(lang, 'Valideyn təyin edilməyib (sərbəst)', 'Родитель не назначен (без привязки)', 'No parent linked (standalone)')}</option>
                       {state.users
                         .filter((u) => u.role === 'parent' && !u.archived)
                         .map((p) => {
                           const count = p.childIds?.length || 0;
                           return (
                             <option key={p.id} value={p.id}>
-                              {p.fullName} ({p.email}) {count > 0 ? `· ${count} övladı var` : ''}
+                              {p.fullName} ({p.email}) {count > 0 ? `· ${count} ${tr(lang, 'övladı var', 'детей', 'children')}` : ''}
                             </option>
                           );
                         })}
@@ -899,7 +1030,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               {newRole === 'teacher' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Rəhbərlik etdiyi sinif</label>
+                    <label className="block text-xs font-semibold mb-1">
+                      {tr(lang, 'Rəhbərlik etdiyi sinif', 'Курируемый класс', 'Homeroom class')}
+                    </label>
                     <select
                       value={newClassId}
                       onChange={(e) => setNewClassId(e.target.value)}
@@ -913,7 +1046,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Fənn</label>
+                    <label className="block text-xs font-semibold mb-1">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</label>
                     <input
                       type="text"
                       value={newSubject}
@@ -932,7 +1065,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     onChange={(e) => setIsHomeroom(e.target.checked)}
                     className="rounded"
                   />
-                  <span>Sinif rəhbəri səlahiyyəti ver</span>
+                  <span>{tr(lang, 'Sinif rəhbəri səlahiyyəti ver', 'Назначить классным руководителем', 'Grant homeroom teacher rights')}</span>
                 </label>
               )}
 
@@ -944,7 +1077,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold"
               >
-                Hesabı yarat
+                {tr(lang, 'Hesabı yarat', 'Создать аккаунт', 'Create account')}
               </button>
             </form>
 
@@ -953,7 +1086,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-display font-bold text-lg">
                   <Upload className="w-5 h-5 text-emerald-600" />
-                  <span>Toplu şagird əlavə et (CSV)</span>
+                  <span>{tr(lang, 'Toplu şagird əlavə et (CSV)', 'Массовый импорт учеников (CSV)', 'Bulk import students (CSV)')}</span>
                 </div>
                 <button
                   type="button"
@@ -961,12 +1094,17 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Nümunə CSV yüklə</span>
+                  <span>{tr(lang, 'Nümunə CSV yüklə', 'Скачать образец CSV', 'Download sample CSV')}</span>
                 </button>
               </div>
 
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                CSV faylı seçin və ya sətirləri aşağıdakı qutuya yapışdırın (format: ad soyad, e-poçt, sinif, şifrə).
+                {tr(
+                  lang,
+                  'CSV faylı seçin və ya sətirləri aşağıdakı qutuya yapışdırın (format: ad soyad, e-poçt, sinif, şifrə).',
+                  'Выберите CSV-файл или вставьте строки ниже (формат: ФИО, e-mail, класс, пароль).',
+                  'Select a CSV file or paste rows below (format: full name, email, class, password).'
+                )}
               </p>
 
               <input
@@ -990,7 +1128,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 disabled={!csvText.trim()}
                 className="w-full py-2.5 rounded-xl bg-emerald-600 disabled:opacity-50 text-white text-sm font-semibold"
               >
-                CSV siyahısını idxal et
+                {tr(lang, 'CSV siyahısını idxal et', 'Импортировать список CSV', 'Import CSV list')}
               </button>
             </div>
           </div>
@@ -999,7 +1137,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <span className="font-display font-bold">
-                Sistemdəki istifadəçilər ({filteredUsers.length} / {state.users.length})
+                {tr(lang, 'Sistemdəki istifadəçilər', 'Пользователи в системе', 'System users')} ({filteredUsers.length} / {state.users.length})
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
@@ -1008,7 +1146,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    placeholder="Ad və ya e-poçt..."
+                    placeholder={tr(lang, 'Ad və ya e-poçt...', 'Имя или e-mail...', 'Name or email...')}
                     className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-44"
                   />
                 </div>
@@ -1017,22 +1155,22 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   onChange={(e) => setUserRoleFilter(e.target.value as 'ALL' | UserRole)}
                   className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
                 >
-                  <option value="ALL">Bütün rollar</option>
-                  <option value="student">Şagirdlər</option>
-                  <option value="teacher">Müəllimlər</option>
-                  <option value="parent">Valideynlər</option>
-                  <option value="admin">Admin</option>
+                  <option value="ALL">{tr(lang, 'Bütün rollar', 'Все роли', 'All roles')}</option>
+                  <option value="student">{tr(lang, 'Şagirdlər', 'Ученики', 'Students')}</option>
+                  <option value="teacher">{tr(lang, 'Müəllimlər', 'Учителя', 'Teachers')}</option>
+                  <option value="parent">{tr(lang, 'Valideynlər', 'Родители', 'Parents')}</option>
+                  <option value="admin">{tr(lang, 'Admin', 'Админ', 'Admin')}</option>
                 </select>
               </div>
             </div>
             <table className="w-full text-left text-sm min-w-[720px]">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500">
-                  <th className="py-3 px-5">Ad soyad</th>
-                  <th className="py-3 px-4">E-poçt</th>
-                  <th className="py-3 px-4">Rol / sinif</th>
-                  <th className="py-3 px-4">Şifrə sıfırlama</th>
-                  <th className="py-3 px-4">Sil</th>
+                  <th className="py-3 px-5">{tr(lang, 'Ad soyad', 'Имя и фамилия', 'Full name')}</th>
+                  <th className="py-3 px-4">{tr(lang, 'E-poçt', 'E-mail', 'Email')}</th>
+                  <th className="py-3 px-4">{tr(lang, 'Rol / sinif', 'Роль / класс', 'Role / class')}</th>
+                  <th className="py-3 px-4">{tr(lang, 'Şifrə sıfırlama', 'Сброс пароля', 'Password reset')}</th>
+                  <th className="py-3 px-4">{tr(lang, 'Sil', 'Удалить', 'Delete')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1046,7 +1184,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         {u.fullName}
                         {u.archived && (
                           <span className="ml-2 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                            · Arxiv
+                            · {tr(lang, 'Arxiv', 'Архив', 'Archived')}
                           </span>
                         )}
                       </td>
@@ -1055,12 +1193,12 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                       </td>
                       <td className="py-3 px-4 text-xs">
                         {u.role === 'admin' ? (
-                          'Admin'
+                          tr(lang, 'Admin', 'Админ', 'Admin')
                         ) : u.role === 'teacher' ? (
-                          `Müəllim (${u.subject || 'Ümumi'})`
+                          `${tr(lang, 'Müəllim', 'Учитель', 'Teacher')} (${localizeSubject(u.subject || 'Ümumi', lang)})`
                         ) : u.role === 'student' ? (
                           <div>
-                            <div>Şagird · {clsName}</div>
+                            <div>{tr(lang, 'Şagird', 'Ученик', 'Student')} · {clsName}</div>
                             {(() => {
                               const parent = state.users.find(
                                 (p) =>
@@ -1069,25 +1207,25 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                               );
                               return parent ? (
                                 <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
-                                  Valideyn: {parent.fullName}
+                                  {tr(lang, 'Valideyn:', 'Родитель:', 'Parent:')} {parent.fullName}
                                 </div>
                               ) : (
                                 <div className="text-[11px] text-slate-400">
-                                  Valideyn təyin edilməyib
+                                  {tr(lang, 'Valideyn təyin edilməyib', 'Родитель не назначен', 'No parent assigned')}
                                 </div>
                               );
                             })()}
                           </div>
                         ) : (
                           <div>
-                            <div>Valideyn</div>
+                            <div>{tr(lang, 'Valideyn', 'Родитель', 'Parent')}</div>
                             {(() => {
                               const kids = state.users
                                 .filter((st) => st.parentId === u.id || u.childIds?.includes(st.id))
                                 .map((st) => st.fullName);
                               return kids.length > 0 ? (
                                 <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                                  Övladları: {kids.join(', ')}
+                                  {tr(lang, 'Övladları:', 'Дети:', 'Children:')} {kids.join(', ')}
                                 </div>
                               ) : null;
                             })()}
@@ -1103,7 +1241,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                             onChange={(e) =>
                               setResetPwdMap((p) => ({ ...p, [u.id]: e.target.value }))
                             }
-                            placeholder="Min. 8 simvol"
+                            placeholder={tr(lang, 'Min. 8 simvol', 'Мин. 8 симв.', 'Min. 8 chars')}
                             className="w-28 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-xs"
                           />
                           <button
@@ -1111,7 +1249,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                             onClick={() => {
                               const pwd = resetPwdMap[u.id]?.trim() || '';
                               if (pwd.length < 8) {
-                                showToast('Yeni şifrə ən azı 8 simvol olmalıdır', 'error');
+                                showToast(tr(lang, 'Yeni şifrə ən azı 8 simvol olmalıdır', 'Новый пароль должен быть не менее 8 символов', 'New password must be at least 8 characters'), 'error');
                                 return;
                               }
                               resetUserPassword(u.id, pwd);
@@ -1119,7 +1257,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                             }}
                             className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
                           >
-                            Yenilə
+                            {tr(lang, 'Yenilə', 'Обновить', 'Update')}
                           </button>
                         </div>
                       </td>
@@ -1127,7 +1265,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         <button
                           type="button"
                           onClick={() => handleDeleteUser(u.id, u.fullName)}
-                          title="İstifadəçini sil"
+                          title={tr(lang, 'İstifadəçini sil', 'Удалить пользователя', 'Delete user')}
                           className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1151,34 +1289,42 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               onSubmit={handleCreateClass}
               className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
             >
-              <h2 className="font-display font-bold text-lg">Yeni sinif yarat</h2>
+              <h2 className="font-display font-bold text-lg">
+                {tr(lang, 'Yeni sinif yarat', 'Создать новый класс', 'Create new class')}
+              </h2>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Sinif adı</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Sinif adı', 'Название класса', 'Class name')}
+                  </label>
                   <input
                     type="text"
                     required
                     value={clsName}
                     onChange={(e) => setClsName(e.target.value)}
-                    placeholder="Məs: 9C Az"
+                    placeholder={tr(lang, 'Məs: 9C Az', 'Напр.: 9C Az', 'e.g. 9C Az')}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Bölmə</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Bölmə', 'Сектор', 'Section')}
+                  </label>
                   <select
                     value={clsSection}
                     onChange={(e) => setClsSection(e.target.value as SectionType)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   >
-                    <option value="Az">Azərbaycan bölməsi</option>
-                    <option value="Rus">Rus bölməsi</option>
+                    <option value="Az">{tr(lang, 'Azərbaycan bölməsi', 'Азербайджанский сектор', 'Azerbaijani section')}</option>
+                    <option value="Rus">{tr(lang, 'Rus bölməsi', 'Русский сектор', 'Russian section')}</option>
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Paralel (5–11)</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Paralel (5–11)', 'Параллель (5–11)', 'Grade (5–11)')}
+                  </label>
                   <input
                     type="number"
                     min={5}
@@ -1189,7 +1335,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Əsas otaq</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Əsas otaq', 'Основной кабинет', 'Homeroom')}
+                  </label>
                   <input
                     type="text"
                     value={clsRoom}
@@ -1202,7 +1350,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold"
               >
-                Sinfi əlavə et
+                {tr(lang, 'Sinfi əlavə et', 'Добавить класс', 'Add class')}
               </button>
             </form>
 
@@ -1211,7 +1359,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               onSubmit={handleUpdateSlot}
               className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
             >
-              <h2 className="font-display font-bold text-lg">Dərs cədvəlini redaktə et</h2>
+              <h2 className="font-display font-bold text-lg">
+                {tr(lang, 'Dərs cədvəlini redaktə et', 'Редактировать расписание уроков', 'Edit timetable slot')}
+              </h2>
               <div className="grid grid-cols-3 gap-2.5">
                 <select
                   value={ttClassId}
@@ -1231,7 +1381,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 >
                   {DAYS_OF_WEEK.map((d) => (
                     <option key={d} value={d}>
-                      {d}
+                      {localizeDay(d, lang)}
                     </option>
                   ))}
                 </select>
@@ -1242,7 +1392,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <option key={p} value={p}>
-                      {p}-ci dərs
+                      {p}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                     </option>
                   ))}
                 </select>
@@ -1253,7 +1403,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   required
                   value={ttSubject}
                   onChange={(e) => setTtSubject(e.target.value)}
-                  placeholder="Fənn"
+                  placeholder={tr(lang, 'Fənn', 'Предмет', 'Subject')}
                   className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                 />
                 <input
@@ -1261,7 +1411,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   required
                   value={ttTeacher}
                   onChange={(e) => setTtTeacher(e.target.value)}
-                  placeholder="Müəllim"
+                  placeholder={tr(lang, 'Müəllim', 'Учитель', 'Teacher')}
                   className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                 />
                 <input
@@ -1269,7 +1419,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   required
                   value={ttRoom}
                   onChange={(e) => setTtRoom(e.target.value)}
-                  placeholder="Otaq"
+                  placeholder={tr(lang, 'Otaq', 'Кабинет', 'Room')}
                   className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
@@ -1277,7 +1427,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold"
               >
-                Dərs saatını yenilə
+                {tr(lang, 'Dərs saatını yenilə', 'Обновить урок', 'Update lesson slot')}
               </button>
             </form>
           </div>
@@ -1289,10 +1439,15 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <BellRing className="w-5 h-5 text-[#2563EB]" />
                 <div>
                   <h2 className="font-display font-bold text-lg">
-                    Zəng saatlarının idarə edilməsi
+                    {tr(lang, 'Zəng saatlarının idarə edilməsi', 'Управление расписанием звонков', 'Bell schedule management')}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Burada edilən dəyişikliklər ana səhifədəki canlı zəng sayğacına dərhal tətbiq olunur
+                    {tr(
+                      lang,
+                      'Burada edilən dəyişikliklər ana səhifədəki canlı zəng sayğacına dərhal tətbiq olunur',
+                      'Изменения сразу применяются к живому таймеру звонков на главной странице',
+                      'Changes made here apply immediately to the live bell counter on the home page'
+                    )}
                   </p>
                 </div>
               </div>
@@ -1301,7 +1456,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 onClick={handleSaveBellSchedule}
                 className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold whitespace-nowrap shrink-0"
               >
-                Zəng saatlarını yadda saxla
+                {tr(lang, 'Zəng saatlarını yadda saxla', 'Сохранить расписание звонков', 'Save bell schedule')}
               </button>
             </div>
 
@@ -1312,7 +1467,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 space-y-2"
                 >
                   <div className="text-xs font-bold text-[#2563EB]">
-                    {slot.period}-ci dərs
+                    {slot.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -1350,59 +1505,197 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             onSubmit={handleSaveNews}
             className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 h-fit"
           >
-            <h2 className="font-display font-bold text-lg">
-              {editingNewsId ? 'Yazını redaktə et' : 'Yeni xəbər / elan dərc et'}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display font-bold text-lg">
+                {editingNewsId
+                  ? tr(lang, 'Yazını redaktə et', 'Редактировать публикацию', 'Edit article')
+                  : tr(lang, 'Yeni xəbər / elan dərc et', 'Опубликовать новость / объявление', 'Publish news / announcement')}
+              </h2>
+              <div className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                {(['az', 'ru', 'en'] as const).map((code) => {
+                  const hasData =
+                    code === 'az'
+                      ? Boolean(newsTitle.trim())
+                      : code === 'ru'
+                      ? Boolean(newsTitleRu.trim())
+                      : Boolean(newsTitleEn.trim());
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setNewsLangTab(code)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase transition-colors flex items-center gap-1 ${
+                        newsLangTab === code
+                          ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <span>{code}</span>
+                      {hasData && (
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            newsLangTab === code ? 'bg-emerald-300' : 'bg-emerald-500'
+                          }`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div>
-              <label className="block text-xs font-semibold mb-1">Kateqoriya</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Kateqoriya', 'Категория', 'Category')}
+              </label>
               <select
                 value={newsCategory}
                 onChange={(e) => setNewsCategory(e.target.value as NewsCategory)}
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
               >
-                <option value="Xəbərlər">Xəbərlər</option>
-                <option value="Elanlar">Elanlar</option>
-                <option value="Nailiyyətlər">Nailiyyətlər</option>
+                <option value="Xəbərlər">{localizeNewsCategory('Xəbərlər', lang)}</option>
+                <option value="Elanlar">{localizeNewsCategory('Elanlar', lang)}</option>
+                <option value="Nailiyyətlər">{localizeNewsCategory('Nailiyyətlər', lang)}</option>
               </select>
             </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">Başlıq</label>
-              <input
-                type="text"
-                required
-                value={newsTitle}
-                onChange={(e) => setNewsTitle(e.target.value)}
-                placeholder="Yazının başlığı..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">Qısa xülasə</label>
-              <textarea
-                rows={2}
-                required
-                value={newsSummary}
-                onChange={(e) => setNewsSummary(e.target.value)}
-                placeholder="Ana səhifə kartında görünəcək qısa mətn..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">Tam mətn</label>
-              <textarea
-                rows={4}
-                value={newsContent}
-                onChange={(e) => setNewsContent(e.target.value)}
-                placeholder="Modal pəncərədə açılacaq tam məqalə..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
-              />
-            </div>
+
+            {newsLangTab === 'az' && (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Başlıq (AZ)', 'Заголовок (AZ)', 'Title (AZ)')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newsTitle}
+                    onChange={(e) => setNewsTitle(e.target.value)}
+                    placeholder={tr(lang, 'Yazının başlığı...', 'Заголовок статьи...', 'Article title...')}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Qısa xülasə (AZ)', 'Краткое описание (AZ)', 'Short summary (AZ)')}
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={newsSummary}
+                    onChange={(e) => setNewsSummary(e.target.value)}
+                    placeholder={tr(lang, 'Ana səhifə kartında görünəcək qısa mətn...', 'Краткий текст для карточки на главной...', 'Short summary shown on home card...')}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Tam mətn (AZ)', 'Полный текст (AZ)', 'Full content (AZ)')}
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={newsContent}
+                    onChange={(e) => setNewsContent(e.target.value)}
+                    placeholder={tr(lang, 'Modal pəncərədə açılacaq tam məqalə...', 'Полный текст статьи в окне...', 'Full article text in detail view...')}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+              </>
+            )}
+
+            {newsLangTab === 'ru' && (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Başlıq (RU — rus dili)', 'Заголовок (RU)', 'Title (RU)')}
+                  </label>
+                  <input
+                    type="text"
+                    value={newsTitleRu}
+                    onChange={(e) => setNewsTitleRu(e.target.value)}
+                    placeholder="Заголовок новости на русском языке..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Qısa xülasə (RU)', 'Краткое описание (RU)', 'Short summary (RU)')}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={newsSummaryRu}
+                    onChange={(e) => setNewsSummaryRu(e.target.value)}
+                    placeholder="Краткое описание на русском..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Tam mətn (RU)', 'Полный текст (RU)', 'Full content (RU)')}
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={newsContentRu}
+                    onChange={(e) => setNewsContentRu(e.target.value)}
+                    placeholder="Полный текст новости на русском..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+              </>
+            )}
+
+            {newsLangTab === 'en' && (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Başlıq (EN — ingilis dili)', 'Заголовок (EN)', 'Title (EN)')}
+                  </label>
+                  <input
+                    type="text"
+                    value={newsTitleEn}
+                    onChange={(e) => setNewsTitleEn(e.target.value)}
+                    placeholder="News headline in English..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Qısa xülasə (EN)', 'Краткое описание (EN)', 'Short summary (EN)')}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={newsSummaryEn}
+                    onChange={(e) => setNewsSummaryEn(e.target.value)}
+                    placeholder="Short summary in English..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Tam mətn (EN)', 'Полный текст (EN)', 'Full content (EN)')}
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={newsContentEn}
+                    onChange={(e) => setNewsContentEn(e.target.value)}
+                    placeholder="Full article body in English..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  />
+                </div>
+              </>
+            )}
+
             <div className="space-y-2">
-              <label className="block text-xs font-semibold">Xəbər / elan şəkli (istəyə bağlı)</label>
+              <label className="block text-xs font-semibold">
+                {tr(lang, 'Xəbər / elan şəkli (istəyə bağlı)', 'Изображение (необязательно)', 'News image (optional)')}
+              </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <label className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/20 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors shrink-0">
                   <Upload className="w-4 h-4" />
-                  <span>{newsImageUploading ? 'Yüklənir...' : 'Şəkil yüklə'}</span>
+                  <span>
+                    {newsImageUploading
+                      ? tr(lang, 'Yüklənir...', 'Загрузка...', 'Uploading...')
+                      : tr(lang, 'Şəkil yüklə', 'Загрузить фото', 'Upload image')}
+                  </span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/gif"
@@ -1415,7 +1708,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   type="text"
                   value={newsImageUrl}
                   onChange={(e) => setNewsImageUrl(e.target.value)}
-                  placeholder="və ya https://... şəkil linki daxil edin"
+                  placeholder={tr(lang, 'və ya https://... şəkil linki daxil edin', 'или вставьте https://... ссылку', 'or paste https://... image URL')}
                   className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
                 />
               </div>
@@ -1423,7 +1716,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950">
                   <img
                     src={sanitizeSafeImageUrl(newsImageUrl)}
-                    alt="Seçilmiş şəkil"
+                    alt={tr(lang, 'Seçilmiş şəkil', 'Выбранное изображение', 'Selected image')}
                     className="w-full h-36 object-cover"
                   />
                   <button
@@ -1432,17 +1725,22 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     className="absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-[11px] font-semibold hover:bg-rose-600 transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
-                    <span>Şəkli sil</span>
+                    <span>{tr(lang, 'Şəkli sil', 'Удалить фото', 'Remove image')}</span>
                   </button>
                 </div>
               ) : newsImageUrl.trim() ? (
                 <div className="text-[11px] text-rose-600 dark:text-rose-400">
-                  Yalnız təhlükəsiz HTTPS ünvanı və ya yüklənmiş PNG/JPG/WEBP/GIF şəkli dəstəklənir.
+                  {tr(
+                    lang,
+                    'Yalnız təhlükəsiz HTTPS ünvanı və ya yüklənmiş PNG/JPG/WEBP/GIF şəkli dəstəklənir.',
+                    'Поддерживается только безопасный HTTPS URL или загруженный PNG/JPG/WEBP/GIF.',
+                    'Only safe HTTPS URLs or uploaded PNG/JPG/WEBP/GIF images are supported.'
+                  )}
                 </div>
               ) : (
                 <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5" />
-                  <span>PNG, JPG, WEBP və ya GIF (maks. 2.5 MB)</span>
+                  <span>{tr(lang, 'PNG, JPG, WEBP və ya GIF (maks. 2.5 MB)', 'PNG, JPG, WEBP или GIF (макс. 2.5 МБ)', 'PNG, JPG, WEBP, or GIF (max 2.5 MB)')}</span>
                 </div>
               )}
             </div>
@@ -1452,7 +1750,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 disabled={newsImageUploading}
                 className="flex-1 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold disabled:opacity-60"
               >
-                {editingNewsId ? 'Dəyişiklikləri saxla' : 'Dərc et'}
+                {editingNewsId
+                  ? tr(lang, 'Dəyişiklikləri saxla', 'Сохранить изменения', 'Save changes')
+                  : tr(lang, 'Dərc et', 'Опубликовать', 'Publish')}
               </button>
               {editingNewsId && (
                 <button
@@ -1460,13 +1760,20 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   onClick={() => {
                     setEditingNewsId(null);
                     setNewsTitle('');
+                    setNewsTitleRu('');
+                    setNewsTitleEn('');
                     setNewsSummary('');
+                    setNewsSummaryRu('');
+                    setNewsSummaryEn('');
                     setNewsContent('');
+                    setNewsContentRu('');
+                    setNewsContentEn('');
                     setNewsImageUrl('');
+                    setNewsLangTab('az');
                   }}
                   className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm"
                 >
-                  Ləğv et
+                  {t('cancelBtn')}
                 </button>
               )}
             </div>
@@ -1474,11 +1781,12 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
 
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
             <h2 className="font-display font-bold text-lg">
-              Dərc edilmiş yazılar ({state.news.length})
+              {tr(lang, 'Dərc edilmiş yazılar', 'Опубликованные материалы', 'Published articles')} ({state.news.length})
             </h2>
             <div className="space-y-3">
               {state.news.map((item) => {
                 const safeThumb = sanitizeSafeImageUrl(item.imageUrl);
+                const loc = localizeNews(item, lang);
                 return (
                   <div
                     key={item.id}
@@ -1488,16 +1796,25 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                       {safeThumb && (
                         <img
                           src={safeThumb}
-                          alt={item.title}
+                          alt={loc.title}
                           className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                         />
                       )}
                       <div className="min-w-0">
-                        <div className="text-xs text-slate-500">
-                          <span className="font-semibold text-[#2563EB]">{item.category}</span> ·{' '}
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                          <span className="font-semibold text-[#2563EB]">{loc.category}</span> ·{' '}
                           <span className="font-mono">{item.date}</span>
+                          <span className="inline-flex items-center gap-1 ml-1 text-[10px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">AZ</span>
+                            {item.titleRu && (
+                              <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">RU</span>
+                            )}
+                            {item.titleEn && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">EN</span>
+                            )}
+                          </span>
                         </div>
-                        <div className="font-semibold text-sm truncate mt-0.5">{item.title}</div>
+                        <div className="font-semibold text-sm truncate mt-0.5">{loc.title}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -1505,7 +1822,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         type="button"
                         onClick={() => startEditNews(item)}
                         className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                        aria-label="Redaktə et"
+                        aria-label={tr(lang, 'Redaktə et', 'Редактировать', 'Edit')}
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
@@ -1513,7 +1830,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         type="button"
                         onClick={() => deleteNewsItem(item.id)}
                         className="p-2 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                        aria-label="Sil"
+                        aria-label={tr(lang, 'Sil', 'Удалить', 'Delete')}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1526,44 +1843,6 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
         </div>
       )}
 
-      {/* Confirmation Modal for Demo Reset */}
-      {confirmResetOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4"
-          onClick={() => setConfirmResetOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-md w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 shadow-2xl"
-          >
-            <h3 className="font-display text-lg font-bold">
-              Məlumatları sıfırlamaq istəyirsiniz?
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Bu əməliyyat əlavə edilmiş bütün qiymətləri, qayıbları, yeni hesabları və xəbərləri ilkin demo vəziyyətinə qaytaracaq.
-            </p>
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmResetOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold"
-              >
-                Ləğv et
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void resetToDemo();
-                  setConfirmResetOpen(false);
-                }}
-                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold"
-              >
-                Bəli, sıfırla
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* 4. RISK RADAR */}
       {activeTab === 'risk' && (
