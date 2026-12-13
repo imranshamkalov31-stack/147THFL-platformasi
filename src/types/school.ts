@@ -215,11 +215,16 @@ export interface ChatMessage {
   readByRecipient: boolean;
 }
 
+export type QuizQuestionType = 'mcq' | 'open';
+
 export interface QuizQuestion {
   id: string;
+  type?: QuizQuestionType;
   text: string;
   options: string[];
   correctIndex: number;
+  expectedAnswer?: string;
+  points?: number;
   explanation?: string;
 }
 
@@ -236,6 +241,10 @@ export interface OnlineQuiz {
   accessPin?: string;
   hasAccessPin?: boolean;
   syncToJournal?: boolean;
+  attachmentFileId?: string;
+  attachmentFileName?: string;
+  attachmentMimeType?: string;
+  attachmentSizeBytes?: number;
   createdByTeacherId: string;
   createdByName: string;
   createdAt: string;
@@ -248,6 +257,12 @@ export interface QuizAttempt {
   studentId: string;
   studentName: string;
   answers: Record<string, number>;
+  openAnswers?: Record<string, string>;
+  openScores?: Record<string, number>;
+  openFeedback?: Record<string, string>;
+  pendingManualReview?: boolean;
+  reviewedByTeacher?: string;
+  reviewedAt?: string;
   score: number;
   maxScore: number;
   percentage: number;

@@ -68,7 +68,6 @@ function FormattedMindAiText({ text }: { text: string }) {
 
 export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose }) => {
   const {
-    state,
     currentUser,
     lang,
     t,
@@ -149,63 +148,6 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
     }
   }, [currentUser, t]);
 
-  // Privacy-safe anonymized context (never sends student/parent names, grades, or contact info)
-  const contextSummary = useMemo(() => {
-    if (!currentUser) return '';
-
-    if (currentUser.role === 'student') {
-      const cls = state.classes.find((c) => c.id === currentUser.classId);
-      const subjectSet = Array.from(
-        new Set([
-          ...state.timetables.filter((tt) => tt.classId === currentUser.classId).map((tt) => tt.subject),
-          ...state.homeworks.filter((h) => h.classId === currentUser.classId).map((h) => h.subject),
-        ])
-      ).slice(0, 12);
-      const pendingHwCount = state.homeworks.filter(
-        (h) =>
-          h.classId === currentUser.classId &&
-          !h.completedByStudentIds.includes(currentUser.id)
-      ).length;
-      const upcomingExCount = state.exams.filter(
-        (e) => e.classId === currentUser.classId
-      ).length;
-
-      return `Rol: Şagird, Sinif səviyyəsi: ${
-        cls ? `${cls.gradeLevel}-ci sinif (${cls.section} bölməsi)` : 'Ümumi'
-      }. Fənlər: ${subjectSet.join(', ') || 'Ümumi'}. Gözləyən tapşırıq sayı: ${pendingHwCount}. Planlaşdırılmış qiymətləndirmə sayı: ${upcomingExCount}.`;
-    }
-
-    if (currentUser.role === 'teacher') {
-      const myClassesCount = currentUser.teachingClassIds?.length || state.classes.length;
-      const myQuizzesCount = state.quizzes.filter(
-        (q) => q.createdByTeacherId === currentUser.id
-      ).length;
-      return `Rol: Müəllim, Fənn sahəsi: ${
-        currentUser.subject || 'Ümumi'
-      }, Tədris etdiyi sinif sayı: ${myClassesCount}, Hazırlanmış test sayı: ${myQuizzesCount}.`;
-    }
-
-    if (currentUser.role === 'admin') {
-      const sections = Array.from(new Set(state.classes.map((c) => c.section))).join(', ');
-      return `Rol: Direktor/İnzibatçı. Aktiv sinif sayı: ${state.classes.length} (Bölmələr: ${
-        sections || 'Az'
-      }), Dərc olunmuş xəbər/elan sayı: ${state.news.length}.`;
-    }
-
-    // Parent (anonymized — no child names, grades, or contact info)
-    const childIds = currentUser.childIds || [];
-    const childClasses = state.users
-      .filter((u) => childIds.includes(u.id))
-      .map((ch) => state.classes.find((c) => c.id === ch.classId))
-      .filter(Boolean);
-    const levelSummary = Array.from(
-      new Set(childClasses.map((c) => `${c!.gradeLevel}-ci sinif (${c!.section})`))
-    ).join(', ');
-    return `Rol: Valideyn. Övlad sayı: ${childIds.length}, Sinif səviyyəsi: ${
-      levelSummary || 'Ümumi'
-    }.`;
-  }, [currentUser, state.classes, state.exams, state.homeworks, state.news.length, state.quizzes, state.timetables, state.users]);
-
   const sendPrompt = async (promptText: string) => {
     const trimmed = sanitizePlainText(promptText, { maxLength: 3000, multiline: true });
     if (!trimmed || loading || isAssessmentLockActive || !currentUser) return;
@@ -246,8 +188,6 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
         body: JSON.stringify({
           messages: nextConversation.slice(-3).map((m) => ({ role: m.role, text: m.text })),
           lang,
-          contextSummary,
-          assessmentActive: isAssessmentLockActive,
         }),
       });
 

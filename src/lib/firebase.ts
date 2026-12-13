@@ -421,19 +421,32 @@ export async function saveAttendanceBatchToFirestore(
 // ---------------------------------------------------------------------------
 export async function fetchHomeworksFromFirestore(
   role: UserRole,
-  classId?: string
+  classId?: string,
+  childClassIds?: string[]
 ): Promise<HomeworkItem[]> {
   const fbUser = getVerifiedFirebaseUser();
   if (!fbUser) return [];
   const path = 'homeworks';
   try {
     const colRef = collection(db, path);
-    const q =
-      role === 'admin' || role === 'teacher'
-        ? query(colRef, limit(200))
-        : classId
-        ? query(colRef, where('classId', '==', classId), limit(100))
-        : query(colRef, limit(100));
+    let q;
+    if (role === 'admin' || role === 'teacher') {
+      q = query(colRef, limit(200));
+    } else if (role === 'parent') {
+      const validChildClasses = Array.from(
+        new Set((childClassIds || []).filter((c) => typeof c === 'string' && c.trim().length > 0))
+      ).slice(0, 10);
+      if (validChildClasses.length === 0) return [];
+      q =
+        validChildClasses.length === 1
+          ? query(colRef, where('classId', '==', validChildClasses[0]), limit(100))
+          : query(colRef, where('classId', 'in', validChildClasses), limit(100));
+    } else if (role === 'student') {
+      if (!classId) return [];
+      q = query(colRef, where('classId', '==', classId), limit(100));
+    } else {
+      return [];
+    }
     const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data() as Partial<HomeworkItem>;
@@ -515,6 +528,7 @@ export async function fetchHomeworkSubmissionsFromFirestore(
 ): Promise<HomeworkSubmission[]> {
   const fbUser = getVerifiedFirebaseUser();
   if (!fbUser) return [];
+  if (role === 'parent') return [];
   const path = 'homework_submissions';
   try {
     const colRef = collection(db, path);

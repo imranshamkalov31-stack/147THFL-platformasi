@@ -80,11 +80,19 @@ interface AuthUserMapping {
   updatedAt: string;
 }
 
+interface ActiveAssessmentLock {
+  quizId: string;
+  title: string;
+  startedAtMs: number;
+  expiresAtMs: number;
+}
+
 interface PortalStoreData {
   state: SchoolState;
   passwordHashes: Record<string, string>;
   authUsers: Record<string, AuthUserMapping>;
   uploadedFiles: Record<string, UploadedFileRecord>;
+  activeAssessments: Record<string, ActiveAssessmentLock>;
 }
 
 const DEFAULT_DIRECTOR_EMAIL = 'direktor@147thfl.edu.az';
@@ -239,7 +247,67 @@ function createSeedStore(): PortalStoreData {
     uploadedFiles: {
       [sampleFile.id]: sampleFile,
     },
+    activeAssessments: {},
   };
+}
+
+function syncSeedAdminFromEnv(data: PortalStoreData): boolean {
+  const rawEnvEmail = process.env['SEED_ADMIN_EMAIL']?.trim().toLowerCase();
+  const rawEnvPassword = process.env['SEED_ADMIN_PASSWORD']?.trim();
+  const hasSeedEnv = Boolean(rawEnvEmail || rawEnvPassword);
+  if (!hasSeedEnv) {
+    return false;
+  }
+
+  let changed = false;
+  const targetEmail = resolveServerSeedEmail('admin');
+  const targetPassword = resolveServerSeedPassword('admin');
+
+  let adminUser = data.state.users.find(
+    (u) => u.email.trim().toLowerCase() === targetEmail
+  );
+  if (!adminUser) {
+    adminUser = data.state.users.find((u) => u.id === 'u_admin_1' || u.role === 'admin');
+  }
+
+  if (adminUser) {
+    if (adminUser.email.trim().toLowerCase() !== targetEmail) {
+      adminUser.email = targetEmail;
+      changed = true;
+    }
+    if (adminUser.role !== 'admin') {
+      adminUser.role = 'admin';
+      changed = true;
+    }
+    if (adminUser.archived) {
+      adminUser.archived = false;
+      changed = true;
+    }
+    if (adminUser.password !== '') {
+      adminUser.password = '';
+      changed = true;
+    }
+  } else {
+    adminUser = {
+      id: 'u_admin_1',
+      fullName: DEFAULT_DIRECTOR_NAME,
+      email: targetEmail,
+      password: '',
+      role: 'admin',
+      phone: '+994 12 490 14 70',
+      archived: false,
+    };
+    data.state.users.unshift(adminUser);
+    changed = true;
+  }
+
+  const existingHash = data.passwordHashes[adminUser.id] || '';
+  if (!existingHash || !verifyPassword(targetPassword, existingHash)) {
+    data.passwordHashes[adminUser.id] = hashPassword(targetPassword);
+    changed = true;
+  }
+
+  return changed;
 }
 
 function persistStore(): void {
@@ -265,7 +333,7 @@ function loadStoreFromDiskOrSeed(): PortalStoreData {
         const hydratedUsers = syncParentChildLinks(
           parsed.state.users.map((u) => ({ ...u, password: '' }))
         );
-        return {
+        const loaded: PortalStoreData = {
           state: {
             ...seededFallback.state,
             ...parsed.state,
@@ -284,13 +352,23 @@ function loadStoreFromDiskOrSeed(): PortalStoreData {
             ...seededFallback.uploadedFiles,
             ...(parsed.uploadedFiles || {}),
           },
+          activeAssessments: parsed.activeAssessments || {},
         };
+        if (syncSeedAdminFromEnv(loaded)) {
+          store = loaded;
+          persistStore();
+        }
+        return loaded;
       }
     }
   } catch {
     // Fallback to clean seed on corrupted/unreadable file
   }
-  return createSeedStore();
+  const seeded = createSeedStore();
+  syncSeedAdminFromEnv(seeded);
+  store = seeded;
+  persistStore();
+  return seeded;
 }
 
 function getStore(): PortalStoreData {
@@ -301,11 +379,15 @@ function getStore(): PortalStoreData {
 }
 
 export async function ensureSeeded(): Promise<void> {
-  getStore();
+  const s = getStore();
+  if (syncSeedAdminFromEnv(s)) {
+    persistStore();
+  }
 }
 
 export async function resetDatabaseToSeed(): Promise<SchoolState> {
   store = createSeedStore();
+  syncSeedAdminFromEnv(store);
   persistStore();
   return loadFullSchoolState();
 }
@@ -360,12 +442,18 @@ export function sanitizeQuizForStudent(quiz: OnlineQuiz, includeAnswers: boolean
     hasAccessPin: Boolean(quiz.accessPin || quiz.hasAccessPin),
     questions: quiz.questions.map((q) =>
       includeAnswers
-        ? q
+        ? {
+            ...q,
+            type: q.type === 'open' ? 'open' : 'mcq',
+            points: q.points ?? 1,
+          }
         : {
             id: q.id,
+            type: q.type === 'open' ? 'open' : 'mcq',
             text: q.text,
-            options: q.options,
+            options: q.type === 'open' ? [] : q.options,
             correctIndex: -1,
+            points: q.points ?? 1,
           }
     ),
   };
@@ -550,10 +638,26 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
   };
 }
 
-export async function authenticatePortalUser(
+export type PortalAuthFailureReason =
+  | 'user_not_found'
+  | 'user_archived'
+  | 'missing_password_hash'
+  | 'password_mismatch';
+
+export type PortalAuthResult =
+  | { ok: true; user: SchoolUser }
+  | {
+      ok: false;
+      reason: PortalAuthFailureReason;
+      email: string;
+      userId?: string;
+      role?: UserRole;
+    };
+
+export async function authenticatePortalUserDetailed(
   email: string,
   password: string
-): Promise<SchoolUser | null> {
+): Promise<PortalAuthResult> {
   const data = getStore();
   const cleanEmail = email.trim().toLowerCase();
   const adminEmail = resolveServerSeedEmail('admin');
@@ -565,6 +669,7 @@ export async function authenticatePortalUser(
   const user = isDirectorAlias
     ? data.state.users.find(
         (u) =>
+          u.email.toLowerCase() === cleanEmail ||
           u.email.toLowerCase() === adminEmail ||
           u.email.toLowerCase() === 'direktor@147thfl.edu.az' ||
           u.email.toLowerCase() === 'admin@147thfl.edu.az' ||
@@ -573,32 +678,64 @@ export async function authenticatePortalUser(
       )
     : data.state.users.find((u) => u.email.toLowerCase() === cleanEmail);
 
-  if (!user) return null;
+  if (!user) {
+    return { ok: false, reason: 'user_not_found', email: cleanEmail };
+  }
+
+  if (user.archived) {
+    return {
+      ok: false,
+      reason: 'user_archived',
+      email: cleanEmail,
+      userId: user.id,
+      role: user.role,
+    };
+  }
 
   const storedHash = data.passwordHashes[user.id] || '';
   let passMatches =
     Boolean(storedHash) &&
     (verifyPassword(password, storedHash) || verifyPassword(password.trim(), storedHash));
 
-  // Allow initial admin seed password match as reliable fallback
   if (!passMatches && (user.role === 'admin' || user.id === 'u_admin_1')) {
-    const seedAdminPass = resolveServerSeedPassword('admin');
-    const isAcceptedAdminPass =
-      password === DEFAULT_ADMIN_PASSWORD ||
-      password.trim() === DEFAULT_ADMIN_PASSWORD ||
-      password === seedAdminPass ||
-      password.trim() === seedAdminPass;
+    const configuredSeedPass = process.env['SEED_ADMIN_PASSWORD']?.trim();
+    const hasCustomSeedPass =
+      Boolean(configuredSeedPass) &&
+      configuredSeedPass !== 'info147admin!passwd' &&
+      configuredSeedPass !== 'Demo1234!';
+    const expectedSeedPass = resolveServerSeedPassword('admin');
+    const isAcceptedSeedPass =
+      password === expectedSeedPass ||
+      password.trim() === expectedSeedPass ||
+      (!hasCustomSeedPass &&
+        (password === DEFAULT_ADMIN_PASSWORD || password.trim() === DEFAULT_ADMIN_PASSWORD));
 
-    if (isAcceptedAdminPass) {
+    if (isAcceptedSeedPass) {
       passMatches = true;
-      data.passwordHashes[user.id] = hashPassword(DEFAULT_ADMIN_PASSWORD);
+      data.passwordHashes[user.id] = hashPassword(expectedSeedPass);
       persistStore();
     }
   }
 
-  if (!passMatches) return null;
+  if (!passMatches) {
+    return {
+      ok: false,
+      reason: storedHash ? 'password_mismatch' : 'missing_password_hash',
+      email: cleanEmail,
+      userId: user.id,
+      role: user.role,
+    };
+  }
 
-  return { ...clone(user), password: '' };
+  return { ok: true, user: { ...clone(user), password: '' } };
+}
+
+export async function authenticatePortalUser(
+  email: string,
+  password: string
+): Promise<SchoolUser | null> {
+  const result = await authenticatePortalUserDetailed(email, password);
+  return result.ok ? result.user : null;
 }
 
 export async function getSchoolUserByRoleOrEmail(
@@ -648,16 +785,14 @@ export async function syncFirebaseAuthUser(
   let matched = data.state.users.find((u) => u.email.toLowerCase() === normalizedEmail);
 
   if (!matched) {
-    const isPrincipalEmail = normalizedEmail === 'algorithmicazerbaijan@gmail.com';
-    const fallbackRole: UserRole = isPrincipalEmail ? 'admin' : 'student';
     const newId = `u_google_${uid.slice(0, 12)}`;
     matched = {
       id: newId,
       fullName: displayName?.trim() || normalizedEmail.split('@')[0],
       email: normalizedEmail,
       password: '',
-      role: fallbackRole,
-      classId: fallbackRole === 'student' ? '10A_Az' : undefined,
+      role: 'student',
+      classId: data.state.classes[0]?.id || '10A_Az',
     };
     data.passwordHashes[newId] = hashPassword(crypto.randomBytes(16).toString('hex'));
     data.state.users.push(matched);
@@ -1164,6 +1299,11 @@ export async function dbGetQuizById(quizId: string): Promise<OnlineQuiz | null> 
   return found ? clone(found) : null;
 }
 
+export async function dbGetQuizAttemptById(attemptId: string): Promise<QuizAttempt | null> {
+  const found = getStore().state.quizAttempts.find((a) => a.id === attemptId);
+  return found ? clone(found) : null;
+}
+
 export async function dbRecordQuizAttemptAndSync(params: {
   attempt: QuizAttempt;
   quiz: OnlineQuiz;
@@ -1172,8 +1312,10 @@ export async function dbRecordQuizAttemptAndSync(params: {
 }): Promise<{ gradeRecord?: GradeRecord; notification?: NotificationItem }> {
   const data = getStore();
   await dbInsertQuizAttempt(params.attempt);
+  dbClearAssessmentLock(params.attempt.studentId, params.quiz.id);
 
-  if (!params.attempt.syncedToJournal) {
+  // Defer journal sync if attempt contains open-ended questions awaiting teacher review
+  if (!params.attempt.syncedToJournal || params.attempt.pendingManualReview) {
     return {};
   }
 
@@ -1211,6 +1353,111 @@ export async function dbRecordQuizAttemptAndSync(params: {
   };
   await dbInsertNotifications([notif]);
   return { gradeRecord: updatedRecord, notification: notif };
+}
+
+export async function dbUpdateQuizAttemptGradeAndSync(params: {
+  attemptId: string;
+  quiz: OnlineQuiz;
+  openScores: Record<string, number>;
+  openFeedback: Record<string, string>;
+  score: number;
+  maxScore: number;
+  percentage: number;
+  grade5: 2 | 3 | 4 | 5;
+  teacherName: string;
+  dateTime: string;
+}): Promise<{
+  attempt: QuizAttempt;
+  gradeRecord?: GradeRecord;
+  notification?: NotificationItem;
+}> {
+  const data = getStore();
+  const idx = data.state.quizAttempts.findIndex((a) => a.id === params.attemptId);
+  if (idx < 0) {
+    throw new Error('Şagirdin test nəticəsi tapılmadı.');
+  }
+
+  const prevAttempt = data.state.quizAttempts[idx];
+  const wasDeferredSync = Boolean(prevAttempt.syncedToJournal && prevAttempt.pendingManualReview);
+  const updatedAttempt: QuizAttempt = {
+    ...clone(prevAttempt),
+    openScores: { ...params.openScores },
+    openFeedback: { ...params.openFeedback },
+    score: params.score,
+    maxScore: params.maxScore,
+    percentage: params.percentage,
+    grade5: params.grade5,
+    pendingManualReview: false,
+    reviewedByTeacher: params.teacherName,
+    reviewedAt: params.dateTime,
+  };
+  data.state.quizAttempts[idx] = updatedAttempt;
+
+  let gradeRecord: GradeRecord | undefined;
+  let notification: NotificationItem | undefined;
+
+  if (updatedAttempt.syncedToJournal && (params.quiz.assessmentType === 'KSQ' || params.quiz.assessmentType === 'BSQ')) {
+    const type = params.quiz.assessmentType;
+    const student = data.state.users.find((u) => u.id === updatedAttempt.studentId);
+    const existing = data.state.grades.find(
+      (g) => g.studentId === updatedAttempt.studentId && g.subject === params.quiz.subject
+    );
+
+    if (existing) {
+      const nextKsq = [...existing.ksq];
+      let nextBsq = existing.bsq ?? null;
+      if (type === 'KSQ') {
+        if (wasDeferredSync || nextKsq.length === 0) {
+          nextKsq.push(params.percentage);
+        } else {
+          nextKsq[nextKsq.length - 1] = params.percentage;
+        }
+      } else if (type === 'BSQ') {
+        nextBsq = params.percentage;
+      }
+      gradeRecord = {
+        ...clone(existing),
+        ksq: nextKsq,
+        bsq: nextBsq,
+      };
+    } else {
+      gradeRecord = {
+        id: `gr_quiz_${Date.now()}`,
+        studentId: updatedAttempt.studentId,
+        classId: student?.classId || params.quiz.classId,
+        subject: params.quiz.subject,
+        dailyGrades: [],
+        ksq: type === 'KSQ' ? [params.percentage] : [],
+        bsq: type === 'BSQ' ? params.percentage : null,
+      };
+    }
+
+    await dbUpsertGradeRecord(gradeRecord);
+    notification = {
+      id: `not_grade_rev_${Date.now()}`,
+      targetRole: 'student',
+      targetUserId: updatedAttempt.studentId,
+      title: `${params.quiz.subject} — Müəllim yoxlaması tamamlandı`,
+      message: `${params.quiz.title} üzrə açıq suallar yoxlanıldı. Yekun nəticə: ${params.percentage}% (${params.grade5}).`,
+      date: params.dateTime,
+      read: false,
+    };
+    await dbInsertNotifications([notification]);
+  } else {
+    notification = {
+      id: `not_grade_rev_${Date.now()}`,
+      targetRole: 'student',
+      targetUserId: updatedAttempt.studentId,
+      title: `${params.quiz.subject} — Test yoxlanıldı`,
+      message: `${params.quiz.title} üzrə açıq suallar ${params.teacherName} tərəfindən yoxlanıldı: ${params.percentage}% (${params.grade5}).`,
+      date: params.dateTime,
+      read: false,
+    };
+    await dbInsertNotifications([notification]);
+  }
+
+  persistStore();
+  return { attempt: clone(updatedAttempt), gradeRecord, notification };
 }
 
 export async function dbSendParentRiskNotification(params: {
@@ -1662,6 +1909,127 @@ export async function dbReviewHomeworkSubmission(params: {
   await dbInsertNotifications([notif]);
   persistStore();
   return { notification: notif };
+}
+
+export function dbStartAssessmentLock(
+  userId: string,
+  quizId: string,
+  title: string,
+  durationMinutes: number
+): void {
+  const data = getStore();
+  const safeDuration = Math.min(240, Math.max(5, Number(durationMinutes) || 15));
+  const now = Date.now();
+  data.activeAssessments[userId] = {
+    quizId,
+    title,
+    startedAtMs: now,
+    expiresAtMs: now + (safeDuration + 2) * 60 * 1000,
+  };
+  persistStore();
+}
+
+export function dbClearAssessmentLock(userId: string, quizId?: string): void {
+  const data = getStore();
+  const current = data.activeAssessments[userId];
+  if (!current) return;
+  if (!quizId || current.quizId === quizId) {
+    delete data.activeAssessments[userId];
+    persistStore();
+  }
+}
+
+export function dbGetActiveAssessmentLock(userId: string): {
+  active: boolean;
+  quizId?: string;
+  title?: string;
+} {
+  const data = getStore();
+  const entry = data.activeAssessments[userId];
+  if (!entry) return { active: false };
+  if (Date.now() > entry.expiresAtMs) {
+    delete data.activeAssessments[userId];
+    persistStore();
+    return { active: false };
+  }
+  return { active: true, quizId: entry.quizId, title: entry.title };
+}
+
+export async function buildAnonymizedMindAiContext(user: SchoolUser): Promise<string> {
+  const data = getStore();
+  const s = data.state;
+
+  if (user.role === 'student') {
+    const cls = s.classes.find((c) => c.id === user.classId);
+    const subjectSet = Array.from(
+      new Set([
+        ...s.timetables.filter((tt) => tt.classId === user.classId).map((tt) => tt.subject),
+        ...s.homeworks.filter((h) => h.classId === user.classId).map((h) => h.subject),
+      ])
+    ).slice(0, 12);
+    const pendingHwCount = s.homeworks.filter(
+      (h) => h.classId === user.classId && !h.completedByStudentIds.includes(user.id)
+    ).length;
+    const upcomingExCount = s.exams.filter((e) => e.classId === user.classId).length;
+    return `Rol: Şagird, Sinif səviyyəsi: ${
+      cls ? `${cls.gradeLevel}-ci sinif (${cls.section} bölməsi)` : 'Ümumi'
+    }. Fənlər: ${subjectSet.join(', ') || 'Ümumi'}. Gözləyən tapşırıq sayı: ${pendingHwCount}. Planlaşdırılmış qiymətləndirmə sayı: ${upcomingExCount}.`;
+  }
+
+  if (user.role === 'teacher') {
+    const scopedClasses = new Set(user.teachingClassIds || []);
+    if (user.homeroomClassId) scopedClasses.add(user.homeroomClassId);
+    const myClassesCount = scopedClasses.size || s.classes.length;
+    const myQuizzesCount = s.quizzes.filter((q) => q.createdByTeacherId === user.id).length;
+    return `Rol: Müəllim, Fənn sahəsi: ${
+      user.subject || 'Ümumi'
+    }, Tədris etdiyi sinif sayı: ${myClassesCount}, Hazırlanmış test sayı: ${myQuizzesCount}.`;
+  }
+
+  if (user.role === 'admin') {
+    const sections = Array.from(new Set(s.classes.map((c) => c.section))).join(', ');
+    return `Rol: Direktor/İnzibatçı. Aktiv sinif sayı: ${s.classes.length} (Bölmələr: ${
+      sections || 'Az'
+    }), Dərc olunmuş xəbər/elan sayı: ${s.news.length}.`;
+  }
+
+  const childIdSet = new Set(user.childIds || []);
+  s.users.forEach((u) => {
+    if (u.role === 'student' && u.parentId === user.id) childIdSet.add(u.id);
+  });
+  const childClasses = s.users
+    .filter((u) => childIdSet.has(u.id))
+    .map((ch) => s.classes.find((c) => c.id === ch.classId))
+    .filter((c): c is SchoolClass => Boolean(c));
+  const levelSummary = Array.from(
+    new Set(childClasses.map((c) => `${c.gradeLevel}-ci sinif (${c.section})`))
+  ).join(', ');
+  return `Rol: Valideyn. Övlad sayı: ${childIdSet.size}, Sinif səviyyəsi: ${
+    levelSummary || 'Ümumi'
+  }.`;
+}
+
+export async function getSensitiveTermsForUser(user: SchoolUser): Promise<string[]> {
+  const data = getStore();
+  const terms = new Set<string>();
+  const addUserTerms = (u?: SchoolUser) => {
+    if (!u) return;
+    if (u.fullName && u.fullName.trim().length >= 3) terms.add(u.fullName.trim());
+    if (u.email && u.email.trim().length >= 5) terms.add(u.email.trim());
+    if (u.phone && u.phone.trim().length >= 6) terms.add(u.phone.trim());
+  };
+  addUserTerms(user);
+  if (user.role === 'parent') {
+    const childIds = new Set(user.childIds || []);
+    data.state.users.forEach((u) => {
+      if (childIds.has(u.id) || u.parentId === user.id) addUserTerms(u);
+    });
+  } else if (user.role === 'student' && user.classId) {
+    data.state.users.forEach((u) => {
+      if (u.classId === user.classId) addUserTerms(u);
+    });
+  }
+  return Array.from(terms);
 }
 
 export type { DailyGrade };

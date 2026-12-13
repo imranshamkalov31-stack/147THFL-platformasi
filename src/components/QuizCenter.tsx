@@ -4,20 +4,32 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Download,
+  Eye,
   FileCheck2,
+  FileText,
+  FileUp,
   KeyRound,
   Lock,
   MonitorCheck,
+  PenLine,
   Play,
   Plus,
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Users,
   X,
   XCircle,
 } from 'lucide-react';
 import { useSchool } from '../context/SchoolContext';
-import { AssessmentQuizType, OnlineQuiz, QuizAttempt, QuizQuestion } from '../types/school';
+import {
+  AssessmentQuizType,
+  OnlineQuiz,
+  QuizAttempt,
+  QuizQuestion,
+  QuizQuestionType,
+} from '../types/school';
 import { formatCountdown, getGradeColorClasses } from '../utils/grading';
 import { SchoolEmblem } from './MotionPrimitives';
 import { sanitizePlainText } from '../utils/sanitize';
@@ -27,15 +39,33 @@ interface QuizCenterProps {
   mode: 'student' | 'teacher';
 }
 
+function createEmptyQuestion(type: QuizQuestionType = 'mcq', suffix = ''): QuizQuestion {
+  return {
+    id: `qd_${Date.now()}${suffix}`,
+    type,
+    text: '',
+    options: type === 'open' ? [] : ['', '', '', ''],
+    correctIndex: type === 'open' ? -1 : 0,
+    expectedAnswer: type === 'open' ? '' : undefined,
+    points: 1,
+    explanation: '',
+  };
+}
+
 export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   const {
     state,
     currentUser,
     createOnlineQuiz,
+    parseQuizDocx,
     verifyQuizPin,
+    startQuizSession,
     fetchQuizReview,
     submitQuizAttempt,
+    gradeQuizAttempt,
+    downloadProtectedFile,
     setAssessmentLock,
+    showToast,
     lang,
     t,
   } = useSchool();
@@ -53,15 +83,27 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
   const [questionIdx, setQuestionIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [openAnswers, setOpenAnswers] = useState<Record<string, string>>({});
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [reviewAttempt, setReviewAttempt] = useState<{
     quiz: OnlineQuiz;
     attempt: QuizAttempt;
   } | null>(null);
 
-  // Refs to ensure timer expiry always reads latest answers and tabSwitchCount
+  // Teacher inspection & manual grading state
+  const [teacherInspecting, setTeacherInspecting] = useState<{
+    quiz: OnlineQuiz;
+    attemptId: string | null;
+  } | null>(null);
+  const [openScoresDraft, setOpenScoresDraft] = useState<Record<string, string>>({});
+  const [openFeedbackDraft, setOpenFeedbackDraft] = useState<Record<string, string>>({});
+  const [savingGrade, setSavingGrade] = useState(false);
+
+  // Refs to ensure timer expiry always reads latest answers, openAnswers, and tabSwitchCount
   const answersRef = useRef(answers);
   answersRef.current = answers;
+  const openAnswersRef = useRef(openAnswers);
+  openAnswersRef.current = openAnswers;
   const tabSwitchRef = useRef(tabSwitchCount);
   tabSwitchRef.current = tabSwitchCount;
   const isKioskRef = useRef(isKioskActive);
@@ -77,14 +119,17 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   const [syncToJournal, setSyncToJournal] = useState(true);
   const [accessPin, setAccessPin] = useState('');
   const [questionsDraft, setQuestionsDraft] = useState<QuizQuestion[]>([
-    {
-      id: `qd_${Date.now()}`,
-      text: '',
-      options: ['', '', '', ''],
-      correctIndex: 0,
-      explanation: '',
-    },
+    createEmptyQuestion('mcq'),
   ]);
+  const [docxUploading, setDocxUploading] = useState(false);
+  const [docxWarnings, setDocxWarnings] = useState<string[]>([]);
+  const [attachedDocx, setAttachedDocx] = useState<{
+    id: string;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+  } | null>(null);
+  const docxInputRef = useRef<HTMLInputElement | null>(null);
 
   const studentClassQuizzes = useMemo(() => {
     if (mode === 'student' && currentUser?.classId) {
@@ -92,6 +137,33 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     }
     return state.quizzes;
   }, [state.quizzes, mode, currentUser]);
+
+  // Keep draft inputs synced when teacher switches between inspected student attempts
+  const activeInspectedAttempt = useMemo(() => {
+    if (!teacherInspecting || !teacherInspecting.attemptId) return null;
+    return (
+      state.quizAttempts.find((a) => a.id === teacherInspecting.attemptId) || null
+    );
+  }, [teacherInspecting, state.quizAttempts]);
+
+  useEffect(() => {
+    if (!teacherInspecting || !activeInspectedAttempt) {
+      setOpenScoresDraft({});
+      setOpenFeedbackDraft({});
+      return;
+    }
+    const scoresInit: Record<string, string> = {};
+    const fbInit: Record<string, string> = {};
+    teacherInspecting.quiz.questions.forEach((q) => {
+      if (q.type === 'open') {
+        const s = activeInspectedAttempt.openScores?.[q.id];
+        scoresInit[q.id] = s !== undefined ? String(s) : '0';
+        fbInit[q.id] = activeInspectedAttempt.openFeedback?.[q.id] || '';
+      }
+    });
+    setOpenScoresDraft(scoresInit);
+    setOpenFeedbackDraft(fbInit);
+  }, [teacherInspecting, activeInspectedAttempt]);
 
   const exitFullscreenSafely = useCallback(() => {
     try {
@@ -122,6 +194,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     setKioskWarningVisible(false);
 
     const res = await submitQuizAttempt(finishedQuiz.id, answersRef.current, {
+      openAnswers: openAnswersRef.current,
       kioskUsed: isKioskRef.current,
       tabSwitchCount: tabSwitchRef.current,
     });
@@ -194,9 +267,11 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     setKioskWarningVisible(false);
     setQuestionIdx(0);
     setAnswers({});
+    setOpenAnswers({});
     setSecondsLeft(quiz.durationMinutes * 60);
 
     if (useKiosk) {
+      void startQuizSession(quiz.id);
       enterFullscreenSafely();
     }
   };
@@ -227,17 +302,95 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   };
 
   // Teacher builder handlers
-  const addQuestionDraft = () => {
+  const addQuestionDraft = (type: QuizQuestionType = 'mcq') => {
     setQuestionsDraft((prev) => [
       ...prev,
-      {
-        id: `qd_${Date.now()}_${prev.length}`,
-        text: '',
-        options: ['', '', '', ''],
-        correctIndex: 0,
-        explanation: '',
-      },
+      createEmptyQuestion(type, `_${prev.length}`),
     ]);
+  };
+
+  const switchQuestionType = (qIdx: number, nextType: QuizQuestionType) => {
+    setQuestionsDraft((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== qIdx) return item;
+        if ((item.type || 'mcq') === nextType) return item;
+        if (nextType === 'open') {
+          return {
+            ...item,
+            type: 'open',
+            options: [],
+            correctIndex: -1,
+            expectedAnswer: item.expectedAnswer || '',
+          };
+        }
+        return {
+          ...item,
+          type: 'mcq',
+          options: item.options.length >= 2 ? item.options : ['', '', '', ''],
+          correctIndex: item.correctIndex >= 0 ? item.correctIndex : 0,
+        };
+      })
+    );
+  };
+
+  const handleDocxFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setDocxUploading(true);
+    setDocxWarnings([]);
+    const res = await parseQuizDocx(file);
+    setDocxUploading(false);
+
+    if (!res.ok) return;
+
+    if (res.uploadedFile) {
+      setAttachedDocx(res.uploadedFile);
+    }
+    if (!title.trim()) {
+      const baseName = file.name.replace(/\.docx$/i, '').replace(/[_-]+/g, ' ').trim();
+      if (baseName) setTitle(baseName.slice(0, 120));
+    }
+
+    if (res.questions && res.questions.length > 0) {
+      setQuestionsDraft(
+        res.questions.map((q, idx) => ({
+          ...q,
+          id: q.id || `qd_docx_${Date.now()}_${idx}`,
+          type: q.type === 'open' ? 'open' : 'mcq',
+          options: q.type === 'open' ? [] : q.options,
+          points: q.points ?? 1,
+        }))
+      );
+      showToast(
+        `${res.questions.length} sual Word (.docx) faylından avtomatik çıxarıldı`,
+        'success'
+      );
+    } else {
+      const fallbackText = res.rawTextPreview
+        ? res.rawTextPreview.slice(0, 800)
+        : `${file.name} faylındakı tapşırıqları yerinə yetirin və cavabınızı yazın.`;
+      setQuestionsDraft([
+        {
+          id: `qd_docx_open_${Date.now()}`,
+          type: 'open',
+          text: fallbackText,
+          options: [],
+          correctIndex: -1,
+          expectedAnswer: '',
+          points: 10,
+          explanation: '',
+        },
+      ]);
+      showToast(
+        'Fayl əlavə olundu. Sual mətni açıq sual kimi yerləşdirildi — istədiyiniz kimi düzəliş edə bilərsiniz.',
+        'info'
+      );
+    }
+    if (res.warnings && res.warnings.length > 0) {
+      setDocxWarnings(res.warnings);
+    }
   };
 
   const handlePublishQuiz = (e: React.FormEvent) => {
@@ -245,16 +398,46 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     const cleanTitle = sanitizePlainText(title, { maxLength: 180 });
     const cleanSubject = sanitizePlainText(subject, { maxLength: 80 });
     const validQuestions = questionsDraft
-      .map((q) => ({
-        ...q,
-        text: sanitizePlainText(q.text, { maxLength: 600 }),
-        options: q.options.map((o) => sanitizePlainText(o, { maxLength: 300 })),
-        explanation: q.explanation
-          ? sanitizePlainText(q.explanation, { maxLength: 500 })
-          : undefined,
-      }))
-      .filter((q) => q.text && q.options.every((o) => o !== ''));
-    if (!cleanTitle || !cleanSubject || validQuestions.length === 0) return;
+      .map((q) => {
+        const qType: QuizQuestionType = q.type === 'open' ? 'open' : 'mcq';
+        const pts = Math.min(20, Math.max(1, Number(q.points) || 1));
+        const cleanText = sanitizePlainText(q.text, { maxLength: 1000, multiline: true });
+        const cleanExp = q.explanation
+          ? sanitizePlainText(q.explanation, { maxLength: 600, multiline: true })
+          : undefined;
+        if (qType === 'open') {
+          return {
+            ...q,
+            type: 'open' as const,
+            text: cleanText,
+            options: [],
+            correctIndex: -1,
+            expectedAnswer: q.expectedAnswer
+              ? sanitizePlainText(q.expectedAnswer, { maxLength: 1000, multiline: true })
+              : undefined,
+            points: pts,
+            explanation: cleanExp,
+          };
+        }
+        return {
+          ...q,
+          type: 'mcq' as const,
+          text: cleanText,
+          options: q.options.map((o) => sanitizePlainText(o, { maxLength: 300 })),
+          points: pts,
+          explanation: cleanExp,
+        };
+      })
+      .filter(
+        (q) =>
+          Boolean(q.text) &&
+          (q.type === 'open' || (q.options.length >= 2 && q.options.every((o) => o !== '')))
+      );
+
+    if (!cleanTitle || !cleanSubject || validQuestions.length === 0) {
+      showToast('Zəhmət olmasa test adı, fənn və ən azı bir tam sual daxil edin.', 'warning');
+      return;
+    }
 
     const cleanPin = sanitizePlainText(accessPin, { maxLength: 8 });
     createOnlineQuiz({
@@ -267,6 +450,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       accessPin: cleanPin || undefined,
       hasAccessPin: Boolean(cleanPin),
       syncToJournal: assessmentType !== 'Practice' && syncToJournal,
+      attachmentFileId: attachedDocx?.id,
+      attachmentFileName: attachedDocx?.fileName,
+      attachmentMimeType: attachedDocx?.mimeType,
+      attachmentSizeBytes: attachedDocx?.sizeBytes,
       createdByTeacherId: currentUser?.id || '',
       createdByName: currentUser?.fullName || tr(lang, 'Müəllim', 'Учитель', 'Teacher'),
       questions: validQuestions,
@@ -274,22 +461,47 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
     setTitle('');
     setAccessPin('');
-    setQuestionsDraft([
-      {
-        id: `qd_${Date.now()}`,
-        text: '',
-        options: ['', '', '', ''],
-        correctIndex: 0,
-        explanation: '',
-      },
-    ]);
+    setAttachedDocx(null);
+    setDocxWarnings([]);
+    setQuestionsDraft([createEmptyQuestion('mcq')]);
+  };
+
+  const handleSaveManualGrade = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!teacherInspecting || !activeInspectedAttempt) return;
+
+    const scoresPayload: Record<string, number> = {};
+    const feedbackPayload: Record<string, string> = {};
+    teacherInspecting.quiz.questions.forEach((q) => {
+      if (q.type === 'open') {
+        const rawNum = Number(openScoresDraft[q.id] ?? 0);
+        const maxPts = q.points ?? 1;
+        scoresPayload[q.id] = Number.isFinite(rawNum)
+          ? Math.min(maxPts, Math.max(0, rawNum))
+          : 0;
+        const fb = (openFeedbackDraft[q.id] || '').trim();
+        if (fb) feedbackPayload[q.id] = fb;
+      }
+    });
+
+    setSavingGrade(true);
+    await gradeQuizAttempt({
+      attemptId: activeInspectedAttempt.id,
+      openScores: scoresPayload,
+      openFeedback: feedbackPayload,
+    });
+    setSavingGrade(false);
   };
 
   // 1. ACTIVE EXAM RUNNER (LOCKED KIOSK OVERLAY OR STANDARD TEST VIEW)
   if (activeQuiz) {
     const q = activeQuiz.questions[questionIdx];
     const total = activeQuiz.questions.length;
-    const answeredCount = Object.keys(answers).length;
+    const answeredCount = activeQuiz.questions.filter((item) =>
+      item.type === 'open'
+        ? Boolean(openAnswers[item.id]?.trim())
+        : answers[item.id] !== undefined
+    ).length;
     const examType = activeQuiz.assessmentType || 'Practice';
 
     const examBody = (
@@ -384,11 +596,41 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
           </div>
         )}
 
+        {activeQuiz.attachmentFileId && activeQuiz.attachmentFileName && (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 min-w-0">
+              <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
+              <span className="truncate font-medium">
+                {tr(lang, 'Əlavə edilmiş Word sənədi:', 'Прикреплённый Word-документ:', 'Attached Word document:')}{' '}
+                <strong className="text-[#0F172A] dark:text-white">
+                  {activeQuiz.attachmentFileName}
+                </strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                void downloadProtectedFile(
+                  activeQuiz.attachmentFileId!,
+                  activeQuiz.attachmentFileName!
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{tr(lang, 'Endir (.docx)', 'Скачать (.docx)', 'Download (.docx)')}</span>
+            </button>
+          </div>
+        )}
+
         {/* Question Navigator */}
         <div className="flex flex-wrap gap-2">
           {activeQuiz.questions.map((item, idx) => {
             const isCurrent = idx === questionIdx;
-            const isAnswered = answers[item.id] !== undefined;
+            const isAnswered =
+              item.type === 'open'
+                ? Boolean(openAnswers[item.id]?.trim())
+                : answers[item.id] !== undefined;
             return (
               <button
                 key={item.id}
@@ -411,42 +653,86 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         {/* Question Card */}
         {q && (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-5 shadow-sm">
-            <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-              {activeQuiz.title} · {questionIdx + 1} / {total}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+              <span>
+                {activeQuiz.title} · {questionIdx + 1} / {total}
+              </span>
+              <span>
+                {q.type === 'open'
+                  ? tr(lang, 'Açıq sual', 'Открытый вопрос', 'Open-ended')
+                  : tr(lang, 'Test sualı', 'Тестовый вопрос', 'Multiple choice')}{' '}
+                · {q.points ?? 1} {tr(lang, 'bal', 'балл', 'pt')}
+              </span>
             </div>
-            <h3 className="font-display text-lg sm:text-xl font-bold leading-snug text-[#0F172A] dark:text-white">
+
+            <h3 className="font-display text-lg sm:text-xl font-bold leading-snug text-[#0F172A] dark:text-white whitespace-pre-line">
               {questionIdx + 1}. {q.text}
             </h3>
 
-            <div className="space-y-2.5">
-              {q.options.map((opt, idx) => {
-                const chosen = answers[q.id] === idx;
-                const letter = ['A', 'B', 'C', 'D'][idx] || String(idx + 1);
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: idx }))}
-                    className={`w-full text-left px-4 py-3.5 rounded-xl border transition-all flex items-center gap-3 ${
-                      chosen
-                        ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/40 text-[#0F172A] dark:text-white ring-1 ring-[#2563EB]'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                    }`}
-                  >
-                    <span
-                      className={`w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
+            {q.type === 'open' ? (
+              <div className="space-y-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <PenLine className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>
+                    {tr(
+                      lang,
+                      'Cavabınızı aşağıdakı sahəyə ətraflı yazın:',
+                      'Подробно напишите ваш ответ ниже:',
+                      'Write your detailed answer below:'
+                    )}
+                  </span>
+                </label>
+                <textarea
+                  rows={5}
+                  maxLength={2500}
+                  value={openAnswers[q.id] || ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setOpenAnswers((prev) => ({ ...prev, [q.id]: val }));
+                  }}
+                  placeholder={tr(
+                    lang,
+                    'Həll yolunu və ya izahınızı buraya yazın...',
+                    'Введите решение или пояснение...',
+                    'Enter your solution or explanation...'
+                  )}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                />
+                <div className="text-[11px] font-mono tabular-nums text-slate-400 text-right">
+                  {(openAnswers[q.id] || '').length} / 2500
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {q.options.map((opt, idx) => {
+                  const chosen = answers[q.id] === idx;
+                  const letter = ['A', 'B', 'C', 'D', 'E', 'F'][idx] || String(idx + 1);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: idx }))}
+                      className={`w-full text-left px-4 py-3.5 rounded-xl border transition-all flex items-center gap-3 ${
                         chosen
-                          ? 'bg-[#2563EB] text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                          ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/40 text-[#0F172A] dark:text-white ring-1 ring-[#2563EB]'
+                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                       }`}
                     >
-                      {letter}
-                    </span>
-                    <span className="text-sm font-medium">{opt}</span>
-                  </button>
-                );
-              })}
-            </div>
+                      <span
+                        className={`w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
+                          chosen
+                            ? 'bg-[#2563EB] text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {letter}
+                      </span>
+                      <span className="text-sm font-medium">{opt}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
@@ -491,7 +777,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     return examBody;
   }
 
-  // 2. RESULT & ANSWER REVIEW SCREEN
+  // 2. STUDENT RESULT & ANSWER REVIEW SCREEN
   if (reviewAttempt) {
     const { quiz, attempt } = reviewAttempt;
     return (
@@ -517,7 +803,11 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
             <div className="flex items-center gap-4">
               <div className="text-right">
-                <div className="text-xs text-slate-500">{t('quizFinalResult')}</div>
+                <div className="text-xs text-slate-500">
+                  {attempt.pendingManualReview
+                    ? tr(lang, 'İlkin nəticə (açıq suallar gözləyir)', 'Предв. результат', 'Preliminary score')
+                    : t('quizFinalResult')}
+                </div>
                 <div className="font-mono tabular-nums text-2xl font-bold">
                   {attempt.score} / {attempt.maxScore} ({attempt.percentage}%)
                 </div>
@@ -532,9 +822,30 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             </div>
           </div>
 
-          {(attempt.syncedToJournal || attempt.kioskUsed) && (
+          {(attempt.syncedToJournal || attempt.kioskUsed || attempt.pendingManualReview || attempt.reviewedByTeacher) && (
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-3 text-xs">
-              {attempt.syncedToJournal && (
+              {attempt.pendingManualReview && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 font-semibold">
+                  <Clock className="w-4 h-4" />
+                  <span>
+                    {tr(
+                      lang,
+                      'Açıq suallar müəllim yoxlamasını gözləyir',
+                      'Открытые вопросы ожидают проверки учителя',
+                      'Open questions awaiting teacher review'
+                    )}
+                  </span>
+                </div>
+              )}
+              {attempt.reviewedByTeacher && !attempt.pendingManualReview && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>
+                    {tr(lang, 'Yoxladı:', 'Проверил:', 'Reviewed by:')} {attempt.reviewedByTeacher} ({attempt.reviewedAt})
+                  </span>
+                </div>
+              )}
+              {attempt.syncedToJournal && !attempt.pendingManualReview && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold">
                   <ShieldCheck className="w-4 h-4" />
                   <span>{t('kioskSyncedConfirm')}</span>
@@ -563,6 +874,67 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         {/* Detailed Question Review */}
         <div className="space-y-4">
           {quiz.questions.map((q, idx) => {
+            if (q.type === 'open') {
+              const studentAnswer = attempt.openAnswers?.[q.id] || '';
+              const awarded = attempt.openScores?.[q.id];
+              const feedback = attempt.openFeedback?.[q.id];
+              const maxPts = q.points ?? 1;
+              return (
+                <div
+                  key={q.id}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-semibold text-sm sm:text-base whitespace-pre-line">
+                      {idx + 1}. {q.text}
+                    </h3>
+                    <span className="font-mono tabular-nums text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                      {attempt.pendingManualReview && awarded === undefined
+                        ? tr(lang, 'Yoxlanılır', 'Проверяется', 'Pending')
+                        : `${awarded ?? 0} / ${maxPts} ${tr(lang, 'bal', 'балл', 'pt')}`}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 text-xs space-y-1">
+                    <div className="font-semibold text-slate-500">
+                      {tr(lang, 'Sizin cavabınız:', 'Ваш ответ:', 'Your answer:')}
+                    </div>
+                    <div className="text-[#0F172A] dark:text-slate-100 whitespace-pre-line">
+                      {studentAnswer || '—'}
+                    </div>
+                  </div>
+
+                  {q.expectedAnswer && (
+                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 text-xs space-y-1">
+                      <div className="font-semibold text-emerald-700 dark:text-emerald-300">
+                        {tr(lang, 'Nümunə cavab / meyar:', 'Эталонный ответ:', 'Model answer:')}
+                      </div>
+                      <div className="text-slate-700 dark:text-slate-200 whitespace-pre-line">
+                        {q.expectedAnswer}
+                      </div>
+                    </div>
+                  )}
+
+                  {feedback && (
+                    <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-3.5 text-xs space-y-1">
+                      <div className="font-semibold text-[#1E3A8A] dark:text-blue-300">
+                        {tr(lang, 'Müəllim rəyi:', 'Комментарий учителя:', 'Teacher feedback:')}
+                      </div>
+                      <div className="text-slate-700 dark:text-slate-200 whitespace-pre-line">
+                        {feedback}
+                      </div>
+                    </div>
+                  )}
+
+                  {q.explanation && (
+                    <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 rounded-lg px-3 py-2">
+                      {t('quizExplanationPrefix')} {q.explanation}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
             const chosen = attempt.answers[q.id];
             const isCorrect = chosen === q.correctIndex;
             return (
@@ -605,7 +977,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     }
                     return (
                       <div key={oIdx} className={`px-3 py-2 rounded-lg border ${cls}`}>
-                        {['A', 'B', 'C', 'D'][oIdx]}. {opt}
+                        {['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || oIdx + 1}. {opt}
                       </div>
                     );
                   })}
@@ -624,7 +996,313 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     );
   }
 
-  // 3. TEACHER QUIZ & KSQ/BSQ KIOSK CREATOR + LIVE MONITOR VIEW
+  // 3. TEACHER STUDENT ATTEMPT INSPECTOR & MANUAL GRADER SCREEN
+  if (mode === 'teacher' && teacherInspecting) {
+    const inspectedQuiz = teacherInspecting.quiz;
+    const quizAttempts = state.quizAttempts.filter((a) => a.quizId === inspectedQuiz.id);
+    const clsName = state.classes.find((c) => c.id === inspectedQuiz.classId)?.name || '';
+    const hasOpenQuestions = inspectedQuiz.questions.some((q) => q.type === 'open');
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setTeacherInspecting(null)}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t('backToQuizCenter')}</span>
+          </button>
+
+          {inspectedQuiz.attachmentFileId && inspectedQuiz.attachmentFileName && (
+            <button
+              type="button"
+              onClick={() =>
+                void downloadProtectedFile(
+                  inspectedQuiz.attachmentFileId!,
+                  inspectedQuiz.attachmentFileName!
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <Download className="w-3.5 h-3.5 text-[#2563EB]" />
+              <span>{inspectedQuiz.attachmentFileName}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+                {clsName} · {localizeSubject(inspectedQuiz.subject, lang)} ·{' '}
+                {inspectedQuiz.assessmentType || 'Practice'} · {inspectedQuiz.questions.length}{' '}
+                {t('quizQuestionWord')}
+              </div>
+              <h2 className="font-display text-2xl font-bold mt-1">{inspectedQuiz.title}</h2>
+            </div>
+            <div className="text-xs font-mono tabular-nums text-slate-500">
+              {tr(lang, 'Təhvil verən şagirdlər:', 'Сдали тест:', 'Submissions:')}{' '}
+              <strong className="text-[#0F172A] dark:text-white">{quizAttempts.length}</strong>
+            </div>
+          </div>
+
+          {quizAttempts.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-8 text-center text-sm text-slate-500">
+              {tr(
+                lang,
+                'Bu test üzrə hələ heç bir şagird cavab göndərməyib.',
+                'Ни один ученик еще не сдал этот тест.',
+                'No student has submitted this quiz yet.'
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <Users className="w-4 h-4 text-[#2563EB]" />
+                <span>
+                  {tr(lang, 'Şagirdi seçin:', 'Выберите ученика:', 'Select student attempt:')}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {quizAttempts.map((att) => {
+                  const isSelected = activeInspectedAttempt?.id === att.id;
+                  return (
+                    <button
+                      key={att.id}
+                      type="button"
+                      onClick={() =>
+                        setTeacherInspecting({ quiz: inspectedQuiz, attemptId: att.id })
+                      }
+                      className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors flex items-center gap-2 ${
+                        isSelected
+                          ? 'bg-[#1E3A8A] dark:bg-[#2563EB] border-transparent text-white'
+                          : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span>{att.studentName}</span>
+                      <span className="font-mono tabular-nums opacity-90">
+                        {att.percentage}% ({att.grade5})
+                      </span>
+                      {att.pendingManualReview && (
+                        <span className="text-[10px] underline">
+                          {tr(lang, 'Yoxla', 'Проверить', 'Grade')}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {activeInspectedAttempt && (
+          <form onSubmit={handleSaveManualGrade} className="space-y-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="font-display text-lg font-bold">
+                  {activeInspectedAttempt.studentName}
+                </h3>
+                <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                  <span>
+                    {tr(lang, 'Tamamlandı:', 'Завершено:', 'Completed:')}{' '}
+                    {activeInspectedAttempt.completedAt}
+                  </span>
+                  {activeInspectedAttempt.kioskUsed && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums">
+                        {t('kioskFocusLossLabel')}: {activeInspectedAttempt.tabSwitchCount ?? 0}
+                      </span>
+                    </>
+                  )}
+                  {activeInspectedAttempt.reviewedByTeacher && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                        {tr(lang, 'Yoxladı:', 'Проверил:', 'Graded by:')}{' '}
+                        {activeInspectedAttempt.reviewedByTeacher}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="text-right">
+                  <div className="text-xs text-slate-500">
+                    {activeInspectedAttempt.pendingManualReview
+                      ? tr(lang, 'Yoxlama gözləyir', 'Ожидает проверки', 'Awaiting review')
+                      : tr(lang, 'Yekun bal', 'Итоговый балл', 'Total score')}
+                  </div>
+                  <div className="font-mono tabular-nums text-xl font-bold">
+                    {activeInspectedAttempt.score} / {activeInspectedAttempt.maxScore} (
+                    {activeInspectedAttempt.percentage}%)
+                  </div>
+                </div>
+                <span
+                  className={`w-11 h-11 rounded-xl border font-mono tabular-nums text-lg font-bold flex items-center justify-center ${getGradeColorClasses(
+                    activeInspectedAttempt.grade5
+                  )}`}
+                >
+                  {activeInspectedAttempt.grade5}
+                </span>
+              </div>
+            </div>
+
+            {inspectedQuiz.questions.map((q, idx) => {
+              const maxPts = q.points ?? 1;
+              if (q.type === 'open') {
+                const studentText = activeInspectedAttempt.openAnswers?.[q.id] || '';
+                return (
+                  <div
+                    key={q.id}
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <h4 className="font-semibold text-sm sm:text-base whitespace-pre-line">
+                        {idx + 1}. {q.text}
+                      </h4>
+                      <span className="text-xs font-mono tabular-nums text-slate-500 shrink-0">
+                        {tr(lang, 'Açıq sual', 'Открытый', 'Open')} · max {maxPts} {tr(lang, 'bal', 'б.', 'pt')}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 text-xs space-y-1">
+                      <div className="font-semibold text-slate-500">
+                        {tr(lang, 'Şagirdin cavabı:', 'Ответ ученика:', 'Student answer:')}
+                      </div>
+                      <div className="text-sm text-[#0F172A] dark:text-white whitespace-pre-line">
+                        {studentText || tr(lang, 'Cavab yazılmayıb.', 'Ответ не дан.', 'No answer submitted.')}
+                      </div>
+                    </div>
+
+                    {q.expectedAnswer && (
+                      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs space-y-1">
+                        <div className="font-semibold text-emerald-700 dark:text-emerald-300">
+                          {tr(lang, 'Nümunə cavab:', 'Эталон:', 'Model answer:')}
+                        </div>
+                        <div className="whitespace-pre-line">{q.expectedAnswer}</div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+                      <div className="sm:col-span-3">
+                        <label className="block text-xs font-semibold mb-1">
+                          {tr(lang, `Verilən bal (0–${maxPts})`, `Балл (0–${maxPts})`, `Score (0–${maxPts})`)}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={maxPts}
+                          step={0.5}
+                          value={openScoresDraft[q.id] ?? '0'}
+                          onChange={(e) =>
+                            setOpenScoresDraft((p) => ({ ...p, [q.id]: e.target.value }))
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                        />
+                      </div>
+                      <div className="sm:col-span-9">
+                        <label className="block text-xs font-semibold mb-1">
+                          {tr(lang, 'Müəllim rəyi (istəyə bağlı)', 'Комментарий (необяз.)', 'Teacher feedback (optional)')}
+                        </label>
+                        <input
+                          type="text"
+                          value={openFeedbackDraft[q.id] || ''}
+                          onChange={(e) =>
+                            setOpenFeedbackDraft((p) => ({ ...p, [q.id]: e.target.value }))
+                          }
+                          placeholder={tr(
+                            lang,
+                            'Şagirdə izah və ya qeyd yazın...',
+                            'Пояснение для ученика...',
+                            'Add feedback for the student...'
+                          )}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              const chosen = activeInspectedAttempt.answers[q.id];
+              const isCorrect = chosen === q.correctIndex;
+              return (
+                <div
+                  key={q.id}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="font-semibold text-sm sm:text-base">
+                      {idx + 1}. {q.text}
+                    </h4>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-mono tabular-nums font-semibold shrink-0 ${
+                        isCorrect
+                          ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-300'
+                      }`}
+                    >
+                      {isCorrect ? `${maxPts}/${maxPts}` : `0/${maxPts}`}{' '}
+                      {tr(lang, 'bal', 'б.', 'pt')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    {q.options.map((opt, oIdx) => {
+                      const isRightOpt = oIdx === q.correctIndex;
+                      const isUserOpt = oIdx === chosen;
+                      let cls =
+                        'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300';
+                      if (isRightOpt) {
+                        cls =
+                          'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 font-semibold';
+                      } else if (isUserOpt && !isRightOpt) {
+                        cls =
+                          'border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200 font-semibold';
+                      }
+                      return (
+                        <div key={oIdx} className={`px-3 py-2 rounded-lg border ${cls}`}>
+                          {['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || oIdx + 1}. {opt}
+                          {isUserOpt &&
+                            ` · (${tr(lang, 'Şagirdin seçimi', 'Выбор ученика', 'Student choice')})`}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+
+            {hasOpenQuestions && (
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={savingGrade}
+                  className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold"
+                >
+                  {savingGrade
+                    ? tr(lang, 'Yadda saxlanılır...', 'Сохранение...', 'Saving...')
+                    : tr(
+                        lang,
+                        'Yoxlamanı təsdiqlə və balı yenilə',
+                        'Подтвердить проверку и обновить балл',
+                        'Confirm grading & update score'
+                      )}
+                </button>
+              </div>
+            )}
+          </form>
+        )}
+      </div>
+    );
+  }
+
+  // 4. TEACHER QUIZ & KSQ/BSQ KIOSK CREATOR + LIVE MONITOR VIEW
   if (mode === 'teacher') {
     return (
       <div className="space-y-6">
@@ -643,7 +1321,67 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             onSubmit={handlePublishQuiz}
             className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5"
           >
-            <h2 className="font-display text-lg font-bold">{t('quizCreateTitle')}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-lg font-bold">{t('quizCreateTitle')}</h2>
+              <div>
+                <input
+                  ref={docxInputRef}
+                  type="file"
+                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  onChange={handleDocxFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={docxUploading}
+                  onClick={() => docxInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 hover:border-[#2563EB] text-xs font-semibold transition-colors disabled:opacity-60"
+                >
+                  <FileUp className="w-4 h-4 text-[#2563EB]" />
+                  <span>
+                    {docxUploading
+                      ? tr(lang, 'DOCX oxunur...', 'Чтение DOCX...', 'Reading DOCX...')
+                      : tr(
+                          lang,
+                          'Word (.docx) yüklə (Test / KSQ / BSQ)',
+                          'Загрузить Word (.docx)',
+                          'Import Word (.docx)'
+                        )}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {attachedDocx && (
+              <div className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/30 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
+                  <span className="font-semibold truncate text-[#0F172A] dark:text-white">
+                    {attachedDocx.fileName}
+                  </span>
+                  <span className="text-slate-500 font-mono tabular-nums shrink-0">
+                    ({Math.max(1, Math.round(attachedDocx.sizeBytes / 1024))} KB)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachedDocx(null);
+                    setDocxWarnings([]);
+                  }}
+                  className="text-slate-500 hover:text-rose-600 p-1"
+                  aria-label="Remove attached Word file"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {docxWarnings.length > 0 && (
+              <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+                {docxWarnings.join(' ')}
+              </div>
+            )}
 
             {/* Assessment Type Selector */}
             <div>
@@ -726,7 +1464,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 <input
                   type="number"
                   min={2}
-                  max={90}
+                  max={180}
                   value={duration}
                   onChange={(e) => setDuration(Number(e.target.value))}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
@@ -774,110 +1512,210 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                   {tr(lang, 'Suallar', 'Вопросы', 'Questions')} ({questionsDraft.length})
                 </span>
-                <button
-                  type="button"
-                  onClick={addQuestionDraft}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{tr(lang, 'Sual əlavə et', 'Добавить вопрос', 'Add question')}</span>
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => addQuestionDraft('mcq')}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{tr(lang, 'Qapalı sual', 'Закрытый вопрос', 'Add MCQ')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addQuestionDraft('open')}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                  >
+                    <PenLine className="w-3.5 h-3.5" />
+                    <span>{tr(lang, 'Açıq sual', 'Открытый вопрос', 'Add open question')}</span>
+                  </button>
+                </div>
               </div>
 
-              {questionsDraft.map((qd, qIdx) => (
-                <div
-                  key={qd.id}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#2563EB]">
-                      #{qIdx + 1}
-                    </span>
-                    {questionsDraft.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setQuestionsDraft((p) => p.filter((_, i) => i !== qIdx))
-                        }
-                        className="text-rose-500 hover:text-rose-600"
-                        aria-label="Remove question"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
+              {questionsDraft.map((qd, qIdx) => {
+                const qType: QuizQuestionType = qd.type === 'open' ? 'open' : 'mcq';
+                return (
+                  <div
+                    key={qd.id}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-[#2563EB]">#{qIdx + 1}</span>
+                        <div className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                          <button
+                            type="button"
+                            onClick={() => switchQuestionType(qIdx, 'mcq')}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                              qType === 'mcq'
+                                ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            {tr(lang, 'Qapalı (A/B/C/D)', 'Тест', 'MCQ')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => switchQuestionType(qIdx, 'open')}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                              qType === 'open'
+                                ? 'bg-emerald-600 text-white'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            {tr(lang, 'Açıq sual', 'Открытый', 'Open')}
+                          </button>
+                        </div>
+                      </div>
 
-                  <input
-                    type="text"
-                    required
-                    value={qd.text}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setQuestionsDraft((p) =>
-                        p.map((item, i) => (i === qIdx ? { ...item, text: val } : item))
-                      );
-                    }}
-                    placeholder={tr(lang, 'Sualın mətni...', 'Текст вопроса...', 'Question prompt...')}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-                  />
+                      <div className="flex items-center gap-2">
+                        <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                          <span>{tr(lang, 'Bal:', 'Балл:', 'Pts:')}</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={20}
+                            value={qd.points ?? 1}
+                            onChange={(e) => {
+                              const pts = Math.min(20, Math.max(1, Number(e.target.value) || 1));
+                              setQuestionsDraft((p) =>
+                                p.map((item, i) => (i === qIdx ? { ...item, points: pts } : item))
+                              );
+                            }}
+                            className="w-14 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs text-center"
+                          />
+                        </label>
+                        {questionsDraft.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuestionsDraft((p) => p.filter((_, i) => i !== qIdx))
+                            }
+                            className="text-rose-500 hover:text-rose-600 p-1"
+                            aria-label="Remove question"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {qd.options.map((opt, oIdx) => (
-                      <div key={oIdx} className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name={`correct_${qd.id}`}
-                          checked={qd.correctIndex === oIdx}
-                          onChange={() =>
-                            setQuestionsDraft((p) =>
-                              p.map((item, i) =>
-                                i === qIdx ? { ...item, correctIndex: oIdx } : item
-                              )
-                            )
-                          }
-                        />
-                        <input
-                          type="text"
+                    {qType === 'open' ? (
+                      <>
+                        <textarea
+                          rows={2}
                           required
-                          value={opt}
+                          value={qd.text}
                           onChange={(e) => {
                             const val = e.target.value;
                             setQuestionsDraft((p) =>
-                              p.map((item, i) => {
-                                if (i !== qIdx) return item;
-                                const opts = [...item.options];
-                                opts[oIdx] = val;
-                                return { ...item, options: opts };
-                              })
+                              p.map((item, i) => (i === qIdx ? { ...item, text: val } : item))
                             );
                           }}
-                          placeholder={`${['A', 'B', 'C', 'D'][oIdx]}`}
-                          className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                          placeholder={tr(
+                            lang,
+                            'Açıq sualın mətni (məs: Fotosintez prosesinin əsas mərhələlərini izah edin)...',
+                            'Текст открытого вопроса...',
+                            'Open-ended question prompt...'
+                          )}
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
                         />
-                      </div>
-                    ))}
-                  </div>
+                        <textarea
+                          rows={2}
+                          value={qd.expectedAnswer || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setQuestionsDraft((p) =>
+                              p.map((item, i) =>
+                                i === qIdx ? { ...item, expectedAnswer: val } : item
+                              )
+                            );
+                          }}
+                          placeholder={tr(
+                            lang,
+                            'Nümunə cavab / qiymətləndirmə meyarı (istəyə bağlı)...',
+                            'Эталонный ответ / критерий оценки (необяз.)...',
+                            'Model answer / grading rubric (optional)...'
+                          )}
+                          className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <input
+                          type="text"
+                          required
+                          value={qd.text}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setQuestionsDraft((p) =>
+                              p.map((item, i) => (i === qIdx ? { ...item, text: val } : item))
+                            );
+                          }}
+                          placeholder={tr(lang, 'Sualın mətni...', 'Текст вопроса...', 'Question prompt...')}
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                        />
 
-                  <input
-                    type="text"
-                    value={qd.explanation || ''}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setQuestionsDraft((p) =>
-                        p.map((item, i) =>
-                          i === qIdx ? { ...item, explanation: val } : item
-                        )
-                      );
-                    }}
-                    placeholder={t('quizExplanationPrefix')}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
-                  />
-                </div>
-              ))}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {qd.options.map((opt, oIdx) => (
+                            <div key={oIdx} className="flex items-center gap-2">
+                              <input
+                                type="radio"
+                                name={`correct_${qd.id}`}
+                                checked={qd.correctIndex === oIdx}
+                                onChange={() =>
+                                  setQuestionsDraft((p) =>
+                                    p.map((item, i) =>
+                                      i === qIdx ? { ...item, correctIndex: oIdx } : item
+                                    )
+                                  )
+                                }
+                              />
+                              <input
+                                type="text"
+                                required
+                                value={opt}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setQuestionsDraft((p) =>
+                                    p.map((item, i) => {
+                                      if (i !== qIdx) return item;
+                                      const opts = [...item.options];
+                                      opts[oIdx] = val;
+                                      return { ...item, options: opts };
+                                    })
+                                  );
+                                }}
+                                placeholder={`${['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || oIdx + 1}`}
+                                className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    <input
+                      type="text"
+                      value={qd.explanation || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setQuestionsDraft((p) =>
+                          p.map((item, i) =>
+                            i === qIdx ? { ...item, explanation: val } : item
+                          )
+                        );
+                      }}
+                      placeholder={t('quizExplanationPrefix')}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                    />
+                  </div>
+                );
+              })}
             </div>
 
             <button
@@ -894,29 +1732,74 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               <h2 className="font-display font-bold text-base">
                 {t('quizExistingTitle')} ({state.quizzes.length})
               </h2>
-              <div className="space-y-2.5">
+              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
                 {state.quizzes.map((qz) => {
                   const cls = state.classes.find((c) => c.id === qz.classId)?.name;
                   const attempts = state.quizAttempts.filter((a) => a.quizId === qz.id);
+                  const pendingCount = attempts.filter((a) => a.pendingManualReview).length;
                   const kind = qz.assessmentType || 'Practice';
+                  const openCount = qz.questions.filter((q) => q.type === 'open').length;
                   return (
                     <div
                       key={qz.id}
-                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3.5"
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                         <span className="text-[#2563EB]">
-                          {cls} · {localizeSubject(qz.subject, lang)} · {qz.questions.length} {t('quizQuestionWord')}
+                          {cls} · {localizeSubject(qz.subject, lang)} · {qz.questions.length}{' '}
+                          {t('quizQuestionWord')}
+                          {openCount > 0 ? ` (${openCount} ${tr(lang, 'açıq', 'откр.', 'open')})` : ''}
                         </span>
                         <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
                           {kind}
                           {qz.accessPin ? ` · PIN: ${qz.accessPin}` : ''}
                         </span>
                       </div>
-                      <div className="font-semibold text-sm mt-0.5">{qz.title}</div>
-                      <div className="text-xs text-slate-500 font-mono tabular-nums mt-1">
-                        {attempts.length} · {qz.durationMinutes} {t('quizMinuteWord')}
-                        {qz.kioskRequired ? ` · ${t('kioskModeBadge')}` : ''}
+                      <div className="font-semibold text-sm">{qz.title}</div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="text-xs text-slate-500 font-mono tabular-nums">
+                          {attempts.length} {tr(lang, 'cavab', 'ответов', 'attempts')} ·{' '}
+                          {qz.durationMinutes} {t('quizMinuteWord')}
+                          {pendingCount > 0 && (
+                            <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                              {' '}
+                              · {pendingCount} {tr(lang, 'gözləyir', 'ожидает', 'pending')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {qz.attachmentFileId && qz.attachmentFileName && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void downloadProtectedFile(
+                                  qz.attachmentFileId!,
+                                  qz.attachmentFileName!
+                                )
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>DOCX</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTeacherInspecting({
+                                quiz: qz,
+                                attemptId: attempts[0]?.id || null,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-[11px] font-semibold hover:opacity-95"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>
+                              {tr(lang, 'Şagirdlərə bax', 'Проверить работы', 'View attempts')} (
+                              {attempts.length})
+                            </span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -926,18 +1809,18 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
               <h2 className="font-display font-bold text-base">
-                {t('quizRecentResults')}
+                {t('quizRecentResults')} ({state.quizAttempts.length})
               </h2>
               {state.quizAttempts.length === 0 ? (
                 <p className="text-xs text-slate-500">—</p>
               ) : (
-                <div className="space-y-2">
-                  {state.quizAttempts.slice(0, 8).map((att) => {
+                <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
+                  {state.quizAttempts.map((att) => {
                     const qz = state.quizzes.find((q) => q.id === att.quizId);
                     return (
                       <div
                         key={att.id}
-                        className="flex items-center justify-between gap-2 text-xs py-2 border-b last:border-b-0 border-slate-100 dark:border-slate-800"
+                        className="flex items-center justify-between gap-2 text-xs py-2.5 border-b last:border-b-0 border-slate-100 dark:border-slate-800"
                       >
                         <div className="min-w-0">
                           <div className="font-semibold truncate">
@@ -949,16 +1832,40 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                             )}
                           </div>
                           <div className="text-slate-500 truncate">{qz?.title}</div>
-                          {att.kioskUsed && (
-                            <div className="text-[11px] text-slate-400 font-mono tabular-nums">
-                              {t('kioskModeBadge')} · {t('kioskFocusLossLabel')}:{' '}
-                              {att.tabSwitchCount ?? 0}
-                            </div>
+                          <div className="text-[11px] text-slate-400 font-mono tabular-nums">
+                            {att.completedAt}
+                            {att.kioskUsed
+                              ? ` · ${t('kioskFocusLossLabel')}: ${att.tabSwitchCount ?? 0}`
+                              : ''}
+                            {att.pendingManualReview
+                              ? ` · ${tr(lang, 'Yoxlama gözləyir', 'Ждёт проверки', 'Needs grading')}`
+                              : ''}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`font-mono tabular-nums font-bold ${
+                              att.pendingManualReview
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-emerald-600 dark:text-emerald-400'
+                            }`}
+                          >
+                            {att.percentage}% ({att.grade5})
+                          </span>
+                          {qz && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTeacherInspecting({ quiz: qz, attemptId: att.id })
+                              }
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#2563EB] text-[11px] font-semibold"
+                            >
+                              {att.pendingManualReview
+                                ? tr(lang, 'Yoxla', 'Оценить', 'Grade')
+                                : tr(lang, 'Bax', 'Открыть', 'View')}
+                            </button>
                           )}
                         </div>
-                        <span className="font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
-                          {att.percentage}% ({att.grade5})
-                        </span>
                       </div>
                     );
                   })}
@@ -997,6 +1904,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               Boolean(qz.kioskRequired) ||
               qz.assessmentType === 'KSQ' ||
               qz.assessmentType === 'BSQ';
+            const openCount = qz.questions.filter((q) => q.type === 'open').length;
             return (
               <div
                 key={qz.id}
@@ -1005,8 +1913,9 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-2">
                     <span className="font-semibold text-[#2563EB] dark:text-blue-400">
-                      {qz.assessmentType || 'Practice'} · {localizeSubject(qz.subject, lang)} · {qz.questions.length}{' '}
-                      {t('quizQuestionWord')}
+                      {qz.assessmentType || 'Practice'} · {localizeSubject(qz.subject, lang)} ·{' '}
+                      {qz.questions.length} {t('quizQuestionWord')}
+                      {openCount > 0 ? ` (${openCount} ${tr(lang, 'açıq', 'откр.', 'open')})` : ''}
                     </span>
                     <span className="font-mono tabular-nums">
                       {qz.durationMinutes} {t('quizMinuteWord')}
@@ -1036,6 +1945,24 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         </span>
                       </>
                     )}
+                    {qz.attachmentFileId && qz.attachmentFileName && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void downloadProtectedFile(
+                              qz.attachmentFileId!,
+                              qz.attachmentFileName!
+                            )
+                          }
+                          className="inline-flex items-center gap-1 text-[#2563EB] dark:text-blue-400 hover:underline font-semibold"
+                        >
+                          <Download className="w-3 h-3" />
+                          <span>{qz.attachmentFileName}</span>
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -1046,6 +1973,9 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         <FileCheck2 className="w-4 h-4" />
                         <span>
                           {t('quizLastResult')}: {myAttempt.percentage}% ({myAttempt.grade5})
+                          {myAttempt.pendingManualReview
+                            ? ` · ${tr(lang, 'Gözləyir', 'Ожидает', 'Pending')}`
+                            : ''}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">

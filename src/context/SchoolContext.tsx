@@ -172,16 +172,39 @@ interface SchoolContextValue {
   markConversationRead: (otherUserId: string) => void;
   // Online Exam & Test Center
   createOnlineQuiz: (quiz: Omit<OnlineQuiz, 'id' | 'createdAt'>) => void;
+  parseQuizDocx: (file: File) => Promise<{
+    ok: boolean;
+    questions?: import('../types/school').QuizQuestion[];
+    rawTextPreview?: string;
+    warnings?: string[];
+    uploadedFile?: {
+      id: string;
+      fileName: string;
+      mimeType: string;
+      sizeBytes: number;
+    };
+    error?: string;
+  }>;
   verifyQuizPin: (
     quizId: string,
     pin: string
   ) => Promise<{ ok: boolean; quiz?: OnlineQuiz; error?: string }>;
+  startQuizSession: (quizId: string) => Promise<void>;
   fetchQuizReview: (quizId: string) => Promise<OnlineQuiz | null>;
   submitQuizAttempt: (
     quizId: string,
     answers: Record<string, number>,
-    options?: { kioskUsed?: boolean; tabSwitchCount?: number }
+    options?: {
+      openAnswers?: Record<string, string>;
+      kioskUsed?: boolean;
+      tabSwitchCount?: number;
+    }
   ) => Promise<{ attempt: QuizAttempt; gradedQuiz?: OnlineQuiz } | null>;
+  gradeQuizAttempt: (params: {
+    attemptId: string;
+    openScores: Record<string, number>;
+    openFeedback: Record<string, string>;
+  }) => Promise<QuizAttempt | null>;
   // Olympiad & STEM League
   addOlympiadEntry: (payload: {
     studentId: string;
@@ -288,7 +311,7 @@ interface SchoolContextValue {
   deleteSchoolRoom: (id: string) => Promise<void>;
   uploadSchoolFile: (
     file: File,
-    scope: 'news_image' | 'homework_attachment' | 'homework_submission'
+    scope: 'news_image' | 'homework_attachment' | 'homework_submission' | 'quiz_document'
   ) => Promise<{
     ok: boolean;
     file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
@@ -553,6 +576,20 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Merge Firestore collections (rooms, parent links, news, grades, attendance, homeworks, submissions, notifications)
   const mergeFirestoreData = useCallback(
     async (baseState: SchoolState, user: SchoolUser): Promise<SchoolState> => {
+      const childIdSet = new Set(user.childIds || []);
+      baseState.users.forEach((u) => {
+        if (u.role === 'student' && u.parentId === user.id) {
+          childIdSet.add(u.id);
+        }
+      });
+      const childClassIds = Array.from(
+        new Set(
+          baseState.users
+            .filter((u) => childIdSet.has(u.id) && typeof u.classId === 'string' && u.classId.length > 0)
+            .map((u) => u.classId as string)
+        )
+      );
+
       const [
         firestoreRooms,
         firestoreLinks,
@@ -568,7 +605,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         fetchNewsFromFirestore().catch(() => [] as NewsItem[]),
         fetchGradesFromFirestore(user.role).catch(() => [] as GradeRecord[]),
         fetchAttendanceFromFirestore(user.role).catch(() => [] as AttendanceRecord[]),
-        fetchHomeworksFromFirestore(user.role, user.classId).catch(() => [] as HomeworkItem[]),
+        fetchHomeworksFromFirestore(user.role, user.classId, childClassIds).catch(
+          () => [] as HomeworkItem[]
+        ),
         fetchHomeworkSubmissionsFromFirestore(user.role).catch(() => [] as HomeworkSubmission[]),
         fetchNotificationsFromFirestore(user.role).catch(() => [] as NotificationItem[]),
       ]);
@@ -808,7 +847,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (!res.ok || !data.token || !data.user || !data.state) {
           return {
             ok: false,
-            error: data.error || 'E-poçt ünvanı və ya şifrə yanlışdır.',
+            error: data.error || `Giriş uğursuz oldu (HTTP ${res.status}).`,
           };
         }
         authTokenRef.current = data.token;
@@ -1933,6 +1972,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [getBearerToken, t]
   );
 
+  const startQuizSession = useCallback(
+    async (quizId: string): Promise<void> => {
+      await apiRequest('/api/school/quizzes/start', {
+        body: { quizId },
+        silentError: true,
+      });
+    },
+    [apiRequest]
+  );
+
   const fetchQuizReview = useCallback(
     async (quizId: string): Promise<OnlineQuiz | null> => {
       const res = await apiRequest<{ quiz?: OnlineQuiz }>(
@@ -1948,7 +1997,11 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (
       quizId: string,
       answers: Record<string, number>,
-      options?: { kioskUsed?: boolean; tabSwitchCount?: number }
+      options?: {
+        openAnswers?: Record<string, string>;
+        kioskUsed?: boolean;
+        tabSwitchCount?: number;
+      }
     ): Promise<{ attempt: QuizAttempt; gradedQuiz?: OnlineQuiz } | null> => {
       const active = currentUserRef.current;
       if (!active) return null;
@@ -1962,6 +2015,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         body: {
           quizId,
           answers,
+          openAnswers: options?.openAnswers,
           kioskUsed: Boolean(options?.kioskUsed),
           tabSwitchCount: options?.tabSwitchCount ?? 0,
         },
@@ -1995,13 +2049,66 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       const assessmentType = serverAttempt.assessmentType || 'Practice';
       showToast(
-        serverAttempt.syncedToJournal
+        serverAttempt.pendingManualReview
+          ? 'Test təhvil verildi! Açıq suallar müəllim tərəfindən yoxlanıldıqdan sonra yekun bal hesablanacaq.'
+          : serverAttempt.syncedToJournal
           ? `${assessmentType} tamamlandı: ${serverAttempt.percentage}% (${serverAttempt.grade5}) — Jurnala yazıldı`
           : `Test tamamlandı! Nəticə: ${serverAttempt.percentage}% (Qiymət: ${serverAttempt.grade5})`,
         'success'
       );
 
       return { attempt: serverAttempt, gradedQuiz: res.gradedQuiz };
+    },
+    [apiRequest, showToast]
+  );
+
+  const gradeQuizAttempt = useCallback(
+    async (params: {
+      attemptId: string;
+      openScores: Record<string, number>;
+      openFeedback: Record<string, string>;
+    }): Promise<QuizAttempt | null> => {
+      const res = await apiRequest<{
+        attempt?: QuizAttempt;
+        gradeRecord?: import('../types/school').GradeRecord;
+        notification?: import('../types/school').NotificationItem;
+      }>(`/api/school/quiz-attempts/${encodeURIComponent(params.attemptId)}/grade`, {
+        method: 'PUT',
+        body: {
+          openScores: params.openScores,
+          openFeedback: params.openFeedback,
+        },
+      });
+      if (!res?.attempt) return null;
+
+      const updatedAttempt = res.attempt;
+      setState((prev) => {
+        let updatedGrades = prev.grades;
+        if (res.gradeRecord) {
+          const idx = prev.grades.findIndex((g) => g.id === res.gradeRecord!.id);
+          if (idx >= 0) {
+            updatedGrades = [...prev.grades];
+            updatedGrades[idx] = res.gradeRecord;
+          } else {
+            updatedGrades = [...prev.grades, res.gradeRecord];
+          }
+        }
+        return {
+          ...prev,
+          quizAttempts: prev.quizAttempts.map((a) =>
+            a.id === updatedAttempt.id ? updatedAttempt : a
+          ),
+          grades: updatedGrades,
+          notifications: res.notification
+            ? [res.notification, ...prev.notifications]
+            : prev.notifications,
+        };
+      });
+      showToast(
+        `Yoxlama təsdiqləndi: ${updatedAttempt.percentage}% (${updatedAttempt.grade5})`,
+        'success'
+      );
+      return updatedAttempt;
     },
     [apiRequest, showToast]
   );
@@ -2790,7 +2897,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const uploadSchoolFile = useCallback(
     async (
       file: File,
-      scope: 'news_image' | 'homework_attachment' | 'homework_submission'
+      scope: 'news_image' | 'homework_attachment' | 'homework_submission' | 'quiz_document'
     ): Promise<{
       ok: boolean;
       file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
@@ -2816,7 +2923,11 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           headers,
           body: JSON.stringify({
             fileName: file.name,
-            mimeType: file.type || 'application/octet-stream',
+            mimeType:
+              file.type ||
+              (file.name.toLowerCase().endsWith('.docx')
+                ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                : 'application/octet-stream'),
             dataBase64: dataUrl,
             scope,
           }),
@@ -2839,6 +2950,89 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     },
     [getBearerToken, showToast]
+  );
+
+  const parseQuizDocx = useCallback(
+    async (
+      file: File
+    ): Promise<{
+      ok: boolean;
+      questions?: import('../types/school').QuizQuestion[];
+      rawTextPreview?: string;
+      warnings?: string[];
+      uploadedFile?: {
+        id: string;
+        fileName: string;
+        mimeType: string;
+        sizeBytes: number;
+      };
+      error?: string;
+    }> => {
+      if (!file.name.toLowerCase().endsWith('.docx')) {
+        const msg = 'Zəhmət olmasa yalnız .docx (Word) faylı seçin.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+      if (file.size > 2.5 * 1024 * 1024) {
+        const msg = 'Fayl ölçüsü maksimum 2.5 MB ola bilər.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+      try {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Fayl oxunmadı.'));
+          reader.readAsDataURL(file);
+        });
+        const token = await getBearerToken();
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) headers.Authorization = `Bearer ${token}`;
+
+        const [parseRes, uploadRes] = await Promise.all([
+          fetch('/api/school/quizzes/parse-docx', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ fileName: file.name, dataBase64: dataUrl }),
+          }),
+          uploadSchoolFile(file, 'quiz_document'),
+        ]);
+
+        const parsedData = (await parseRes.json().catch(() => ({}))) as {
+          ok?: boolean;
+          questions?: import('../types/school').QuizQuestion[];
+          rawTextPreview?: string;
+          warnings?: string[];
+          error?: string;
+        };
+
+        if (!parseRes.ok || !parsedData.ok) {
+          const msg = parsedData.error || '.docx faylı oxunmadı.';
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+
+        return {
+          ok: true,
+          questions: parsedData.questions || [],
+          rawTextPreview: parsedData.rawTextPreview,
+          warnings: parsedData.warnings || [],
+          uploadedFile: uploadRes.ok && uploadRes.file
+            ? {
+                id: uploadRes.file.id,
+                fileName: uploadRes.file.fileName,
+                mimeType: uploadRes.file.mimeType,
+                sizeBytes: uploadRes.file.sizeBytes,
+              }
+            : undefined,
+        };
+      } catch {
+        const msg = '.docx faylı emal edilərkən xəta baş verdi.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+    },
+    [getBearerToken, showToast, uploadSchoolFile]
   );
 
   const downloadProtectedFile = useCallback(
@@ -3016,9 +3210,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       sendChatMessage,
       markConversationRead,
       createOnlineQuiz,
+      parseQuizDocx,
       verifyQuizPin,
+      startQuizSession,
       fetchQuizReview,
       submitQuizAttempt,
+      gradeQuizAttempt,
       addOlympiadEntry,
       addStemProject,
       isAssessmentLockActive,
@@ -3090,9 +3287,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       sendChatMessage,
       markConversationRead,
       createOnlineQuiz,
+      parseQuizDocx,
       verifyQuizPin,
+      startQuizSession,
       fetchQuizReview,
       submitQuizAttempt,
+      gradeQuizAttempt,
       addOlympiadEntry,
       addStemProject,
       isAssessmentLockActive,

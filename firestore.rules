@@ -19,10 +19,8 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerifiedUser() && (
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
-        request.auth.token.email == 'algorithmicazerbaijan@gmail.com'
-      );
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     function isTeacher() {
@@ -49,13 +47,18 @@ service cloud.firestore {
     match /users/{userId} {
       function isValidUserPublic(data) {
         return data.keys().hasAll(['uid', 'fullName', 'role', 'createdAt']) &&
-          data.keys().hasOnly(['uid', 'fullName', 'role', 'classId', 'parentId', 'createdAt', 'updatedAt']) &&
+          data.keys().hasOnly(['uid', 'fullName', 'role', 'classId', 'parentId', 'childClassIds', 'createdAt', 'updatedAt']) &&
           data.uid == userId &&
           isValidId(data.uid) &&
           data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
           data.role in ['student', 'teacher', 'parent', 'admin'] &&
           (!('classId' in data) || isValidId(data.classId)) &&
           (!('parentId' in data) || isValidId(data.parentId)) &&
+          (!('childClassIds' in data) || (
+            data.childClassIds is list &&
+            data.childClassIds.size() <= 10 &&
+            (data.childClassIds.size() == 0 || isValidId(data.childClassIds[0]))
+          )) &&
           data.createdAt is timestamp &&
           (!('updatedAt' in data) || data.updatedAt is timestamp);
       }
@@ -244,17 +247,49 @@ service cloud.firestore {
           data.updatedAt is timestamp;
       }
 
+      function canStudentOrParentReadHomework() {
+        return exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student' &&
+           'classId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId == resource.data.classId) ||
+          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent' &&
+           'childClassIds' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.childClassIds is list &&
+           resource.data.classId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.childClassIds)
+        );
+      }
+
+      function isOwnStudentCompletionToggleOnly() {
+        return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student' &&
+          'classId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId == resource.data.classId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completedByStudentIds', 'updatedAt']) &&
+          (
+            // Action A: Student adds ONLY request.auth.uid
+            (!(request.auth.uid in resource.data.completedByStudentIds) &&
+             (request.auth.uid in request.resource.data.completedByStudentIds) &&
+             request.resource.data.completedByStudentIds.size() == resource.data.completedByStudentIds.size() + 1 &&
+             request.resource.data.completedByStudentIds.removeAll(resource.data.completedByStudentIds).hasOnly([request.auth.uid]) &&
+             resource.data.completedByStudentIds.removeAll(request.resource.data.completedByStudentIds).size() == 0) ||
+            // Action B: Student removes ONLY request.auth.uid
+            ((request.auth.uid in resource.data.completedByStudentIds) &&
+             !(request.auth.uid in request.resource.data.completedByStudentIds) &&
+             request.resource.data.completedByStudentIds.size() == resource.data.completedByStudentIds.size() - 1 &&
+             resource.data.completedByStudentIds.removeAll(request.resource.data.completedByStudentIds).hasOnly([request.auth.uid]) &&
+             request.resource.data.completedByStudentIds.removeAll(resource.data.completedByStudentIds).size() == 0)
+          );
+      }
+
       allow get: if isValidId(homeworkId) && isVerifiedUser() && (
         isAdmin() ||
         isTeacher() ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId == resource.data.classId ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent'
+        canStudentOrParentReadHomework()
       );
       allow list: if isVerifiedUser() && (
         isAdmin() ||
         isTeacher() ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId == resource.data.classId ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent'
+        canStudentOrParentReadHomework()
       );
       allow create: if isVerifiedUser() &&
         isValidId(homeworkId) &&
@@ -269,8 +304,7 @@ service cloud.firestore {
         request.resource.data.updatedAt == request.time && (
           isAdmin() ||
           isTeacher() ||
-          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.classId == resource.data.classId &&
-           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completedByStudentIds', 'updatedAt']))
+          isOwnStudentCompletionToggleOnly()
         );
       allow delete: if isValidId(homeworkId) && isAdmin();
     }

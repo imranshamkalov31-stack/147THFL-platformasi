@@ -32,6 +32,10 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "childClassIds": {
+          "type": "array",
+          "description": "Bounded list of linked children class IDs for parent homework scoping (max 10)"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -42,6 +46,42 @@
         }
       },
       "required": ["uid", "fullName", "role", "createdAt"]
+    },
+    "AdminRoleMarker": {
+      "title": "AdminRoleMarker",
+      "description": "Server/admin-provisioned marker document granting director/admin access",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid"]
+    },
+    "TeacherRoleMarker": {
+      "title": "TeacherRoleMarker",
+      "description": "Admin-provisioned marker document granting teacher access",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid"]
     },
     "UserProfilePrivate": {
       "title": "UserProfilePrivate",
@@ -586,6 +626,14 @@
     }
   },
   "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRoleMarker" },
+      "description": "Admin/director role markers checked exclusively by isAdmin()"
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/TeacherRoleMarker" },
+      "description": "Teacher role markers checked by isTeacher()"
+    },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfilePublic" },
       "description": "Public profile directory document"

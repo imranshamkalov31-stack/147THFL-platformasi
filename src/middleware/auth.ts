@@ -6,11 +6,18 @@ import type { SchoolUser, UserRole } from '../types/school.ts';
 
 // Ephemeral in-memory fallback if SESSION_SECRET is unset (never hardcoded)
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
-const getSessionSecret = () => process.env['SESSION_SECRET'] || EPHEMERAL_SECRET;
+const configuredSessionSecret = (process.env['SESSION_SECRET'] || '').trim();
+if (!configuredSessionSecret || configuredSessionSecret.length < 32) {
+  console.warn(
+    '[SECURITY WARNING] SESSION_SECRET təyin olunmayıb və ya 32 simvoldan qısadır. Müvəqqəti yaddaş açarı istifadə olunur — server restartında mövcud sessiyalar sıfırlanacaq. Pilotdan əvvəl SESSION_SECRET təyin edin.'
+  );
+}
+const getSessionSecret = () => (configuredSessionSecret.length >= 32 ? configuredSessionSecret : EPHEMERAL_SECRET);
 
 export interface VerifiedSessionUser {
   uid: string;
   email: string;
+  emailVerified?: boolean;
   schoolUserId?: string;
   role: UserRole;
   provider: 'firebase' | 'portal';
@@ -91,6 +98,7 @@ export async function verifyBearerToken(
       verified: {
         uid: decoded.uid,
         email: decoded.email || '',
+        emailVerified: Boolean(decoded.email_verified),
         role: 'student',
         provider: 'firebase',
       },

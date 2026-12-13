@@ -65,19 +65,87 @@
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Custom modern thin scrollbar for sidebar */
+/* Theme-matched black & white scrollbars across the entire site */
+:root,
+html:not(.dark),
+html:not(.dark) * {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #ffffff;
+}
+
+html.dark,
+html.dark * {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #27272a #000000;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+*::-webkit-scrollbar-corner {
+  background: #ffffff;
+}
+
+html.dark *::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+html.dark *::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+  border: 2px solid #000000;
+}
+
+html.dark *::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
+
+html.dark *::-webkit-scrollbar-corner {
+  background: #000000;
+}
+
+/* Custom thin scrollbar for sidebars and scrollable panels */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
+  height: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+  background: #ffffff;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #cbd5e1;
   border-radius: 9999px;
+  border: 1px solid #ffffff;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #94a3b8;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: #000000;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border: 1px solid #000000;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
 }
 
 @media print {

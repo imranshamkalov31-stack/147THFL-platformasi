@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './src/loadEnv.ts';
 import crypto from 'crypto';
 import express from 'express';
 import http from 'http';
@@ -7,7 +7,8 @@ import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import {
-  authenticatePortalUser,
+  authenticatePortalUserDetailed,
+  buildAnonymizedMindAiContext,
   dbAddChildToParent,
   dbAddDailyGradeAndNotify,
   dbBroadcastClassNotification,
@@ -19,9 +20,11 @@ import {
   dbDeleteNewsItem,
   dbDeleteSchoolRoom,
   dbDeleteSubstitution,
+  dbGetActiveAssessmentLock,
   dbGetChatMessagesForUser,
   dbGetHomeworkSubmissionById,
   dbGetParentMessageById,
+  dbGetQuizAttemptById,
   dbGetQuizById,
   dbGetUploadedFileById,
   dbHasStudentQuizAttempt,
@@ -55,16 +58,20 @@ import {
   dbSendParentRiskNotification,
   dbSendUrgentBroadcast,
   dbSetStudentArchiveStatus,
+  dbStartAssessmentLock,
   dbToggleHomeworkForStudent,
   dbTransferStudentClass,
   dbUpdateDirectorAppointment,
   dbUpdateKsqBsqRecord,
+  dbUpdateQuizAttemptGradeAndSync,
   dbUpdateTeacherAssignments,
   dbUpsertHomeworkSubmission,
   dbUpsertNewsItem,
   dbUpsertTimetableSlot,
+  ensureSeeded,
   getSchoolUserById,
   getSchoolUserByRoleOrEmail,
+  getSensitiveTermsForUser,
   loadFullSchoolState,
   loadPublicSchoolSnapshot,
   loadScopedSchoolStateForUser,
@@ -79,6 +86,7 @@ import {
   signPortalSessionToken,
 } from './src/middleware/auth.ts';
 import { scoreToFivePointGrade } from './src/utils/grading.ts';
+import { parseDocxQuizBuffer } from './src/utils/docxQuizParser.ts';
 import {
   isValidEmail,
   isValidId,
@@ -169,20 +177,40 @@ function parseAllowedOrigins(): Set<string> {
 function isOriginAllowed(
   origin: string | undefined,
   hostHeader: string | undefined,
-  allowedOrigins: Set<string>
+  allowedOrigins: Set<string>,
+  forwardedHostHeader?: string | string[]
 ): boolean {
   if (!origin) return true;
   try {
     const parsed = new URL(origin);
-    if (hostHeader && parsed.host === hostHeader) {
+    const hosts = [
+      hostHeader,
+      typeof forwardedHostHeader === 'string'
+        ? forwardedHostHeader.split(',')[0]?.trim()
+        : Array.isArray(forwardedHostHeader)
+        ? forwardedHostHeader[0]?.trim()
+        : undefined,
+    ].filter((h): h is string => Boolean(h));
+
+    if (hosts.some((h) => parsed.host === h)) {
       return isProd ? parsed.protocol === 'https:' : true;
     }
     if (allowedOrigins.has(parsed.origin)) {
       return true;
     }
+    const hostname = parsed.hostname.toLowerCase();
+    if (
+      parsed.protocol === 'https:' &&
+      (hostname === 'ai.studio' ||
+        hostname.endsWith('.ai.studio') ||
+        hostname === 'run.app' ||
+        hostname.endsWith('.run.app'))
+    ) {
+      return true;
+    }
     if (
       !isProd &&
-      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+      (hostname === 'localhost' || hostname === '127.0.0.1')
     ) {
       return true;
     }
@@ -264,20 +292,24 @@ function consumeMindAiDailyQuota(userId: string): { allowed: boolean; remaining:
   return { allowed: true, remaining: Math.max(0, MIND_AI_DAILY_LIMIT - existing.count) };
 }
 
-function scrubAiPrivacyData(text: string, fullName?: string): string {
+function scrubAiPrivacyData(text: string, sensitiveTerms: string[] = []): string {
   let cleaned = text
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[e-poçt gizlədildi]')
     .replace(/(?:\+?\d[\d\s\-()]{6,}\d)/g, '[əlaqə gizlədildi]')
     .replace(/\b(?:GPA|KSQ|BSQ|Yarımillik)\s*[:=]\s*[^\n.|;]+/gi, '[qiymət gizlədildi]');
 
-  if (fullName && fullName.trim().length >= 3) {
-    const escaped = fullName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    cleaned = cleaned.replace(new RegExp(escaped, 'gi'), '[istifadəçi]');
+  for (const term of sensitiveTerms) {
+    const cleanTerm = term.trim();
+    if (cleanTerm.length >= 3) {
+      const escaped = cleanTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      cleaned = cleaned.replace(new RegExp(escaped, 'gi'), '[məxfi məlumat]');
+    }
   }
   return cleaned;
 }
 
 export async function createConfiguredApp() {
+  await ensureSeeded();
   const app = express();
   const allowedOrigins = parseAllowedOrigins();
 
@@ -319,9 +351,22 @@ export async function createConfiguredApp() {
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (origin) {
-      if (!isOriginAllowed(origin, req.headers.host, allowedOrigins)) {
+      if (
+        !isOriginAllowed(
+          origin,
+          req.headers.host,
+          allowedOrigins,
+          req.headers['x-forwarded-host']
+        )
+      ) {
         if (req.path.startsWith('/api')) {
-          res.status(403).json({ error: 'Forbidden: Origin not allowed.' });
+          console.warn(
+            `[CORS BLOCKED] method=${req.method} path=${req.path} origin=${origin} host=${req.headers.host || ''} forwardedHost=${String(req.headers['x-forwarded-host'] || '')}`
+          );
+          res.status(403).json({
+            error: 'Sorğu mənbəyi (Origin) təhlükəsizlik siyasəti tərəfindən qəbul edilmədi.',
+            code: 'ORIGIN_NOT_ALLOWED',
+          });
           return;
         }
       } else {
@@ -365,15 +410,53 @@ export async function createConfiguredApp() {
   app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
     try {
       const { email, password } = (req.body || {}) as { email?: string; password?: string };
-      if (!email || !password || !isValidEmail(email)) {
-        res.status(400).json({ error: 'Keçərli e-poçt ünvanı və şifrə tələb olunur.' });
+      const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+      if (!normalizedEmail || !password || !isValidEmail(normalizedEmail)) {
+        console.warn(
+          `[AUTH LOGIN FAILED] reason=invalid_input email=${normalizedEmail || '(empty)'} hasPassword=${Boolean(password)}`
+        );
+        res.status(400).json({
+          error: 'Keçərli e-poçt ünvanı və şifrə daxil edin.',
+          code: 'INVALID_INPUT',
+        });
         return;
       }
-      const user = await authenticatePortalUser(email, password);
-      if (!user) {
-        res.status(401).json({ error: 'E-poçt ünvanı və ya şifrə yanlışdır.' });
+
+      const authResult = await authenticatePortalUserDetailed(normalizedEmail, password);
+      if (!authResult.ok) {
+        const failure = authResult;
+        console.warn(
+          `[AUTH LOGIN FAILED] reason=${failure.reason} email=${failure.email} userId=${failure.userId || 'none'} role=${failure.role || 'none'}`
+        );
+        if (failure.reason === 'user_archived') {
+          res.status(403).json({
+            error: 'Bu hesab deaktiv edilib (arxivləşdirilib). Direktorla əlaqə saxlayın.',
+            code: 'USER_ARCHIVED',
+          });
+          return;
+        }
+        if (failure.reason === 'user_not_found') {
+          res.status(401).json({
+            error: 'Bu e-poçt ünvanı ilə qeydiyyatlı hesab tapılmadı.',
+            code: 'USER_NOT_FOUND',
+          });
+          return;
+        }
+        if (failure.reason === 'missing_password_hash') {
+          res.status(401).json({
+            error: 'Bu hesab üçün şifrə təyin edilməyib. Direktorla əlaqə saxlayın.',
+            code: 'MISSING_PASSWORD_HASH',
+          });
+          return;
+        }
+        res.status(401).json({
+          error: 'Daxil etdiyiniz şifrə yanlışdır.',
+          code: 'PASSWORD_MISMATCH',
+        });
         return;
       }
+
+      const user = authResult.user;
       const token = signPortalSessionToken({
         schoolUserId: user.id,
         email: user.email,
@@ -383,7 +466,8 @@ export async function createConfiguredApp() {
       res.json({ token, user, state });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Giriş zamanı xəta baş verdi.';
-      res.status(500).json({ error: message });
+      console.error('[AUTH LOGIN ERROR]', err);
+      res.status(500).json({ error: `Server giriş xətası: ${message}` });
     }
   });
 
@@ -534,6 +618,10 @@ export async function createConfiguredApp() {
           res.status(404).json({ error: 'Şagird tapılmadı.' });
           return;
         }
+        if (student.classId && student.classId !== body.classId) {
+          res.status(400).json({ error: 'Şagird seçilmiş sinfə aid deyil.' });
+          return;
+        }
         const result = await dbAddDailyGradeAndNotify({
           studentId: body.studentId!,
           classId: body.classId!,
@@ -583,6 +671,15 @@ export async function createConfiguredApp() {
           res.status(403).json({ error: 'Bu sinif üzrə KSQ/BSQ yeniləmək icazəniz yoxdur.' });
           return;
         }
+        const student = await getSchoolUserById(body.studentId!);
+        if (!student || student.role !== 'student') {
+          res.status(404).json({ error: 'Şagird tapılmadı.' });
+          return;
+        }
+        if (student.classId && student.classId !== body.classId) {
+          res.status(400).json({ error: 'Şagird seçilmiş sinfə aid deyil.' });
+          return;
+        }
         const cleanKsq = body.ksq
           .slice(0, 12)
           .map(Number)
@@ -599,14 +696,13 @@ export async function createConfiguredApp() {
           ksq: cleanKsq,
           bsq: Number.isNaN(cleanBsq as number) ? null : cleanBsq,
         });
-        const student = await getSchoolUserById(body.studentId!);
         await dbInsertAuditLog({
           id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
           timestamp: getNowDateTimeStr(),
           actorName: req.schoolUser?.fullName || 'Müəllim',
           actorRole: req.schoolUser?.role || 'teacher',
           actionType: 'Qiymət yenilənməsi',
-          targetSummary: `${student?.fullName || body.studentId} · ${subjectClean}`,
+          targetSummary: `${student.fullName} · ${subjectClean}`,
           details: `KSQ: [${cleanKsq.join(', ')}] · BSQ: ${gradeRecord.bsq ?? '—'}`,
         });
         res.json({ ok: true, gradeRecord });
@@ -780,6 +876,13 @@ export async function createConfiguredApp() {
         if (req.schoolUser?.role === 'teacher' && !canTeacherAccessClass(req.schoolUser, hw.classId)) {
           res.status(403).json({ error: 'Bu sinfin tapşırığını dəyişmək icazəniz yoxdur.' });
           return;
+        }
+        if (req.schoolUser?.role !== 'student') {
+          const targetStudent = await getSchoolUserById(targetStudentId!);
+          if (!targetStudent || targetStudent.role !== 'student' || targetStudent.classId !== hw.classId) {
+            res.status(400).json({ error: 'Şagird bu ev tapşırığının sinfinə aid deyil.' });
+            return;
+          }
         }
         const completedByStudentIds = await dbToggleHomeworkForStudent(
           body.homeworkId!,
@@ -1016,10 +1119,18 @@ export async function createConfiguredApp() {
         }
         const allowedTypes: ParentMessage['type'][] = ['İcazə ərizəsi', 'Müraciət'];
         const safeType = allowedTypes.includes(body.type) ? body.type : 'Müraciət';
+        const resolvedParentId =
+          req.schoolUser?.role === 'parent'
+            ? req.schoolUser.id
+            : student.parentId || req.schoolUser?.id || '';
+        const resolvedParentUser =
+          resolvedParentId && resolvedParentId !== req.schoolUser?.id
+            ? await getSchoolUserById(resolvedParentId)
+            : req.schoolUser;
         const newMsg: ParentMessage = {
           id: `msg_${Date.now()}`,
-          parentId: req.schoolUser?.role === 'parent' ? req.schoolUser.id : body.parentId,
-          parentName: req.schoolUser?.fullName || sanitizePlainText(body.parentName, { maxLength: 100 }),
+          parentId: resolvedParentId,
+          parentName: resolvedParentUser?.fullName || req.schoolUser?.fullName || 'Valideyn',
           studentId: student.id,
           studentName: student.fullName,
           classId: student.classId || body.classId,
@@ -1124,8 +1235,12 @@ export async function createConfiguredApp() {
           return;
         }
         const student = await getSchoolUserById(body.studentId!);
-        if (!student) {
+        if (!student || student.role !== 'student') {
           res.status(404).json({ error: 'Şagird tapılmadı.' });
+          return;
+        }
+        if (student.classId && !canTeacherAccessClass(req.schoolUser, student.classId)) {
+          res.status(403).json({ error: 'Bu sinfin şagirdi üçün risk xəbərdarlığı göndərmək icazəniz yoxdur.' });
           return;
         }
         const reasonsClean = Array.isArray(body.reasons)
@@ -1202,14 +1317,29 @@ export async function createConfiguredApp() {
           : '';
         const resolvedParentId = safeRole === 'student' && parentId && isValidId(parentId) ? parentId : undefined;
         const newUser: SchoolUser = {
-          ...body,
           id: `u_${safeRole}_${Date.now()}`,
           fullName: fullNameClean,
           email: normalizedEmail,
           password: rawPassword,
           role: safeRole,
+          classId: safeRole === 'student' && isValidId(body.classId) ? body.classId : undefined,
           parentId: resolvedParentId,
-          subject: body.subject ? sanitizePlainText(body.subject, { maxLength: 80 }) : undefined,
+          subject:
+            safeRole === 'teacher' && body.subject
+              ? sanitizePlainText(body.subject, { maxLength: 80 })
+              : undefined,
+          homeroomClassId:
+            safeRole === 'teacher' && isValidId(body.homeroomClassId)
+              ? body.homeroomClassId
+              : undefined,
+          teachingClassIds:
+            safeRole === 'teacher' && Array.isArray(body.teachingClassIds)
+              ? body.teachingClassIds.filter((cid) => isValidId(cid)).slice(0, 20)
+              : undefined,
+          childIds:
+            safeRole === 'parent' && Array.isArray(body.childIds)
+              ? body.childIds.filter((cid) => isValidId(cid)).slice(0, 10)
+              : undefined,
           phone: body.phone ? sanitizePlainText(body.phone, { maxLength: 32 }) : undefined,
         };
         await dbCreateUser(newUser);
@@ -1731,7 +1861,44 @@ export async function createConfiguredApp() {
     }
   );
 
-  // Quizzes, PIN verification, Review & Kiosk Attempts
+  // Quizzes, Word (.docx) import, PIN verification, Review, Kiosk Attempts & Manual Grading
+  app.post(
+    '/api/school/quizzes/parse-docx',
+    requireAuth,
+    requireRole('teacher', 'admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const body = (req.body || {}) as { fileName?: string; dataBase64?: string };
+        const fileName = sanitizePlainText(body.fileName, { maxLength: 160 });
+        if (!fileName.toLowerCase().endsWith('.docx')) {
+          res.status(400).json({ error: 'Zəhmət olmasa yalnız .docx (Word) faylı seçin.' });
+          return;
+        }
+        if (typeof body.dataBase64 !== 'string' || !body.dataBase64.trim()) {
+          res.status(400).json({ error: 'Fayl məzmunu boşdur.' });
+          return;
+        }
+        const strippedBase64 = body.dataBase64.includes(',')
+          ? body.dataBase64.slice(body.dataBase64.indexOf(',') + 1).trim()
+          : body.dataBase64.trim();
+        if (!/^[A-Za-z0-9+/=\s]+$/.test(strippedBase64)) {
+          res.status(400).json({ error: 'Fayl formatı düzgün deyil.' });
+          return;
+        }
+        const buf = Buffer.from(strippedBase64.replace(/\s+/g, ''), 'base64');
+        if (buf.length === 0 || buf.length > 2.5 * 1024 * 1024) {
+          res.status(400).json({ error: 'Fayl ölçüsü maksimum 2.5 MB ola bilər.' });
+          return;
+        }
+        const parsed = await parseDocxQuizBuffer(buf);
+        res.json({ ok: true, ...parsed });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : '.docx faylı oxunmadı.';
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
   app.post(
     '/api/school/quizzes',
     requireAuth,
@@ -1755,20 +1922,75 @@ export async function createConfiguredApp() {
           res.status(403).json({ error: 'Bu sinfə test əlavə etmək icazəniz yoxdur.' });
           return;
         }
-        const cleanQuestions = body.questions.slice(0, 60).map((q, idx) => {
-          const opts = Array.isArray(q.options)
-            ? q.options.slice(0, 6).map((o) => sanitizePlainText(o, { maxLength: 300 }))
-            : [];
-          const cIdx = Number(q.correctIndex);
-          return {
-            id: isValidId(q.id) ? q.id : `q_${Date.now()}_${idx}`,
-            text: sanitizePlainText(q.text, { maxLength: 1000, multiline: true }),
-            options: opts,
-            correctIndex:
-              Number.isInteger(cIdx) && cIdx >= 0 && cIdx < opts.length ? cIdx : 0,
-            explanation: sanitizePlainText(q.explanation, { maxLength: 600, multiline: true }) || undefined,
-          };
-        });
+        const cleanQuestions = body.questions
+          .slice(0, 60)
+          .map((q, idx) => {
+            const qType = q.type === 'open' ? ('open' as const) : ('mcq' as const);
+            const points = Math.min(20, Math.max(1, Math.round(Number(q.points) || 1)));
+            const textClean = sanitizePlainText(q.text, { maxLength: 1000, multiline: true });
+            const explanationClean =
+              sanitizePlainText(q.explanation, { maxLength: 600, multiline: true }) || undefined;
+
+            if (qType === 'open') {
+              return {
+                id: isValidId(q.id) ? q.id : `q_${Date.now()}_${idx}`,
+                type: 'open' as const,
+                text: textClean,
+                options: [],
+                correctIndex: -1,
+                expectedAnswer:
+                  sanitizePlainText(q.expectedAnswer, { maxLength: 1000, multiline: true }) ||
+                  undefined,
+                points,
+                explanation: explanationClean,
+              };
+            }
+
+            const opts = Array.isArray(q.options)
+              ? q.options.slice(0, 6).map((o) => sanitizePlainText(o, { maxLength: 300 }))
+              : [];
+            const cIdx = Number(q.correctIndex);
+            return {
+              id: isValidId(q.id) ? q.id : `q_${Date.now()}_${idx}`,
+              type: 'mcq' as const,
+              text: textClean,
+              options: opts,
+              correctIndex:
+                Number.isInteger(cIdx) && cIdx >= 0 && cIdx < opts.length ? cIdx : 0,
+              points,
+              explanation: explanationClean,
+            };
+          })
+          .filter(
+            (q) =>
+              Boolean(q.text) &&
+              (q.type === 'open' || (q.options.length >= 2 && q.options.every((o) => o !== '')))
+          );
+
+        if (cleanQuestions.length === 0) {
+          res.status(400).json({ error: 'Ən azı bir düzgün tərtib edilmiş sual tələb olunur.' });
+          return;
+        }
+
+        let attachmentFields: Pick<
+          OnlineQuiz,
+          'attachmentFileId' | 'attachmentFileName' | 'attachmentMimeType' | 'attachmentSizeBytes'
+        > = {};
+        if (isValidId(body.attachmentFileId)) {
+          const uploaded = await dbGetUploadedFileById(body.attachmentFileId!);
+          if (
+            uploaded &&
+            (uploaded.uploadedByUserId === req.schoolUser?.id || req.schoolUser?.role === 'admin')
+          ) {
+            attachmentFields = {
+              attachmentFileId: uploaded.id,
+              attachmentFileName: uploaded.fileName,
+              attachmentMimeType: uploaded.mimeType,
+              attachmentSizeBytes: uploaded.sizeBytes,
+            };
+          }
+        }
+
         const cleanPin = body.accessPin
           ? sanitizePlainText(body.accessPin, { maxLength: 24 })
           : undefined;
@@ -1786,6 +2008,7 @@ export async function createConfiguredApp() {
           accessPin: cleanPin || undefined,
           hasAccessPin: Boolean(cleanPin),
           syncToJournal: Boolean(body.syncToJournal),
+          ...attachmentFields,
           createdByTeacherId: req.schoolUser?.id || body.createdByTeacherId,
           createdByName: req.schoolUser?.fullName || body.createdByName,
           createdAt: getTodayStr(),
@@ -1824,6 +2047,12 @@ export async function createConfiguredApp() {
           res.status(403).json({ error: 'Daxil etdiyiniz imtahan PIN kodu yanlışdır.' });
           return;
         }
+        if (
+          req.schoolUser.role === 'student' &&
+          (quiz.kioskRequired || quiz.assessmentType === 'KSQ' || quiz.assessmentType === 'BSQ')
+        ) {
+          dbStartAssessmentLock(req.schoolUser.id, quiz.id, quiz.title, quiz.durationMinutes);
+        }
         const includeAnswers = req.schoolUser.role === 'teacher' || req.schoolUser.role === 'admin';
         res.json({ ok: true, quiz: sanitizeQuizForStudent(quiz, includeAnswers) });
       } catch (err) {
@@ -1832,6 +2061,38 @@ export async function createConfiguredApp() {
       }
     }
   );
+
+  // Server-authoritative KSQ/BSQ / Kiosk assessment lock registration
+  app.post('/api/school/quizzes/start', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const body = (req.body || {}) as { quizId?: string };
+      if (!isValidId(body.quizId) || !req.schoolUser) {
+        res.status(400).json({ error: 'Test identifikatoru tələb olunur.' });
+        return;
+      }
+      const quiz = await dbGetQuizById(body.quizId!);
+      if (!quiz) {
+        res.status(404).json({ error: 'Test tapılmadı.' });
+        return;
+      }
+      if (req.schoolUser.role === 'student' && quiz.classId !== req.schoolUser.classId) {
+        res.status(403).json({ error: 'Bu test sizin sinfə aid deyil.' });
+        return;
+      }
+      const shouldLock =
+        req.schoolUser.role === 'student' &&
+        (Boolean(quiz.kioskRequired) ||
+          quiz.assessmentType === 'KSQ' ||
+          quiz.assessmentType === 'BSQ');
+      if (shouldLock) {
+        dbStartAssessmentLock(req.schoolUser.id, quiz.id, quiz.title, quiz.durationMinutes);
+      }
+      res.json({ ok: true, locked: shouldLock });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'İmtahan sessiyası başladılmadı.';
+      res.status(500).json({ error: message });
+    }
+  });
 
   app.get('/api/school/quizzes/:id/review', requireAuth, async (req: AuthRequest, res) => {
     try {
@@ -1874,6 +2135,7 @@ export async function createConfiguredApp() {
       const body = req.body as {
         quizId?: string;
         answers?: Record<string, number>;
+        openAnswers?: Record<string, string>;
         kioskUsed?: boolean;
         tabSwitchCount?: number;
       };
@@ -1898,8 +2160,25 @@ export async function createConfiguredApp() {
       }
 
       const cleanAnswers: Record<string, number> = {};
+      const cleanOpenAnswers: Record<string, string> = {};
       let score = 0;
+      let maxScore = 0;
+      let hasOpenQuestions = false;
+
       quiz.questions.forEach((q) => {
+        const qPoints = q.points ?? 1;
+        maxScore += qPoints;
+        if (q.type === 'open') {
+          hasOpenQuestions = true;
+          const rawOpen = body.openAnswers?.[q.id];
+          if (typeof rawOpen === 'string' && rawOpen.trim()) {
+            cleanOpenAnswers[q.id] = sanitizePlainText(rawOpen, {
+              maxLength: 2500,
+              multiline: true,
+            });
+          }
+          return;
+        }
         const chosen = body.answers?.[q.id];
         if (
           typeof chosen === 'number' &&
@@ -1908,11 +2187,12 @@ export async function createConfiguredApp() {
           chosen < q.options.length
         ) {
           cleanAnswers[q.id] = chosen;
-          if (chosen === q.correctIndex) score++;
+          if (chosen === q.correctIndex) score += qPoints;
         }
       });
-      const maxScore = quiz.questions.length || 1;
-      const percentage = Math.round((score / maxScore) * 100);
+
+      const safeMaxScore = maxScore > 0 ? maxScore : 1;
+      const percentage = Math.round((score / safeMaxScore) * 100);
       const grade5 = scoreToFivePointGrade(percentage);
       const assessmentType = quiz.assessmentType || 'Practice';
       const shouldSync =
@@ -1925,8 +2205,12 @@ export async function createConfiguredApp() {
         studentId: req.schoolUser.id,
         studentName: req.schoolUser.fullName,
         answers: cleanAnswers,
+        openAnswers: hasOpenQuestions ? cleanOpenAnswers : undefined,
+        openScores: hasOpenQuestions ? {} : undefined,
+        openFeedback: hasOpenQuestions ? {} : undefined,
+        pendingManualReview: hasOpenQuestions,
         score,
-        maxScore,
+        maxScore: safeMaxScore,
         percentage,
         grade5,
         completedAt: getNowDateTimeStr(),
@@ -1955,6 +2239,91 @@ export async function createConfiguredApp() {
     }
   });
 
+  app.put(
+    '/api/school/quiz-attempts/:id/grade',
+    requireAuth,
+    requireRole('teacher', 'admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const attemptId = req.params.id;
+        if (!isValidId(attemptId) || !req.schoolUser) {
+          res.status(400).json({ error: 'Nəticə identifikatoru düzgün deyil.' });
+          return;
+        }
+        const existingAttempt = await dbGetQuizAttemptById(attemptId);
+        if (!existingAttempt) {
+          res.status(404).json({ error: 'Şagirdin test nəticəsi tapılmadı.' });
+          return;
+        }
+        const quiz = await dbGetQuizById(existingAttempt.quizId);
+        if (!quiz) {
+          res.status(404).json({ error: 'Əlaqəli test tapılmadı.' });
+          return;
+        }
+        if (!canTeacherAccessClass(req.schoolUser, quiz.classId)) {
+          res.status(403).json({ error: 'Bu sinfin testini yoxlamaq icazəniz yoxdur.' });
+          return;
+        }
+
+        const body = (req.body || {}) as {
+          openScores?: Record<string, number>;
+          openFeedback?: Record<string, string>;
+        };
+        const rawScores = body.openScores && typeof body.openScores === 'object' ? body.openScores : {};
+        const rawFeedback =
+          body.openFeedback && typeof body.openFeedback === 'object' ? body.openFeedback : {};
+
+        const cleanOpenScores: Record<string, number> = {};
+        const cleanOpenFeedback: Record<string, string> = {};
+        let totalScore = 0;
+        let maxScore = 0;
+
+        for (const q of quiz.questions) {
+          const qPoints = q.points ?? 1;
+          maxScore += qPoints;
+          if (q.type === 'open') {
+            const submitted = Number(rawScores[q.id]);
+            const clamped = Number.isFinite(submitted)
+              ? Math.min(qPoints, Math.max(0, Math.round(submitted * 10) / 10))
+              : 0;
+            cleanOpenScores[q.id] = clamped;
+            totalScore += clamped;
+            const fb = sanitizePlainText(rawFeedback[q.id], { maxLength: 600, multiline: true });
+            if (fb) cleanOpenFeedback[q.id] = fb;
+          } else {
+            const chosen = existingAttempt.answers?.[q.id];
+            if (typeof chosen === 'number' && chosen === q.correctIndex) {
+              totalScore += qPoints;
+            }
+          }
+        }
+
+        const safeMaxScore = maxScore > 0 ? maxScore : 1;
+        const roundedScore = Math.round(totalScore * 10) / 10;
+        const percentage = Math.min(100, Math.max(0, Math.round((roundedScore / safeMaxScore) * 100)));
+        const grade5 = scoreToFivePointGrade(percentage);
+
+        const updated = await dbUpdateQuizAttemptGradeAndSync({
+          attemptId,
+          quiz,
+          openScores: cleanOpenScores,
+          openFeedback: cleanOpenFeedback,
+          score: roundedScore,
+          maxScore: safeMaxScore,
+          percentage,
+          grade5,
+          teacherName: req.schoolUser.fullName,
+          dateTime: getNowDateTimeStr(),
+        });
+
+        res.json({ ok: true, ...updated });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Qiymətləndirmə yadda saxlanılmadı.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
   // Olympiad & STEM League
   app.post(
     '/api/school/olympiads',
@@ -1978,8 +2347,12 @@ export async function createConfiguredApp() {
           return;
         }
         const student = await getSchoolUserById(body.studentId!);
-        if (!student) {
+        if (!student || student.role !== 'student') {
           res.status(404).json({ error: 'Şagird tapılmadı.' });
+          return;
+        }
+        if (student.classId && !canTeacherAccessClass(req.schoolUser, student.classId)) {
+          res.status(403).json({ error: 'Bu sinfin şagirdi üçün olimpiada qeydiyyatı icazəniz yoxdur.' });
           return;
         }
         const full = await loadFullSchoolState();
@@ -2386,12 +2759,13 @@ export async function createConfiguredApp() {
         fileName?: string;
         mimeType?: string;
         dataBase64?: string;
-        scope?: 'news_image' | 'homework_attachment' | 'homework_submission';
+        scope?: 'news_image' | 'homework_attachment' | 'homework_submission' | 'quiz_document';
       };
       const scope =
         body.scope === 'news_image' ||
         body.scope === 'homework_attachment' ||
-        body.scope === 'homework_submission'
+        body.scope === 'homework_submission' ||
+        body.scope === 'quiz_document'
           ? body.scope
           : 'homework_submission';
 
@@ -2400,11 +2774,11 @@ export async function createConfiguredApp() {
         return;
       }
       if (
-        scope === 'homework_attachment' &&
+        (scope === 'homework_attachment' || scope === 'quiz_document') &&
         req.schoolUser.role !== 'teacher' &&
         req.schoolUser.role !== 'admin'
       ) {
-        res.status(403).json({ error: 'Tapşırıq faylı yalnız müəllim və ya direktor tərəfindən yüklənə bilər.' });
+        res.status(403).json({ error: 'Sənəd yalnız müəllim və ya direktor tərəfindən yüklənə bilər.' });
         return;
       }
 
@@ -2513,9 +2887,13 @@ export async function createConfiguredApp() {
         const isOwner = file.uploadedByUserId === req.schoolUser.id;
         if (!isOwner && !file.isPublic) {
           const full = await loadFullSchoolState();
-          const isClassAttachment = full.homeworks.some(
-            (h) => h.classId === req.schoolUser?.classId && h.attachmentFileId === file.id
-          );
+          const isClassAttachment =
+            full.homeworks.some(
+              (h) => h.classId === req.schoolUser?.classId && h.attachmentFileId === file.id
+            ) ||
+            full.quizzes.some(
+              (q) => q.classId === req.schoolUser?.classId && q.attachmentFileId === file.id
+            );
           if (!isClassAttachment) {
             res.status(403).json({ error: 'Bu faylı yükləmək icazəniz yoxdur.' });
             return;
@@ -2530,6 +2908,7 @@ export async function createConfiguredApp() {
         const allowed =
           file.isPublic ||
           full.homeworks.some((h) => childrenClasses.has(h.classId) && h.attachmentFileId === file.id) ||
+          full.quizzes.some((q) => childrenClasses.has(q.classId) && q.attachmentFileId === file.id) ||
           full.homeworkSubmissions.some((s) => childSet.has(s.studentId) && s.fileId === file.id);
         if (!allowed) {
           res.status(403).json({ error: 'Bu faylı yükləmək icazəniz yoxdur.' });
@@ -2733,8 +3112,12 @@ export async function createConfiguredApp() {
           return;
         }
         const student = await getSchoolUserById(body.studentId!);
-        if (!student) {
+        if (!student || student.role !== 'student') {
           res.status(404).json({ error: 'Şagird tapılmadı.' });
+          return;
+        }
+        if (student.classId && !canTeacherAccessClass(req.schoolUser, student.classId)) {
+          res.status(403).json({ error: 'Bu sinfin şagirdi üçün intizam/tərif qeydi icazəniz yoxdur.' });
           return;
         }
         const allowedTypes: DisciplineRecordType[] = ['Tərif', 'Olimpiada', 'İntizam'];
@@ -2981,13 +3364,13 @@ export async function createConfiguredApp() {
       const body = (req.body || {}) as {
         messages?: { role: 'user' | 'model'; text: string }[];
         lang?: 'az' | 'ru' | 'en';
-        contextSummary?: string;
-        assessmentActive?: boolean;
       };
 
       const lang = body.lang === 'ru' || body.lang === 'en' ? body.lang : 'az';
 
-      if (body.assessmentActive) {
+      // Enforce KSQ/BSQ lock exclusively from server-tracked active assessment session
+      const serverLock = dbGetActiveAssessmentLock(req.schoolUser.id);
+      if (serverLock.active) {
         const lockMsg =
           lang === 'ru'
             ? 'Во время экзамена KSQ/BSQ ассистент Mind AI временно отключён.'
@@ -2996,12 +3379,14 @@ export async function createConfiguredApp() {
             : 'KSQ / BSQ imtahanı zamanı Mind AI akademik dürüstlük qaydalarına uyğun olaraq müvəqqəti deaktiv edilib.';
         res.status(403).json({
           error: lockMsg,
+          code: 'ASSESSMENT_LOCKED',
           dailyLimit: MIND_AI_DAILY_LIMIT,
           remaining: getMindAiRemainingForUser(req.schoolUser.id),
         });
         return;
       }
 
+      const sensitiveTerms = await getSensitiveTermsForUser(req.schoolUser);
       const incomingMessages = Array.isArray(body.messages) ? body.messages : [];
       const cleanedMessages = incomingMessages
         .filter((m) => m && typeof m.text === 'string' && m.text.trim().length > 0)
@@ -3010,7 +3395,7 @@ export async function createConfiguredApp() {
           role: m.role === 'model' ? 'model' : 'user',
           text: scrubAiPrivacyData(
             sanitizePlainText(m.text, { maxLength: 3500, multiline: true }),
-            req.schoolUser?.fullName
+            sensitiveTerms
           ),
         }))
         .filter((m) => m.text.length > 0);
@@ -3057,15 +3442,9 @@ export async function createConfiguredApp() {
         return;
       }
 
-      // Derive role exclusively from session; keep student/parent names, grades, and contacts out of AI prompts
+      // Derive role and zero-PII academic context exclusively on the server (never trust client contextSummary)
       const userRole = req.schoolUser.role;
-      const contextSummary = scrubAiPrivacyData(
-        sanitizePlainText(body.contextSummary, {
-          maxLength: 1600,
-          multiline: true,
-        }),
-        req.schoolUser.fullName
-      );
+      const contextSummary = await buildAnonymizedMindAiContext(req.schoolUser);
 
       const languageRule =
         lang === 'ru'
@@ -3214,7 +3593,12 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
     server,
     path: '/ws',
     verifyClient: ({ origin, req }: { origin: string; req: http.IncomingMessage }) =>
-      isOriginAllowed(origin, req.headers.host, allowedOrigins),
+      isOriginAllowed(
+        origin,
+        req.headers.host,
+        allowedOrigins,
+        req.headers['x-forwarded-host']
+      ),
   });
 
   const wsUsers = new Map<WebSocket, SchoolUser>();
