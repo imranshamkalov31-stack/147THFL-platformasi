@@ -139,16 +139,34 @@ export interface ExamItem {
   topics: string;
 }
 
+export type LibraryResourceType =
+  | 'PDF Konspekt'
+  | 'DOCX Material'
+  | 'Təqdimat (PPTX)'
+  | 'Test Toplusu'
+  | 'Laboratoriya'
+  | 'Şəkil / Sxem'
+  | 'Video Dərs'
+  | 'Elektron Link';
+
 export interface LibraryResource {
   id: string;
   subject: string;
   gradeLevel: string;
   title: string;
   author: string;
-  type: 'PDF Konspekt' | 'Video Dərs' | 'Test Toplusu' | 'Laboratoriya';
+  type: LibraryResourceType;
   pagesOrDuration: string;
   summary: string;
   contentPreview: string;
+  attachmentFileId?: string;
+  attachmentFileName?: string;
+  attachmentMimeType?: string;
+  attachmentSizeBytes?: number;
+  externalUrl?: string;
+  uploadedByUserId?: string;
+  uploadedByRole?: UserRole;
+  createdAt?: string;
 }
 
 export type NewsCategory = 'Xəbərlər' | 'Elanlar' | 'Nailiyyətlər';

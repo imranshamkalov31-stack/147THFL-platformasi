@@ -153,8 +153,13 @@ export function localizeStatus(status: string, lang: AppLanguage): string {
 
 const LIB_TYPE_MAP: Record<string, { ru: string; en: string }> = {
   'PDF Konspekt': { ru: 'PDF-конспект', en: 'PDF Summary' },
-  Laboratoriya: { ru: 'Лаборатория', en: 'Lab Guide' },
+  'DOCX Material': { ru: 'Документ DOCX', en: 'DOCX Document' },
+  'Təqdimat (PPTX)': { ru: 'Презентация (PPTX)', en: 'Presentation (PPTX)' },
   'Test Toplusu': { ru: 'Сборник тестов', en: 'Test Bank' },
+  Laboratoriya: { ru: 'Лаборатория', en: 'Lab Guide' },
+  'Şəkil / Sxem': { ru: 'Изображение / схема', en: 'Image / Diagram' },
+  'Video Dərs': { ru: 'Видеоурок', en: 'Video Lesson' },
+  'Elektron Link': { ru: 'Веб-ссылка', en: 'Web Link' },
 };
 
 export function localizeLibraryType(type: string, lang: AppLanguage): string {

@@ -17,6 +17,7 @@ import {
   dbCreateUser,
   dbDeleteUser,
   dbDeleteExam,
+  dbDeleteLibraryResource,
   dbDeleteNewsItem,
   dbDeleteSchoolRoom,
   dbDeleteSubstitution,
@@ -35,6 +36,7 @@ import {
   dbInsertDisciplineRecord,
   dbInsertExam,
   dbInsertHomework,
+  dbInsertLibraryResource,
   dbInsertOlympiadEntry,
   dbInsertParentMessage,
   dbInsertQuiz,
@@ -92,6 +94,7 @@ import {
   isValidId,
   isValidIsoDate,
   sanitizePlainText,
+  sanitizeSafeExternalUrl,
   sanitizeSafeImageUrl,
 } from './src/utils/sanitize.ts';
 import type {
@@ -108,6 +111,8 @@ import type {
   DisciplineRecordType,
   HomeworkSubmissionStatus,
   HonorsStudent,
+  LibraryResource,
+  LibraryResourceType,
   NewsCategory,
   OlympiadMedal,
   OnlineQuiz,
@@ -1909,6 +1914,257 @@ export async function createConfiguredApp() {
     }
   );
 
+  // Digital Library Resource Management (Admin: all subjects & delete any; Teacher: own subject only & delete own only)
+  const VALID_LIBRARY_TYPES: LibraryResourceType[] = [
+    'PDF Konspekt',
+    'DOCX Material',
+    'Təqdimat (PPTX)',
+    'Test Toplusu',
+    'Laboratoriya',
+    'Şəkil / Sxem',
+    'Video Dərs',
+    'Elektron Link',
+  ];
+
+  app.post(
+    '/api/school/library',
+    requireAuth,
+    requireRole('admin', 'teacher'),
+    async (req: AuthRequest, res) => {
+      try {
+        if (!req.schoolUser) {
+          res.status(401).json({ error: 'Unauthorized' });
+          return;
+        }
+        const body = (req.body || {}) as {
+          title?: string;
+          subject?: string;
+          gradeLevel?: string;
+          type?: LibraryResourceType;
+          pagesOrDuration?: string;
+          summary?: string;
+          contentPreview?: string;
+          attachmentFileId?: string;
+          externalUrl?: string;
+        };
+
+        const titleClean = sanitizePlainText(body.title, { maxLength: 180 });
+        if (!titleClean) {
+          res.status(400).json({ error: 'Materialın adı tələb olunur.' });
+          return;
+        }
+
+        let effectiveSubject = '';
+        if (req.schoolUser.role === 'teacher') {
+          const teacherSubject = sanitizePlainText(req.schoolUser.subject, { maxLength: 80 });
+          if (!teacherSubject) {
+            res.status(403).json({
+              error: 'Müəllim hesabınıza fənn təyin edilmədiyi üçün kitabxana materialı yükləyə bilməzsiniz.',
+            });
+            return;
+          }
+          const requestedSubject = sanitizePlainText(body.subject, { maxLength: 80 });
+          if (requestedSubject && requestedSubject.toLowerCase() !== teacherSubject.toLowerCase()) {
+            res.status(403).json({
+              error: `Müəllim yalnız öz fənni (${teacherSubject}) üzrə material yükləyə bilər.`,
+            });
+            return;
+          }
+          effectiveSubject = teacherSubject;
+        } else {
+          effectiveSubject = sanitizePlainText(body.subject, { maxLength: 80 });
+          if (!effectiveSubject) {
+            res.status(400).json({ error: 'Fənn seçilməlidir.' });
+            return;
+          }
+        }
+
+        const gradeLevelClean =
+          sanitizePlainText(body.gradeLevel, { maxLength: 60 }) || 'Bütün siniflər';
+        const typeClean: LibraryResourceType = VALID_LIBRARY_TYPES.includes(
+          body.type as LibraryResourceType
+        )
+          ? (body.type as LibraryResourceType)
+          : 'PDF Konspekt';
+        const summaryClean = sanitizePlainText(body.summary, {
+          maxLength: 600,
+          multiline: true,
+        });
+        const contentPreviewClean = sanitizePlainText(body.contentPreview, {
+          maxLength: 4000,
+          multiline: true,
+        });
+
+        let safeExternalUrl: string | undefined;
+        if (typeof body.externalUrl === 'string' && body.externalUrl.trim()) {
+          safeExternalUrl = sanitizeSafeExternalUrl(body.externalUrl);
+          if (!safeExternalUrl) {
+            res.status(400).json({
+              error: 'Xarici keçid yalnız təhlükəsiz https:// və ya http:// ünvanı ola bilər.',
+            });
+            return;
+          }
+        }
+
+        let attachmentFile:
+          | {
+              id: string;
+              fileName: string;
+              mimeType: string;
+              sizeBytes: number;
+            }
+          | undefined;
+
+        if (typeof body.attachmentFileId === 'string' && body.attachmentFileId.trim()) {
+          if (!isValidId(body.attachmentFileId)) {
+            res.status(400).json({ error: 'Fayl identifikatoru düzgün deyil.' });
+            return;
+          }
+          const uploaded = await dbGetUploadedFileById(body.attachmentFileId);
+          if (!uploaded || uploaded.scope !== 'library_resource') {
+            res.status(400).json({ error: 'Yüklənmiş kitabxana faylı tapılmadı.' });
+            return;
+          }
+          if (
+            req.schoolUser.role !== 'admin' &&
+            uploaded.uploadedByUserId !== req.schoolUser.id
+          ) {
+            res.status(403).json({ error: 'Bu fayldan istifadə icazəniz yoxdur.' });
+            return;
+          }
+          attachmentFile = {
+            id: uploaded.id,
+            fileName: uploaded.fileName,
+            mimeType: uploaded.mimeType,
+            sizeBytes: uploaded.sizeBytes,
+          };
+        }
+
+        if (!attachmentFile && !safeExternalUrl && !contentPreviewClean && !summaryClean) {
+          res.status(400).json({
+            error: 'Zəhmət olmasa fayl yükləyin, keçid linki daxil edin və ya material məzmunu yazın.',
+          });
+          return;
+        }
+
+        const customPages = sanitizePlainText(body.pagesOrDuration, { maxLength: 40 });
+        const pagesOrDuration =
+          customPages ||
+          (attachmentFile
+            ? attachmentFile.sizeBytes >= 1024 * 1024
+              ? `${(attachmentFile.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+              : `${Math.max(1, Math.round(attachmentFile.sizeBytes / 1024))} KB`
+            : safeExternalUrl
+            ? 'Onlayn link'
+            : 'Konspekt');
+
+        const item: LibraryResource = {
+          id: `lib_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          subject: effectiveSubject,
+          gradeLevel: gradeLevelClean,
+          title: titleClean,
+          author: req.schoolUser.fullName,
+          type: typeClean,
+          pagesOrDuration,
+          summary:
+            summaryClean ||
+            (attachmentFile ? attachmentFile.fileName : titleClean),
+          contentPreview:
+            contentPreviewClean ||
+            summaryClean ||
+            (safeExternalUrl
+              ? `Keçid: ${safeExternalUrl}`
+              : attachmentFile
+              ? `Fayl: ${attachmentFile.fileName}`
+              : titleClean),
+          ...(attachmentFile
+            ? {
+                attachmentFileId: attachmentFile.id,
+                attachmentFileName: attachmentFile.fileName,
+                attachmentMimeType: attachmentFile.mimeType,
+                attachmentSizeBytes: attachmentFile.sizeBytes,
+              }
+            : {}),
+          ...(safeExternalUrl ? { externalUrl: safeExternalUrl } : {}),
+          uploadedByUserId: req.schoolUser.id,
+          uploadedByRole: req.schoolUser.role,
+          createdAt: getNowDateTimeStr(),
+        };
+
+        await dbInsertLibraryResource(item);
+        await dbInsertAuditLog({
+          id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: getNowDateTimeStr(),
+          actorName: req.schoolUser.fullName,
+          actorRole: req.schoolUser.role,
+          actionType: 'Kitabxana materialı əlavəsi',
+          targetSummary: `${item.subject} · ${item.title}`,
+          details: attachmentFile
+            ? `Fayl: ${attachmentFile.fileName}`
+            : safeExternalUrl
+            ? 'Xarici link əlavə edildi'
+            : 'Mətn materialı əlavə edildi',
+        });
+
+        res.json({ ok: true, item });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Material əlavə edilmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/school/library/:id',
+    requireAuth,
+    requireRole('admin', 'teacher'),
+    async (req: AuthRequest, res) => {
+      try {
+        if (!req.schoolUser) {
+          res.status(401).json({ error: 'Unauthorized' });
+          return;
+        }
+        if (!isValidId(req.params.id)) {
+          res.status(400).json({ error: 'Keçərli material identifikatoru tələb olunur.' });
+          return;
+        }
+        const full = await loadFullSchoolState();
+        const existing = full.library.find((l) => l.id === req.params.id);
+        if (!existing) {
+          res.status(404).json({ error: 'Material tapılmadı.' });
+          return;
+        }
+
+        if (
+          req.schoolUser.role !== 'admin' &&
+          existing.uploadedByUserId !== req.schoolUser.id
+        ) {
+          res.status(403).json({
+            error: 'Siz yalnız öz yüklədiyiniz materialı silə bilərsiniz.',
+          });
+          return;
+        }
+
+        const deleted = await dbDeleteLibraryResource(req.params.id);
+        if (deleted) {
+          await dbInsertAuditLog({
+            id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            timestamp: getNowDateTimeStr(),
+            actorName: req.schoolUser.fullName,
+            actorRole: req.schoolUser.role,
+            actionType: 'Kitabxana materialı silinməsi',
+            targetSummary: `${deleted.subject} · ${deleted.title}`,
+            details: 'Material rəqəmsal kitabxanadan silindi.',
+          });
+        }
+        res.json({ ok: true });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Material silinmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
   // Quizzes, Word (.docx) import, PIN verification, Review, Kiosk Attempts & Manual Grading
   app.post(
     '/api/school/quizzes/parse-docx',
@@ -2794,6 +3050,7 @@ export async function createConfiguredApp() {
     'image/png',
     'image/jpeg',
     'image/webp',
+    'image/gif',
   ]);
   const MAX_UPLOAD_BYTES = 2.5 * 1024 * 1024;
 
@@ -2807,13 +3064,19 @@ export async function createConfiguredApp() {
         fileName?: string;
         mimeType?: string;
         dataBase64?: string;
-        scope?: 'news_image' | 'homework_attachment' | 'homework_submission' | 'quiz_document';
+        scope?:
+          | 'news_image'
+          | 'homework_attachment'
+          | 'homework_submission'
+          | 'quiz_document'
+          | 'library_resource';
       };
       const scope =
         body.scope === 'news_image' ||
         body.scope === 'homework_attachment' ||
         body.scope === 'homework_submission' ||
-        body.scope === 'quiz_document'
+        body.scope === 'quiz_document' ||
+        body.scope === 'library_resource'
           ? body.scope
           : 'homework_submission';
 
@@ -2822,7 +3085,9 @@ export async function createConfiguredApp() {
         return;
       }
       if (
-        (scope === 'homework_attachment' || scope === 'quiz_document') &&
+        (scope === 'homework_attachment' ||
+          scope === 'quiz_document' ||
+          scope === 'library_resource') &&
         req.schoolUser.role !== 'teacher' &&
         req.schoolUser.role !== 'admin'
       ) {
@@ -2935,14 +3200,15 @@ export async function createConfiguredApp() {
         const isOwner = file.uploadedByUserId === req.schoolUser.id;
         if (!isOwner && !file.isPublic) {
           const full = await loadFullSchoolState();
-          const isClassAttachment =
+          const isAccessibleFile =
             full.homeworks.some(
               (h) => h.classId === req.schoolUser?.classId && h.attachmentFileId === file.id
             ) ||
             full.quizzes.some(
               (q) => q.classId === req.schoolUser?.classId && q.attachmentFileId === file.id
-            );
-          if (!isClassAttachment) {
+            ) ||
+            full.library.some((l) => l.attachmentFileId === file.id);
+          if (!isAccessibleFile) {
             res.status(403).json({ error: 'Bu faylı yükləmək icazəniz yoxdur.' });
             return;
           }
@@ -2955,6 +3221,7 @@ export async function createConfiguredApp() {
         );
         const allowed =
           file.isPublic ||
+          full.library.some((l) => l.attachmentFileId === file.id) ||
           full.homeworks.some((h) => childrenClasses.has(h.classId) && h.attachmentFileId === file.id) ||
           full.quizzes.some((q) => childrenClasses.has(q.classId) && q.attachmentFileId === file.id) ||
           full.homeworkSubmissions.some((s) => childSet.has(s.studentId) && s.fileId === file.id);

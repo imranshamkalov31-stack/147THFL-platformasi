@@ -17,6 +17,7 @@ import {
   FileSpreadsheet,
   Image as ImageIcon,
   KeyRound,
+  Library,
   MessageSquare,
   Newspaper,
   Search,
@@ -41,6 +42,7 @@ import { AdminReportsAndAudit } from '../admin/AdminReportsAndAudit';
 import { AdminResourcesPanel } from '../admin/AdminResourcesPanel';
 import { AdminTeachersWorkload } from '../admin/AdminTeachersWorkload';
 import { AdminTransfersArchive } from '../admin/AdminTransfersArchive';
+import { LibraryManagementPanel } from '../library/LibraryManagementPanel';
 import {
   DayOfWeek,
   NewsCategory,
@@ -272,6 +274,12 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       icon: Building2,
       group: tr(lang, 'Akademik planlama', 'Академическое планирование', 'Academic planning'),
       badge: pendingBookingsCount,
+    },
+    {
+      id: 'library',
+      label: tr(lang, 'Rəqəmsal kitabxana', 'Цифровая библиотека', 'Digital library'),
+      icon: Library,
+      group: tr(lang, 'Akademik planlama', 'Академическое планирование', 'Academic planning'),
     },
     {
       id: 'teachers',
@@ -1843,6 +1851,8 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
         </div>
       )}
 
+      {/* 3B. DIGITAL LIBRARY MANAGEMENT */}
+      {activeTab === 'library' && <LibraryManagementPanel mode="admin" />}
 
       {/* 4. RISK RADAR */}
       {activeTab === 'risk' && (

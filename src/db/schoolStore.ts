@@ -27,6 +27,7 @@ import {
   HomeworkSubmission,
   HomeworkSubmissionStatus,
   HonorsStudent,
+  LibraryResource,
   NewsItem,
   NotificationItem,
   OlympiadEntry,
@@ -1143,6 +1144,32 @@ export async function dbDeleteNewsItem(id: string): Promise<void> {
   const data = getStore();
   data.state.news = data.state.news.filter((n) => n.id !== id);
   persistStore();
+}
+
+export async function dbInsertLibraryResource(item: LibraryResource): Promise<void> {
+  const data = getStore();
+  data.state.library.unshift(clone(item));
+  persistStore();
+}
+
+export async function dbDeleteLibraryResource(id: string): Promise<LibraryResource | null> {
+  const data = getStore();
+  const existing = data.state.library.find((l) => l.id === id);
+  if (!existing) return null;
+  data.state.library = data.state.library.filter((l) => l.id !== id);
+  if (existing.attachmentFileId) {
+    const fileId = existing.attachmentFileId;
+    const stillReferenced =
+      data.state.library.some((l) => l.attachmentFileId === fileId) ||
+      data.state.homeworks.some((h) => h.attachmentFileId === fileId) ||
+      data.state.quizzes.some((q) => q.attachmentFileId === fileId) ||
+      data.state.homeworkSubmissions.some((s) => s.fileId === fileId);
+    if (!stillReferenced) {
+      delete data.uploadedFiles[fileId];
+    }
+  }
+  persistStore();
+  return clone(existing);
 }
 
 export async function dbInsertQuiz(quiz: OnlineQuiz): Promise<void> {

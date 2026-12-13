@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Clock,
   Download,
+  ExternalLink,
   FileText,
   GraduationCap,
   LayoutDashboard,
@@ -1313,14 +1314,44 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 </div>
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
                   <span className="text-slate-500">{tr(lang, 'Müəllif:', 'Автор:', 'Author:')} {item.author}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedLibraryItem(item)}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>{tr(lang, 'Materialı oxu', 'Читать материал', 'Read material')}</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {item.attachmentFileId && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadProtectedFile(
+                            item.attachmentFileId!,
+                            item.attachmentFileName || `${item.title}.pdf`
+                          )
+                        }
+                        title={tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 font-semibold text-xs transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{tr(lang, 'Endir', 'Скачать', 'Download')}</span>
+                      </button>
+                    )}
+                    {item.externalUrl && (
+                      <a
+                        href={item.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={tr(lang, 'Keçidə get', 'Открыть ссылку', 'Open link')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-teal-200 dark:border-teal-900/60 bg-teal-50/80 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 font-semibold text-xs transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>{tr(lang, 'Keçid', 'Ссылка', 'Link')}</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLibraryItem(item)}
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>{tr(lang, 'Materialı oxu', 'Читать материал', 'Read material')}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -1353,6 +1384,41 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 </h3>
                 <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-4 text-sm whitespace-pre-line leading-relaxed font-mono text-slate-700 dark:text-slate-200">
                   {selectedLibraryItem.contentPreview}
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  {selectedLibraryItem.attachmentFileId && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadProtectedFile(
+                          selectedLibraryItem.attachmentFileId!,
+                          selectedLibraryItem.attachmentFileName || `${selectedLibraryItem.title}.pdf`
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}</span>
+                    </button>
+                  )}
+                  {selectedLibraryItem.externalUrl && (
+                    <a
+                      href={selectedLibraryItem.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>{tr(lang, 'Keçidə get', 'Открыть ссылку', 'Open link')}</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLibraryItem(null)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    {t('closeBtn')}
+                  </button>
                 </div>
               </div>
             </div>

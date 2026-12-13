@@ -15,6 +15,7 @@ import {
   FileText,
   GraduationCap,
   KeyRound,
+  Library,
   Lock,
   MessageSquare,
   Paperclip,
@@ -37,6 +38,7 @@ import { TranscriptModal } from '../TranscriptModal';
 import { TeacherAnalyticsDashboard } from '../teacher/TeacherAnalyticsDashboard';
 import { TeacherScheduleAndSubs } from '../teacher/TeacherScheduleAndSubs';
 import { TeacherApprovalsResources } from '../teacher/TeacherApprovalsResources';
+import { LibraryManagementPanel } from '../library/LibraryManagementPanel';
 import { AttendanceStatus, HomeworkSubmissionStatus, SchoolUser } from '../../types/school';
 import {
   calculateKsqAverage,
@@ -157,6 +159,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     { id: 'mySchedule', label: tr(lang, 'Cədvəlim və əvəzetmə', 'Моё расписание и замены', 'Schedule & substitutions'), icon: Calendar, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'tasks', label: t('tabTeacherTasks'), icon: ClipboardPlus, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
     { id: 'quiz', label: t('tabTeacherQuiz'), icon: ClipboardCheck, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
+    {
+      id: 'library',
+      label: tr(lang, 'Rəqəmsal kitabxana', 'Цифровая библиотека', 'Digital library'),
+      icon: Library,
+      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
+    },
     { id: 'approvalsResources', label: tr(lang, 'Təsdiq və kabinet bronu', 'Заявки и бронь кабинетов', 'Approvals & room booking'), icon: ShieldCheck, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
     ...(currentUser?.isHomeroomTeacher
       ? [
@@ -1584,6 +1592,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
 
       {/* 5. QUIZ CREATOR */}
       {activeTab === 'quiz' && <QuizCenter mode="teacher" />}
+
+      {/* 5B. DIGITAL LIBRARY MANAGEMENT */}
+      {activeTab === 'library' && <LibraryManagementPanel mode="teacher" />}
 
       {/* 6. RISK RADAR */}
       {activeTab === 'risk' && (

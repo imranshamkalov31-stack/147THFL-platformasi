@@ -27,6 +27,8 @@ import {
   HomeworkSubmission,
   HomeworkSubmissionStatus,
   HonorsStudent,
+  LibraryResource,
+  LibraryResourceType,
   NewsItem,
   NotificationItem,
   OlympiadEntry,
@@ -300,17 +302,33 @@ interface SchoolContextValue {
     title: string;
     message: string;
   }) => void;
-  // School Rooms / Cabinets Management & File Upload / Homework Review
-  createSchoolRoom: (payload: {
+    createSchoolRoom: (payload: {
     name: string;
     category?: string;
     capacity?: number;
     floor?: string;
   }) => Promise<boolean>;
   deleteSchoolRoom: (id: string) => Promise<void>;
+  createLibraryResource: (payload: {
+    title: string;
+    subject?: string;
+    gradeLevel?: string;
+    type?: LibraryResourceType;
+    pagesOrDuration?: string;
+    summary?: string;
+    contentPreview?: string;
+    attachmentFileId?: string;
+    externalUrl?: string;
+  }) => Promise<{ ok: boolean; item?: LibraryResource; error?: string }>;
+  deleteLibraryResource: (id: string) => Promise<{ ok: boolean; error?: string }>;
   uploadSchoolFile: (
     file: File,
-    scope: 'news_image' | 'homework_attachment' | 'homework_submission' | 'quiz_document'
+    scope:
+      | 'news_image'
+      | 'homework_attachment'
+      | 'homework_submission'
+      | 'quiz_document'
+      | 'library_resource'
   ) => Promise<{
     ok: boolean;
     file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
@@ -2886,7 +2904,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const uploadSchoolFile = useCallback(
     async (
       file: File,
-      scope: 'news_image' | 'homework_attachment' | 'homework_submission' | 'quiz_document'
+      scope:
+        | 'news_image'
+        | 'homework_attachment'
+        | 'homework_submission'
+        | 'quiz_document'
+        | 'library_resource'
     ): Promise<{
       ok: boolean;
       file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
@@ -3153,6 +3176,63 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [apiRequest, showToast]
   );
 
+  const createLibraryResource = useCallback(
+    async (payload: {
+      title: string;
+      subject?: string;
+      gradeLevel?: string;
+      type?: LibraryResourceType;
+      pagesOrDuration?: string;
+      summary?: string;
+      contentPreview?: string;
+      attachmentFileId?: string;
+      externalUrl?: string;
+    }): Promise<{ ok: boolean; item?: LibraryResource; error?: string }> => {
+      const res = await apiRequest<{ ok?: boolean; item?: LibraryResource; error?: string }>(
+        '/api/school/library',
+        {
+          body: payload,
+        }
+      );
+      if (!res?.ok || !res.item) {
+        const errorMsg = res?.error || 'Material əlavə edilmədi.';
+        showToast(errorMsg, 'error');
+        return { ok: false, error: errorMsg };
+      }
+      const newItem = res.item;
+      setState((prev) => ({
+        ...prev,
+        library: [newItem, ...prev.library.filter((l) => l.id !== newItem.id)],
+      }));
+      showToast('Material rəqəmsal kitabxanaya əlavə edildi', 'success');
+      return { ok: true, item: newItem };
+    },
+    [apiRequest, showToast]
+  );
+
+  const deleteLibraryResource = useCallback(
+    async (id: string): Promise<{ ok: boolean; error?: string }> => {
+      const res = await apiRequest<{ ok?: boolean; error?: string }>(
+        `/api/school/library/${encodeURIComponent(id)}`,
+        {
+          method: 'DELETE',
+        }
+      );
+      if (!res?.ok) {
+        const errorMsg = res?.error || 'Material silinmədi.';
+        showToast(errorMsg, 'error');
+        return { ok: false, error: errorMsg };
+      }
+      setState((prev) => ({
+        ...prev,
+        library: prev.library.filter((l) => l.id !== id),
+      }));
+      showToast('Material kitabxanadan silindi', 'info');
+      return { ok: true };
+    },
+    [apiRequest, showToast]
+  );
+
   const contextValue = useMemo<SchoolContextValue>(
     () => ({
       state,
@@ -3225,6 +3305,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       sendUrgentBroadcast,
       createSchoolRoom,
       deleteSchoolRoom,
+      createLibraryResource,
+      deleteLibraryResource,
       uploadSchoolFile,
       downloadProtectedFile,
       submitHomeworkFile,
@@ -3301,6 +3383,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       sendUrgentBroadcast,
       createSchoolRoom,
       deleteSchoolRoom,
+      createLibraryResource,
+      deleteLibraryResource,
       uploadSchoolFile,
       downloadProtectedFile,
       submitHomeworkFile,
