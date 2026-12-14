@@ -100,6 +100,12 @@ const DEFAULT_DIRECTOR_EMAIL = 'direktor@147thfl.edu.az';
 const DEFAULT_DIRECTOR_NAME = 'Kəmalə Şahmirova';
 
 const STORE_FILE_PATH = path.resolve(process.cwd(), '.data', 'portal-store.json');
+const UPLOADS_DIR = path.resolve(process.cwd(), '.data', 'uploads');
+
+function getUploadFilePath(id: string): string | null {
+  if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) return null;
+  return path.join(UPLOADS_DIR, `${id}.bin`);
+}
 
 let store: PortalStoreData | null = null;
 
@@ -421,6 +427,17 @@ export async function ensureSeeded(): Promise<void> {
 export async function resetDatabaseToSeed(): Promise<SchoolState> {
   store = createSeedStore();
   syncSeedAdminFromEnv(store);
+  try {
+    if (fs.existsSync(UPLOADS_DIR)) {
+      for (const entry of fs.readdirSync(UPLOADS_DIR)) {
+        if (entry.endsWith('.bin')) {
+          fs.unlinkSync(path.join(UPLOADS_DIR, entry));
+        }
+      }
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
   persistStore();
   return loadFullSchoolState();
 }
@@ -1166,6 +1183,14 @@ export async function dbDeleteLibraryResource(id: string): Promise<LibraryResour
       data.state.homeworkSubmissions.some((s) => s.fileId === fileId);
     if (!stillReferenced) {
       delete data.uploadedFiles[fileId];
+      const diskPath = getUploadFilePath(fileId);
+      if (diskPath) {
+        try {
+          if (fs.existsSync(diskPath)) fs.unlinkSync(diskPath);
+        } catch {
+          // Ignore file unlink failure
+        }
+      }
     }
   }
   persistStore();
@@ -1858,7 +1883,42 @@ export async function dbDeleteSchoolRoom(id: string): Promise<SchoolRoom | null>
   return clone(existing);
 }
 
+export async function dbInsertUploadedFileBuffer(
+  file: Omit<UploadedFileRecord, 'dataBase64'>,
+  buffer: Buffer
+): Promise<void> {
+  const diskPath = getUploadFilePath(file.id);
+  if (!diskPath) {
+    throw new Error('Invalid file identifier.');
+  }
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+  fs.writeFileSync(diskPath, buffer);
+  const data = getStore();
+  data.uploadedFiles[file.id] = clone({
+    ...file,
+    dataBase64: '',
+  });
+  persistStore();
+}
+
 export async function dbInsertUploadedFile(file: UploadedFileRecord): Promise<void> {
+  const diskPath = getUploadFilePath(file.id);
+  if (diskPath && file.dataBase64) {
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    }
+    const buf = Buffer.from(file.dataBase64, 'base64');
+    fs.writeFileSync(diskPath, buf);
+    const data = getStore();
+    data.uploadedFiles[file.id] = clone({
+      ...file,
+      dataBase64: '',
+    });
+    persistStore();
+    return;
+  }
   const data = getStore();
   data.uploadedFiles[file.id] = clone(file);
   persistStore();
@@ -1867,6 +1927,24 @@ export async function dbInsertUploadedFile(file: UploadedFileRecord): Promise<vo
 export async function dbGetUploadedFileById(id: string): Promise<UploadedFileRecord | null> {
   const found = getStore().uploadedFiles[id];
   return found ? clone(found) : null;
+}
+
+export async function dbGetUploadedFilePayload(
+  id: string
+): Promise<{ file: UploadedFileRecord; buffer: Buffer } | null> {
+  const found = getStore().uploadedFiles[id];
+  if (!found) return null;
+  const diskPath = getUploadFilePath(id);
+  if (diskPath && fs.existsSync(diskPath)) {
+    return {
+      file: clone(found),
+      buffer: fs.readFileSync(diskPath),
+    };
+  }
+  return {
+    file: clone(found),
+    buffer: Buffer.from(found.dataBase64 || '', 'base64'),
+  };
 }
 
 export async function dbUpsertHomeworkSubmission(params: {

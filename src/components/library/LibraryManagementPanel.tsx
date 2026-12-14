@@ -477,7 +477,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
           {/* File Upload Zone */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {tr(lang, 'Fayl yükləmə (maks. 2.5 MB)', 'Загрузка файла (макс. 2.5 МБ)', 'File Upload (max 2.5 MB)')}
+              {tr(lang, 'Fayl yükləmə (maks. 200 MB)', 'Загрузка файла (макс. 200 МБ)', 'File Upload (max 200 MB)')}
             </label>
 
             {attachedFile ? (
@@ -491,7 +491,10 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                       {attachedFile.fileName}
                     </div>
                     <div className="text-[11px] font-mono text-slate-500">
-                      {(attachedFile.sizeBytes / 1024).toFixed(1)} KB · {attachedFile.mimeType}
+                      {attachedFile.sizeBytes >= 1024 * 1024
+                        ? `${(attachedFile.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                        : `${Math.max(1, Math.round(attachedFile.sizeBytes / 1024))} KB`}{' '}
+                      · {attachedFile.mimeType}
                     </div>
                   </div>
                 </div>

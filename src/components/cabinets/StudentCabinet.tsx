@@ -1135,7 +1135,11 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                 <Download className="w-3.5 h-3.5" />
                                 <span className="truncate max-w-[200px]">{submission.fileName}</span>
                                 <span className="text-[10px] font-mono text-slate-400">
-                                  ({Math.max(1, Math.round(submission.sizeBytes / 1024))} KB)
+                                  (
+                                  {submission.sizeBytes >= 1024 * 1024
+                                    ? `${(submission.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                                    : `${Math.max(1, Math.round(submission.sizeBytes / 1024))} KB`}
+                                  )
                                 </span>
                               </button>
                               <span className="text-[11px] font-mono text-slate-400">
@@ -1235,6 +1239,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           />
                         </label>
                       </div>
+                      <p className="text-[11px] text-slate-400">
+                        {tr(
+                          lang,
+                          'Dəstəklənən formatlar: PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP (maks. 200 MB)',
+                          'Поддерживаемые форматы: PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP (макс. 200 МБ)',
+                          'Supported formats: PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP (max 200 MB)'
+                        )}
+                      </p>
                     </div>
                   )}
                 </div>

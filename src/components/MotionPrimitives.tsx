@@ -67,7 +67,7 @@ export const SchoolEmblem: React.FC<{
       className={`${dims} rounded-full overflow-hidden bg-white dark:bg-white p-[1px] ring-1 ring-slate-200/80 dark:ring-slate-700/80 shrink-0 shadow-xs flex items-center justify-center ${className}`}
     >
       <img
-        src="/src/assets/images/school_emblem_symmetric.png"
+        src="/src/assets/images/school_emblem_symmetric.svg"
         alt={tr(
           lang,
           '147 nömrəli Texniki-Humanitar Lisey gerbi',

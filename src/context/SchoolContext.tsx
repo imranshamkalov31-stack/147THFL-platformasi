@@ -2915,34 +2915,29 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
       error?: string;
     }> => {
-      if (file.size > 2.5 * 1024 * 1024) {
-        const msg = 'Fayl ölçüsü maksimum 2.5 MB ola bilər.';
+      if (file.size > 200 * 1024 * 1024) {
+        const msg = 'Fayl ölçüsü maksimum 200 MB ola bilər.';
         showToast(msg, 'error');
         return { ok: false, error: msg };
       }
       try {
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ''));
-          reader.onerror = () => reject(new Error('Fayl oxunmadı.'));
-          reader.readAsDataURL(file);
-        });
+        const resolvedMime =
+          file.type ||
+          (file.name.toLowerCase().endsWith('.docx')
+            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            : 'application/octet-stream');
         const token = await getBearerToken();
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(file.name),
+          'X-File-Mime': resolvedMime,
+          'X-File-Scope': scope,
+        };
         if (token) headers.Authorization = `Bearer ${token}`;
         const res = await fetch('/api/school/files', {
           method: 'POST',
           headers,
-          body: JSON.stringify({
-            fileName: file.name,
-            mimeType:
-              file.type ||
-              (file.name.toLowerCase().endsWith('.docx')
-                ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-                : 'application/octet-stream'),
-            dataBase64: dataUrl,
-            scope,
-          }),
+          body: file,
         });
         const data = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
@@ -2985,8 +2980,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         showToast(msg, 'error');
         return { ok: false, error: msg };
       }
-      if (file.size > 2.5 * 1024 * 1024) {
-        const msg = 'Fayl ölçüsü maksimum 2.5 MB ola bilər.';
+      if (file.size > 200 * 1024 * 1024) {
+        const msg = 'Fayl ölçüsü maksimum 200 MB ola bilər.';
         showToast(msg, 'error');
         return { ok: false, error: msg };
       }

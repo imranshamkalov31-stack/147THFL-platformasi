@@ -28,6 +28,7 @@ import {
   dbGetQuizAttemptById,
   dbGetQuizById,
   dbGetUploadedFileById,
+  dbGetUploadedFilePayload,
   dbHasStudentQuizAttempt,
   dbInsertApprovalRequest,
   dbInsertAuditLog,
@@ -44,7 +45,7 @@ import {
   dbInsertSchoolRoom,
   dbInsertStemProject,
   dbInsertSubstitution,
-  dbInsertUploadedFile,
+  dbInsertUploadedFileBuffer,
   dbInsertChatMessage,
   dbMarkChatConversationRead,
   dbMarkNotificationRead,
@@ -379,7 +380,10 @@ export async function createConfiguredApp() {
         res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Credentials', 'true');
         res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+        res.setHeader(
+          'Access-Control-Allow-Headers',
+          'Content-Type,Authorization,X-File-Name,X-File-Mime,X-File-Scope'
+        );
       }
     }
     if (req.method === 'OPTIONS') {
@@ -389,7 +393,7 @@ export async function createConfiguredApp() {
     next();
   });
 
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '300mb' }));
 
   const loginRateLimiter = createRateLimiter(20, 5 * 60 * 1000);
   const demoRateLimiter = createRateLimiter(30, 5 * 60 * 1000);
@@ -2190,8 +2194,8 @@ export async function createConfiguredApp() {
           return;
         }
         const buf = Buffer.from(strippedBase64.replace(/\s+/g, ''), 'base64');
-        if (buf.length === 0 || buf.length > 2.5 * 1024 * 1024) {
-          res.status(400).json({ error: 'Fayl ölçüsü maksimum 2.5 MB ola bilər.' });
+        if (buf.length === 0 || buf.length > 200 * 1024 * 1024) {
+          res.status(400).json({ error: 'Fayl ölçüsü maksimum 200 MB ola bilər.' });
           return;
         }
         const parsed = await parseDocxQuizBuffer(buf);
@@ -3052,116 +3056,177 @@ export async function createConfiguredApp() {
     'image/webp',
     'image/gif',
   ]);
-  const MAX_UPLOAD_BYTES = 2.5 * 1024 * 1024;
-
-  app.post('/api/school/files', requireAuth, async (req: AuthRequest, res) => {
-    try {
-      if (!req.schoolUser) {
-        res.status(401).json({ error: 'Unauthorized' });
-        return;
-      }
-      const body = (req.body || {}) as {
-        fileName?: string;
-        mimeType?: string;
-        dataBase64?: string;
-        scope?:
-          | 'news_image'
-          | 'homework_attachment'
-          | 'homework_submission'
-          | 'quiz_document'
-          | 'library_resource';
-      };
-      const scope =
-        body.scope === 'news_image' ||
-        body.scope === 'homework_attachment' ||
-        body.scope === 'homework_submission' ||
-        body.scope === 'quiz_document' ||
-        body.scope === 'library_resource'
-          ? body.scope
-          : 'homework_submission';
-
-      if (scope === 'news_image' && req.schoolUser.role !== 'admin') {
-        res.status(403).json({ error: 'Xəbər şəkli yalnız direktor tərəfindən yüklənə bilər.' });
-        return;
-      }
-      if (
-        (scope === 'homework_attachment' ||
-          scope === 'quiz_document' ||
-          scope === 'library_resource') &&
-        req.schoolUser.role !== 'teacher' &&
-        req.schoolUser.role !== 'admin'
-      ) {
-        res.status(403).json({ error: 'Sənəd yalnız müəllim və ya direktor tərəfindən yüklənə bilər.' });
-        return;
-      }
-
-      const rawMime = typeof body.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : '';
-      const allowedSet = scope === 'news_image' ? PUBLIC_IMAGE_MIMES : HOMEWORK_FILE_MIMES;
-      if (!allowedSet.has(rawMime)) {
-        res.status(400).json({
-          error:
-            scope === 'news_image'
-              ? 'Yalnız PNG, JPG, WEBP və ya GIF şəkillər yüklənə bilər.'
-              : 'İcazə verilməyən fayl növü (PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP dəstəklənir).',
-        });
-        return;
-      }
-
-      const rawName = sanitizePlainText(body.fileName, { maxLength: 120 })
-        .replace(/[/\\:*?"<>|]/g, '_')
-        .trim();
-      const safeFileName = rawName || `file_${Date.now()}`;
-
-      if (typeof body.dataBase64 !== 'string' || !body.dataBase64.trim()) {
-        res.status(400).json({ error: 'Fayl məzmunu boşdur.' });
-        return;
-      }
-
-      const strippedBase64 = body.dataBase64.includes(',')
-        ? body.dataBase64.slice(body.dataBase64.indexOf(',') + 1).trim()
-        : body.dataBase64.trim();
-
-      if (!/^[A-Za-z0-9+/=\s]+$/.test(strippedBase64)) {
-        res.status(400).json({ error: 'Fayl formatı düzgün deyil.' });
-        return;
-      }
-
-      const cleanBase64 = strippedBase64.replace(/\s+/g, '');
-      const buf = Buffer.from(cleanBase64, 'base64');
-      if (buf.length === 0 || buf.length > MAX_UPLOAD_BYTES) {
-        res.status(400).json({ error: 'Fayl ölçüsü maksimum 2.5 MB ola bilər.' });
-        return;
-      }
-
-      const fileId = `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const isPublic = scope === 'news_image';
-      await dbInsertUploadedFile({
-        id: fileId,
-        fileName: safeFileName,
-        mimeType: rawMime,
-        sizeBytes: buf.length,
-        dataBase64: buf.toString('base64'),
-        isPublic,
-        scope,
-        uploadedByUserId: req.schoolUser.id,
-        createdAt: getNowDateTimeStr(),
-      });
-
-      res.json({
-        ok: true,
-        file: {
-          id: fileId,
-          fileName: safeFileName,
-          mimeType: rawMime,
-          sizeBytes: buf.length,
-          url: isPublic ? `/api/public/files/${fileId}` : `/api/school/files/${fileId}`,
-        },
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Fayl yüklənmədi.';
-      res.status(500).json({ error: message });
-    }
+  const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+  const rawBinaryUploadMiddleware = express.raw({
+    type: 'application/octet-stream',
+    limit: MAX_UPLOAD_BYTES,
   });
+
+  app.post(
+    '/api/school/files',
+    requireAuth,
+    (req, res, next) => {
+      rawBinaryUploadMiddleware(req, res, (err) => {
+        if (err) {
+          const isTooLarge =
+            typeof err === 'object' &&
+            err !== null &&
+            ('type' in err && (err as { type?: string }).type === 'entity.too.large');
+          res.status(isTooLarge ? 413 : 400).json({
+            error: isTooLarge
+              ? 'Fayl ölçüsü maksimum 200 MB ola bilər.'
+              : 'Fayl yüklənərkən xəta baş verdi.',
+          });
+          return;
+        }
+        next();
+      });
+    },
+    async (req: AuthRequest, res) => {
+      try {
+        if (!req.schoolUser) {
+          res.status(401).json({ error: 'Unauthorized' });
+          return;
+        }
+        const isBinaryUpload = Buffer.isBuffer(req.body);
+        const body = (!isBinaryUpload && req.body ? req.body : {}) as {
+          fileName?: string;
+          mimeType?: string;
+          dataBase64?: string;
+          scope?:
+            | 'news_image'
+            | 'homework_attachment'
+            | 'homework_submission'
+            | 'quiz_document'
+            | 'library_resource';
+        };
+
+        const rawHeaderName =
+          typeof req.headers['x-file-name'] === 'string' ? req.headers['x-file-name'] : '';
+        let decodedHeaderName = rawHeaderName;
+        if (rawHeaderName) {
+          try {
+            decodedHeaderName = decodeURIComponent(rawHeaderName);
+          } catch {
+            decodedHeaderName = rawHeaderName;
+          }
+        }
+        const rawHeaderMime =
+          typeof req.headers['x-file-mime'] === 'string' ? req.headers['x-file-mime'] : '';
+        const rawHeaderScope =
+          typeof req.headers['x-file-scope'] === 'string' ? req.headers['x-file-scope'] : '';
+
+        const requestedScope = isBinaryUpload ? rawHeaderScope : body.scope;
+        const scope =
+          requestedScope === 'news_image' ||
+          requestedScope === 'homework_attachment' ||
+          requestedScope === 'homework_submission' ||
+          requestedScope === 'quiz_document' ||
+          requestedScope === 'library_resource'
+            ? requestedScope
+            : 'homework_submission';
+
+        if (scope === 'news_image' && req.schoolUser.role !== 'admin') {
+          res.status(403).json({ error: 'Xəbər şəkli yalnız direktor tərəfindən yüklənə bilər.' });
+          return;
+        }
+        if (
+          (scope === 'homework_attachment' ||
+            scope === 'quiz_document' ||
+            scope === 'library_resource') &&
+          req.schoolUser.role !== 'teacher' &&
+          req.schoolUser.role !== 'admin'
+        ) {
+          res
+            .status(403)
+            .json({ error: 'Sənəd yalnız müəllim və ya direktor tərəfindən yüklənə bilər.' });
+          return;
+        }
+
+        const rawMimeSource = isBinaryUpload ? rawHeaderMime : body.mimeType;
+        const rawMime =
+          typeof rawMimeSource === 'string' ? rawMimeSource.trim().toLowerCase() : '';
+        const allowedSet = scope === 'news_image' ? PUBLIC_IMAGE_MIMES : HOMEWORK_FILE_MIMES;
+        if (!allowedSet.has(rawMime)) {
+          res.status(400).json({
+            error:
+              scope === 'news_image'
+                ? 'Yalnız PNG, JPG, WEBP və ya GIF şəkillər yüklənə bilər.'
+                : 'İcazə verilməyən fayl növü (PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP dəstəklənir).',
+          });
+          return;
+        }
+
+        const rawName = sanitizePlainText(isBinaryUpload ? decodedHeaderName : body.fileName, {
+          maxLength: 120,
+        })
+          .replace(/[/\\:*?"<>|]/g, '_')
+          .trim();
+        const safeFileName = rawName || `file_${Date.now()}`;
+
+        let buf: Buffer;
+        if (isBinaryUpload) {
+          buf = req.body as Buffer;
+          if (buf.length === 0) {
+            res.status(400).json({ error: 'Fayl məzmunu boşdur.' });
+            return;
+          }
+        } else {
+          if (typeof body.dataBase64 !== 'string' || !body.dataBase64.trim()) {
+            res.status(400).json({ error: 'Fayl məzmunu boşdur.' });
+            return;
+          }
+
+          const strippedBase64 = body.dataBase64.includes(',')
+            ? body.dataBase64.slice(body.dataBase64.indexOf(',') + 1).trim()
+            : body.dataBase64.trim();
+
+          if (!/^[A-Za-z0-9+/=\s]+$/.test(strippedBase64)) {
+            res.status(400).json({ error: 'Fayl formatı düzgün deyil.' });
+            return;
+          }
+
+          const cleanBase64 = strippedBase64.replace(/\s+/g, '');
+          buf = Buffer.from(cleanBase64, 'base64');
+        }
+
+        if (buf.length === 0 || buf.length > MAX_UPLOAD_BYTES) {
+          res.status(400).json({ error: 'Fayl ölçüsü maksimum 200 MB ola bilər.' });
+          return;
+        }
+
+        const fileId = `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const isPublic = scope === 'news_image';
+        await dbInsertUploadedFileBuffer(
+          {
+            id: fileId,
+            fileName: safeFileName,
+            mimeType: rawMime,
+            sizeBytes: buf.length,
+            isPublic,
+            scope,
+            uploadedByUserId: req.schoolUser.id,
+            createdAt: getNowDateTimeStr(),
+          },
+          buf
+        );
+
+        res.json({
+          ok: true,
+          file: {
+            id: fileId,
+            fileName: safeFileName,
+            mimeType: rawMime,
+            sizeBytes: buf.length,
+            url: isPublic ? `/api/public/files/${fileId}` : `/api/school/files/${fileId}`,
+          },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Fayl yüklənmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
 
   app.get('/api/public/files/:id', async (req, res) => {
     try {
@@ -3169,16 +3234,15 @@ export async function createConfiguredApp() {
         res.status(400).json({ error: 'Invalid file id' });
         return;
       }
-      const file = await dbGetUploadedFileById(req.params.id);
-      if (!file || !file.isPublic || !PUBLIC_IMAGE_MIMES.has(file.mimeType)) {
+      const payload = await dbGetUploadedFilePayload(req.params.id);
+      if (!payload || !payload.file.isPublic || !PUBLIC_IMAGE_MIMES.has(payload.file.mimeType)) {
         res.status(404).json({ error: 'File not found' });
         return;
       }
-      const buf = Buffer.from(file.dataBase64, 'base64');
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Content-Type', file.mimeType);
+      res.setHeader('Content-Type', payload.file.mimeType);
       res.setHeader('Cache-Control', 'public, max-age=86400');
-      res.send(buf);
+      res.send(payload.buffer);
     } catch {
       res.status(500).json({ error: 'Failed loading file' });
     }
@@ -3190,11 +3254,12 @@ export async function createConfiguredApp() {
         res.status(400).json({ error: 'Fayl identifikatoru düzgün deyil.' });
         return;
       }
-      const file = await dbGetUploadedFileById(req.params.id);
-      if (!file) {
+      const payload = await dbGetUploadedFilePayload(req.params.id);
+      if (!payload) {
         res.status(404).json({ error: 'Fayl tapılmadı.' });
         return;
       }
+      const { file, buffer: buf } = payload;
 
       if (req.schoolUser.role === 'student') {
         const isOwner = file.uploadedByUserId === req.schoolUser.id;
@@ -3235,7 +3300,6 @@ export async function createConfiguredApp() {
         PUBLIC_IMAGE_MIMES.has(file.mimeType) || HOMEWORK_FILE_MIMES.has(file.mimeType)
           ? file.mimeType
           : 'application/octet-stream';
-      const buf = Buffer.from(file.dataBase64, 'base64');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Type', safeMime);
       res.setHeader(

@@ -958,9 +958,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
                       {tr(
                         lang,
-                        'Şagirdlər PDF, DOCX, PPTX, ZIP və ya şəkil yükləyə biləcək, siz isə yoxlayıb qiymət verə biləcəksiniz.',
-                        'Ученики смогут загрузить PDF, DOCX, PPTX, ZIP или фото, а вы сможете проверить и оценить.',
-                        'Students can upload PDF, DOCX, PPTX, ZIP, or images for your review and grading.'
+                        'Şagirdlər PDF, DOCX, PPTX, ZIP və ya şəkil (maks. 200 MB) yükləyə biləcək, siz isə yoxlayıb qiymət verə biləcəksiniz.',
+                        'Ученики смогут загрузить PDF, DOCX, PPTX, ZIP или фото (макс. 200 МБ), а вы сможете проверить и оценить.',
+                        'Students can upload PDF, DOCX, PPTX, ZIP, or images (max 200 MB) for your review and grading.'
                       )}
                     </span>
                   </span>
@@ -972,7 +972,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     <span>
                       {hwAttachmentUploading
                         ? tr(lang, 'Fayl yüklənir...', 'Загрузка...', 'Uploading...')
-                        : tr(lang, 'Tapşırıq faylı əlavə et (istəyə bağlı)', 'Прикрепить файл к заданию', 'Attach reference file (optional)')}
+                        : tr(
+                            lang,
+                            'Tapşırıq faylı əlavə et (istəyə bağlı, maks. 200 MB)',
+                            'Прикрепить файл к заданию (макс. 200 МБ)',
+                            'Attach reference file (optional, max 200 MB)'
+                          )}
                     </span>
                     <input
                       type="file"
@@ -1275,7 +1280,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                           <Download className="w-3.5 h-3.5" />
                                           <span className="truncate max-w-[200px]">{sub.fileName}</span>
                                           <span className="text-[10px] text-slate-400 font-mono">
-                                            ({Math.max(1, Math.round(sub.sizeBytes / 1024))} KB)
+                                            (
+                                            {sub.sizeBytes >= 1024 * 1024
+                                              ? `${(sub.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                                              : `${Math.max(1, Math.round(sub.sizeBytes / 1024))} KB`}
+                                            )
                                           </span>
                                         </button>
                                       </div>

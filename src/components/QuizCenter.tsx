@@ -1383,7 +1383,11 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     {attachedDocx.fileName}
                   </span>
                   <span className="text-slate-500 font-mono tabular-nums shrink-0">
-                    ({Math.max(1, Math.round(attachedDocx.sizeBytes / 1024))} KB)
+                    (
+                    {attachedDocx.sizeBytes >= 1024 * 1024
+                      ? `${(attachedDocx.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                      : `${Math.max(1, Math.round(attachedDocx.sizeBytes / 1024))} KB`}
+                    )
                   </span>
                 </div>
                 <button

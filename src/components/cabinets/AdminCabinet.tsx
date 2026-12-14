@@ -1748,7 +1748,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               ) : (
                 <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5" />
-                  <span>{tr(lang, 'PNG, JPG, WEBP və ya GIF (maks. 2.5 MB)', 'PNG, JPG, WEBP или GIF (макс. 2.5 МБ)', 'PNG, JPG, WEBP, or GIF (max 2.5 MB)')}</span>
+                  <span>{tr(lang, 'PNG, JPG, WEBP və ya GIF (maks. 200 MB)', 'PNG, JPG, WEBP или GIF (макс. 200 МБ)', 'PNG, JPG, WEBP, or GIF (max 200 MB)')}</span>
                 </div>
               )}
             </div>
