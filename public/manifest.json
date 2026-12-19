@@ -1,0 +1,39 @@
+{
+  "background_color": "#ffffff",
+  "description": "147 nömrəli Texniki-Humanitar Fənlər Liseyinin vahid məktəb idarəetmə sistemi, elektron jurnal, dərs cədvəli və LMS portalı.",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "147 THFL",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "147 THFL",
+  "start_url": "/",
+  "theme_color": "#1E3A8A",
+  "icons": [
+    {
+      "src": "https://one47thfl-platformasi.onrender.com/school_emblem_symmetric.svg",
+      "type": "image/svg+xml",
+      "isSquare": false,
+      "isPng": false,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 0,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": false
+    },
+    {
+      "src": "https://one47thfl-platformasi.onrender.com/favicon.ico",
+      "type": "image/x-icon",
+      "sizes": "2500x2500",
+      "isSquare": true,
+      "isPng": false,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 2500,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": false
+    }
+  ]
+}
