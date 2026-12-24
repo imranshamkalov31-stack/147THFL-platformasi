@@ -95,6 +95,13 @@ import {
   sanitizeQuizForStudent,
 } from './src/db/schoolStore.ts';
 import {
+  DEFAULT_ADMIN_EMAIL,
+  DEFAULT_ADMIN_PASSWORD,
+  DEFAULT_PARENT_PASSWORD,
+  DEFAULT_STUDENT_PASSWORD,
+  DEFAULT_TEACHER_PASSWORD,
+} from './src/db/seedCredentials.ts';
+import {
   AuthRequest,
   requireAuth,
   requireRole,
@@ -434,7 +441,16 @@ export async function createConfiguredApp() {
     createProxyMiddleware({
       target: pocketBaseTarget,
       changeOrigin: true,
-      pathFilter: '/_',
+      pathFilter: [
+        '/_',
+        '/api/collections/_superusers',
+        '/api/collections',
+        '/api/admins',
+        '/api/settings',
+        '/api/logs',
+        '/api/backups',
+        '/api/realtime',
+      ],
       on: { error: handlePbProxyError },
     })
   );
@@ -5002,6 +5018,24 @@ async function startServer() {
   });
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`147 THFL Server running on http://0.0.0.0:${PORT}`);
+    const defaultHints: string[] = [];
+    if (!process.env['SEED_ADMIN_PASSWORD']?.trim()) {
+      defaultHints.push(`  - Direktor: ${DEFAULT_ADMIN_EMAIL} / ${DEFAULT_ADMIN_PASSWORD}`);
+    }
+    if (!process.env['SEED_TEACHER_PASSWORD']?.trim()) {
+      defaultHints.push(`  - Müəllim: teacher@147thfl.edu.az / ${DEFAULT_TEACHER_PASSWORD}`);
+    }
+    if (!process.env['SEED_STUDENT_PASSWORD']?.trim()) {
+      defaultHints.push(`  - Şagird: student@147thfl.edu.az / ${DEFAULT_STUDENT_PASSWORD}`);
+    }
+    if (!process.env['SEED_PARENT_PASSWORD']?.trim()) {
+      defaultHints.push(`  - Valideyn: parent@147thfl.edu.az / ${DEFAULT_PARENT_PASSWORD}`);
+    }
+    if (defaultHints.length > 0) {
+      console.info(
+        `[SEED INFO] Mühit dəyişəni təyin olunmamış defolt test hesabları (deploydan əvvəl SEED_*_PASSWORD təyin edin):\n${defaultHints.join('\n')}`
+      );
+    }
   });
 }
 

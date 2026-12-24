@@ -13,6 +13,16 @@ if [ -n "${B2_BUCKET_NAME:-}" ] && [ -n "${B2_ENDPOINT:-}" ] && [ -n "${B2_KEY_I
 fi
 
 if [ -n "${B2_BUCKET_NAME:-}" ] && [ "$HAS_B2" -eq 1 ]; then
+  if [ -z "${B2_REGION:-}" ]; then
+    DERIVED_REGION="$(printf '%s' "$B2_ENDPOINT" | sed -nE 's#.*s3\.([a-z0-9-]+)\.backblazeb2\.com.*#\1#Ip')"
+    if [ -n "$DERIVED_REGION" ]; then
+      export B2_REGION="$DERIVED_REGION"
+      echo "[start.sh] B2_REGION avtomatik təyin edildi: $B2_REGION"
+    else
+      export B2_REGION="us-west-004"
+      echo "[start.sh] B2_REGION təyin edilməyib, standart dəyər istifadə olunur: $B2_REGION"
+    fi
+  fi
   echo "[start.sh] Backblaze B2 replikasından baza yoxlanılır..."
   litestream restore -config "$LITESTREAM_CONFIG" -if-db-not-exists -if-replica-exists "$PB_DB" || true
 fi

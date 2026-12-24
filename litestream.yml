@@ -8,5 +8,6 @@ dbs:
         bucket: ${B2_BUCKET_NAME}
         path: db-backup/data.db
         endpoint: ${B2_ENDPOINT}
+        region: ${B2_REGION}
         force-path-style: true
         sync-interval: 10s

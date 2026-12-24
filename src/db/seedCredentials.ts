@@ -1,8 +1,10 @@
-import crypto from 'crypto';
 import type { UserRole } from '../types/school.ts';
 
 export const DEFAULT_ADMIN_EMAIL = 'direktor@147thfl.edu.az';
 export const DEFAULT_ADMIN_PASSWORD = 'director147thfl!';
+export const DEFAULT_TEACHER_PASSWORD = 'Teacher123!';
+export const DEFAULT_STUDENT_PASSWORD = 'Student123!';
+export const DEFAULT_PARENT_PASSWORD = 'Parent123!';
 
 /**
  * Resolves initial seed user emails on the server from environment variables.
@@ -22,7 +24,7 @@ export function resolveServerSeedEmail(role: UserRole): string {
 
 /**
  * Resolves initial seed user passwords exclusively on the server from environment
- * variables, falling back to DEFAULT_ADMIN_PASSWORD for admin and random passwords for others.
+ * variables, falling back to documented standard initial passwords when unset.
  */
 export function resolveServerSeedPassword(role: UserRole): string {
   if (role === 'admin') {
@@ -43,11 +45,17 @@ export function resolveServerSeedPassword(role: UserRole): string {
     student: process.env['SEED_STUDENT_PASSWORD']?.trim(),
     parent: process.env['SEED_PARENT_PASSWORD']?.trim(),
   };
+  const fallbackMap: Record<UserRole, string> = {
+    admin: DEFAULT_ADMIN_PASSWORD,
+    teacher: DEFAULT_TEACHER_PASSWORD,
+    student: DEFAULT_STUDENT_PASSWORD,
+    parent: DEFAULT_PARENT_PASSWORD,
+  };
   const configured = envMap[role]?.trim();
   if (configured && configured.length >= 8) {
     return configured;
   }
-  return crypto.randomBytes(18).toString('base64url');
+  return fallbackMap[role];
 }
 
 export function resolveServerQuizPin(quizId: string): string | null {
