@@ -262,6 +262,7 @@ export interface OnlineQuiz {
   durationMinutes: number;
   assessmentType?: AssessmentQuizType;
   kioskRequired?: boolean;
+  proctoringRequired?: boolean;
   accessPin?: string;
   hasAccessPin?: boolean;
   syncToJournal?: boolean;
@@ -296,6 +297,72 @@ export interface QuizAttempt {
   tabSwitchCount?: number;
   syncedToJournal?: boolean;
   assessmentType?: AssessmentQuizType;
+}
+
+export type ProctoringViolationType =
+  | 'tab_switch'
+  | 'fullscreen_exit'
+  | 'camera_stopped'
+  | 'mic_stopped'
+  | 'screen_stopped'
+  | 'audio_spike';
+
+export interface ProctoringViolationEvent {
+  id: string;
+  type: ProctoringViolationType;
+  timestamp: string;
+  detail?: string;
+}
+
+export interface ProctoringRecording {
+  id: string;
+  quizId: string;
+  quizTitle: string;
+  subject: string;
+  assessmentType: AssessmentQuizType;
+  studentId: string;
+  studentName: string;
+  classId: string;
+  className: string;
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  durationSec: number;
+  startedAt: string;
+  endedAt: string;
+  tabSwitchCount: number;
+  violations: ProctoringViolationEvent[];
+  cameraEnabled: boolean;
+  micEnabled: boolean;
+  screenEnabled: boolean;
+  attemptId?: string;
+}
+
+export interface ActiveProctoringStudentSnapshot {
+  sessionKey: string;
+  quizId: string;
+  quizTitle: string;
+  subject: string;
+  assessmentType: AssessmentQuizType;
+  studentId: string;
+  studentName: string;
+  classId: string;
+  className: string;
+  startedAt: string;
+  lastSeenAt: number;
+  connected: boolean;
+  cameraOn: boolean;
+  micOn: boolean;
+  screenOn: boolean;
+  recordingActive: boolean;
+  audioLevel: number;
+  questionIndex: number;
+  totalQuestions: number;
+  tabSwitchCount: number;
+  violations: ProctoringViolationEvent[];
+  cameraFrame?: string;
+  screenFrame?: string;
 }
 
 export type OlympiadMedal = 'Qızıl' | 'Gümüş' | 'Bürünc' | 'Fərqlənmə';
@@ -457,4 +524,5 @@ export interface SchoolState {
   disciplineRecords: DisciplinePraiseRecord[];
   directorAppointments: DirectorAppointment[];
   auditLogs: AuditLogEntry[];
+  proctoringRecordings: ProctoringRecording[];
 }

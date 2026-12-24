@@ -1,6 +1,6 @@
 {
   "name": "147 THFL — Elektron Məktəb Portalı",
   "description": "147 nömrəli Texniki-Humanitar Fənlər Liseyinin vahid məktəb idarəetmə sistemi və elektron tədris portalı (LMS).",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera", "microphone", "display-capture"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

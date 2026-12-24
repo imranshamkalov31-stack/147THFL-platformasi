@@ -1,6 +1,7 @@
 import './src/loadEnv.ts';
 import crypto from 'crypto';
 import express from 'express';
+import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -14,19 +15,24 @@ import {
   dbBroadcastClassNotification,
   dbBulkCreateUsers,
   dbChangeOwnPassword,
+  dbCleanupStaleTempUploads,
   dbCreateUser,
   dbDeleteUser,
   dbDeleteExam,
   dbDeleteLibraryResource,
   dbDeleteNewsItem,
+  dbDeleteProctoringRecording,
   dbDeleteSchoolRoom,
   dbDeleteSubstitution,
   dbGetActiveAssessmentLock,
   dbGetChatMessagesForUser,
   dbGetHomeworkSubmissionById,
   dbGetParentMessageById,
+  dbGetProctoringRecordingById,
   dbGetQuizAttemptById,
   dbGetQuizById,
+  dbGetTempUploadDiskPath,
+  dbGetUploadDiskPath,
   dbGetUploadedFileById,
   dbGetUploadedFilePayload,
   dbHasStudentQuizAttempt,
@@ -40,6 +46,7 @@ import {
   dbInsertLibraryResource,
   dbInsertOlympiadEntry,
   dbInsertParentMessage,
+  dbInsertProctoringRecording,
   dbInsertQuiz,
   dbInsertRoomBooking,
   dbInsertSchoolRoom,
@@ -47,6 +54,8 @@ import {
   dbInsertSubstitution,
   dbInsertUploadedFileBuffer,
   dbInsertChatMessage,
+  dbListProctoringRecordings,
+  dbRegisterDiskUploadedFile,
   dbMarkChatConversationRead,
   dbMarkNotificationRead,
   dbPublishDisciplineToHonors,
@@ -99,6 +108,7 @@ import {
   sanitizeSafeImageUrl,
 } from './src/utils/sanitize.ts';
 import type {
+  ActiveProctoringStudentSnapshot,
   AppointmentStatus,
   ApprovalKind,
   ApprovalRequest,
@@ -118,6 +128,9 @@ import type {
   OlympiadMedal,
   OnlineQuiz,
   ParentMessage,
+  ProctoringRecording,
+  ProctoringViolationEvent,
+  ProctoringViolationType,
   QuizAttempt,
   RoomResourceBooking,
   SchoolClass,
@@ -340,7 +353,10 @@ export async function createConfiguredApp() {
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(self), microphone=(self), display-capture=(self), geolocation=()'
+    );
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     const scriptEval = !isProd ? " 'unsafe-eval'" : '';
     res.setHeader(
@@ -421,8 +437,8 @@ export async function createConfiguredApp() {
       const { email, password } = (req.body || {}) as { email?: string; password?: string };
       const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
       if (!normalizedEmail || !password || !isValidEmail(normalizedEmail)) {
-        console.warn(
-          `[AUTH LOGIN FAILED] reason=invalid_input email=${normalizedEmail || '(empty)'} hasPassword=${Boolean(password)}`
+        console.info(
+          `[AUTH] Login rejected reason=invalid_input email=${normalizedEmail || '(empty)'} hasPassword=${Boolean(password)}`
         );
         res.status(400).json({
           error: 'Keçərli e-poçt ünvanı və şifrə daxil edin.',
@@ -434,8 +450,8 @@ export async function createConfiguredApp() {
       const authResult = await authenticatePortalUserDetailed(normalizedEmail, password);
       if (!authResult.ok) {
         const failure = authResult;
-        console.warn(
-          `[AUTH LOGIN FAILED] reason=${failure.reason} email=${failure.email} userId=${failure.userId || 'none'} role=${failure.role || 'none'}`
+        console.info(
+          `[AUTH] Login rejected reason=${failure.reason} email=${failure.email} userId=${failure.userId || 'none'} role=${failure.role || 'none'}`
         );
         if (failure.reason === 'user_archived') {
           res.status(403).json({
@@ -2176,24 +2192,51 @@ export async function createConfiguredApp() {
     requireRole('teacher', 'admin'),
     async (req: AuthRequest, res) => {
       try {
-        const body = (req.body || {}) as { fileName?: string; dataBase64?: string };
-        const fileName = sanitizePlainText(body.fileName, { maxLength: 160 });
-        if (!fileName.toLowerCase().endsWith('.docx')) {
-          res.status(400).json({ error: 'Zəhmət olmasa yalnız .docx (Word) faylı seçin.' });
-          return;
+        const body = (req.body || {}) as { fileId?: string; fileName?: string; dataBase64?: string };
+        let buf: Buffer;
+
+        if (typeof body.fileId === 'string' && body.fileId.trim()) {
+          if (!isValidId(body.fileId.trim())) {
+            res.status(400).json({ error: 'Fayl identifikatoru düzgün deyil.' });
+            return;
+          }
+          const payload = await dbGetUploadedFilePayload(body.fileId.trim());
+          if (!payload) {
+            res.status(404).json({ error: 'Yüklənmiş .docx faylı tapılmadı.' });
+            return;
+          }
+          if (
+            req.schoolUser?.role !== 'admin' &&
+            payload.file.uploadedByUserId !== req.schoolUser?.id
+          ) {
+            res.status(403).json({ error: 'Bu faylı oxumaq icazəniz yoxdur.' });
+            return;
+          }
+          if (!payload.file.fileName.toLowerCase().endsWith('.docx')) {
+            res.status(400).json({ error: 'Zəhmət olmasa yalnız .docx (Word) faylı seçin.' });
+            return;
+          }
+          buf = payload.buffer;
+        } else {
+          const fileName = sanitizePlainText(body.fileName, { maxLength: 160 });
+          if (!fileName.toLowerCase().endsWith('.docx')) {
+            res.status(400).json({ error: 'Zəhmət olmasa yalnız .docx (Word) faylı seçin.' });
+            return;
+          }
+          if (typeof body.dataBase64 !== 'string' || !body.dataBase64.trim()) {
+            res.status(400).json({ error: 'Fayl məzmunu boşdur.' });
+            return;
+          }
+          const strippedBase64 = body.dataBase64.includes(',')
+            ? body.dataBase64.slice(body.dataBase64.indexOf(',') + 1).trim()
+            : body.dataBase64.trim();
+          if (!/^[A-Za-z0-9+/=\s]+$/.test(strippedBase64)) {
+            res.status(400).json({ error: 'Fayl formatı düzgün deyil.' });
+            return;
+          }
+          buf = Buffer.from(strippedBase64.replace(/\s+/g, ''), 'base64');
         }
-        if (typeof body.dataBase64 !== 'string' || !body.dataBase64.trim()) {
-          res.status(400).json({ error: 'Fayl məzmunu boşdur.' });
-          return;
-        }
-        const strippedBase64 = body.dataBase64.includes(',')
-          ? body.dataBase64.slice(body.dataBase64.indexOf(',') + 1).trim()
-          : body.dataBase64.trim();
-        if (!/^[A-Za-z0-9+/=\s]+$/.test(strippedBase64)) {
-          res.status(400).json({ error: 'Fayl formatı düzgün deyil.' });
-          return;
-        }
-        const buf = Buffer.from(strippedBase64.replace(/\s+/g, ''), 'base64');
+
         if (buf.length === 0 || buf.length > 200 * 1024 * 1024) {
           res.status(400).json({ error: 'Fayl ölçüsü maksimum 200 MB ola bilər.' });
           return;
@@ -2313,6 +2356,10 @@ export async function createConfiguredApp() {
               ? body.assessmentType
               : 'Practice',
           kioskRequired: Boolean(body.kioskRequired),
+          proctoringRequired:
+            body.proctoringRequired !== undefined
+              ? Boolean(body.proctoringRequired)
+              : body.assessmentType === 'KSQ' || body.assessmentType === 'BSQ',
           accessPin: cleanPin || undefined,
           hasAccessPin: Boolean(cleanPin),
           syncToJournal: Boolean(body.syncToJournal),
@@ -3040,23 +3087,364 @@ export async function createConfiguredApp() {
     }
   );
 
-  // Secure File Upload & Retrieval (News images & Homework attachments/submissions)
+  // Secure File Upload & Retrieval (News images, Digital Library, Quiz docs & Homework attachments/submissions)
+  dbCleanupStaleTempUploads();
+  type UploadScope =
+    | 'news_image'
+    | 'homework_attachment'
+    | 'homework_submission'
+    | 'quiz_document'
+    | 'library_resource'
+    | 'proctoring_recording';
+
   const PUBLIC_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
   const HOMEWORK_FILE_MIMES = new Set([
     'application/pdf',
     'text/plain',
+    'text/csv',
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/vnd.ms-powerpoint',
     'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'application/zip',
     'application/x-zip-compressed',
+    'video/mp4',
+    'video/webm',
+    'audio/mpeg',
+    'audio/webm',
     'image/png',
     'image/jpeg',
     'image/webp',
     'image/gif',
   ]);
+  const EXT_TO_MIME: Record<string, string> = {
+    '.pdf': 'application/pdf',
+    '.txt': 'text/plain',
+    '.csv': 'text/csv',
+    '.doc': 'application/msword',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.ppt': 'application/vnd.ms-powerpoint',
+    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.xls': 'application/vnd.ms-excel',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.zip': 'application/zip',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.mp3': 'audio/mpeg',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+  };
+  const MIME_ALIASES: Record<string, string> = {
+    'application/x-pdf': 'application/pdf',
+    'application/x-zip': 'application/zip',
+    'application/x-zip-compressed': 'application/zip',
+    'image/jpg': 'image/jpeg',
+  };
+
+  function resolveUploadScope(raw: unknown): UploadScope {
+    if (
+      raw === 'news_image' ||
+      raw === 'homework_attachment' ||
+      raw === 'homework_submission' ||
+      raw === 'quiz_document' ||
+      raw === 'library_resource' ||
+      raw === 'proctoring_recording'
+    ) {
+      return raw;
+    }
+    return 'homework_submission';
+  }
+
+  function resolveAllowedUploadMime(
+    rawMimeInput: unknown,
+    fileName: string,
+    scope: UploadScope
+  ): string | null {
+    const allowedSet = scope === 'news_image' ? PUBLIC_IMAGE_MIMES : HOMEWORK_FILE_MIMES;
+    let candidate =
+      typeof rawMimeInput === 'string'
+        ? rawMimeInput.split(';')[0].trim().toLowerCase()
+        : '';
+    if (MIME_ALIASES[candidate]) {
+      candidate = MIME_ALIASES[candidate];
+    }
+    if (!candidate || candidate === 'application/octet-stream' || !allowedSet.has(candidate)) {
+      const extMatch = fileName.toLowerCase().match(/(\.[a-z0-9]+)$/);
+      const extMime = extMatch ? EXT_TO_MIME[extMatch[1]] : undefined;
+      if (extMime && allowedSet.has(extMime)) {
+        return extMime;
+      }
+    }
+    return allowedSet.has(candidate) ? candidate : null;
+  }
+
   const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+  const UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024;
+
+  interface PendingChunkUpload {
+    uploadId: string;
+    userId: string;
+    fileId: string;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+    scope: UploadScope;
+    totalChunks: number;
+    nextChunkIndex: number;
+    receivedBytes: number;
+    tempPath: string;
+    finalPath: string;
+    createdAtMs: number;
+  }
+  const pendingChunkUploads = new Map<string, PendingChunkUpload>();
+
+  function cleanupExpiredPendingUploads() {
+    const now = Date.now();
+    for (const [id, session] of pendingChunkUploads.entries()) {
+      if (now - session.createdAtMs > 60 * 60 * 1000) {
+        pendingChunkUploads.delete(id);
+        try {
+          if (fs.existsSync(session.tempPath)) fs.unlinkSync(session.tempPath);
+        } catch {
+          // Ignore unlink error
+        }
+      }
+    }
+  }
+
+  app.post('/api/school/files/init', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.schoolUser) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+      cleanupExpiredPendingUploads();
+
+      const body = (req.body || {}) as {
+        fileName?: string;
+        mimeType?: string;
+        sizeBytes?: number;
+        totalChunks?: number;
+        scope?: UploadScope;
+      };
+      const scope = resolveUploadScope(body.scope);
+
+      if (scope === 'news_image' && req.schoolUser.role !== 'admin') {
+        res.status(403).json({ error: 'Xəbər şəkli yalnız direktor tərəfindən yüklənə bilər.' });
+        return;
+      }
+      if (
+        (scope === 'homework_attachment' ||
+          scope === 'quiz_document' ||
+          scope === 'library_resource') &&
+        req.schoolUser.role !== 'teacher' &&
+        req.schoolUser.role !== 'admin'
+      ) {
+        res
+          .status(403)
+          .json({ error: 'Sənəd yalnız müəllim və ya direktor tərəfindən yüklənə bilər.' });
+        return;
+      }
+
+      const rawName = sanitizePlainText(body.fileName, { maxLength: 120 })
+        .replace(/[/\\:*?"<>|]/g, '_')
+        .trim();
+      const safeFileName = rawName || `file_${Date.now()}`;
+
+      const resolvedMime = resolveAllowedUploadMime(body.mimeType, safeFileName, scope);
+      if (!resolvedMime) {
+        res.status(400).json({
+          error:
+            scope === 'news_image'
+              ? 'Yalnız PNG, JPG, WEBP və ya GIF şəkillər yüklənə bilər.'
+              : 'İcazə verilməyən fayl növü (PDF, DOCX, PPTX, XLSX, TXT, ZIP, MP4, MP3, PNG, JPG, WEBP dəstəklənir).',
+        });
+        return;
+      }
+
+      const sizeBytes = Number(body.sizeBytes);
+      if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
+        res.status(400).json({ error: 'Fayl məzmunu boşdur.' });
+        return;
+      }
+      if (sizeBytes > MAX_UPLOAD_BYTES) {
+        res.status(400).json({ error: 'Fayl ölçüsü maksimum 200 MB ola bilər.' });
+        return;
+      }
+
+      const expectedChunks = Math.ceil(sizeBytes / UPLOAD_CHUNK_SIZE);
+      const totalChunks = Number(body.totalChunks);
+      if (
+        !Number.isInteger(totalChunks) ||
+        totalChunks < 1 ||
+        totalChunks > expectedChunks + 2
+      ) {
+        res.status(400).json({ error: 'Fayl hissələrinin sayı düzgün deyil.' });
+        return;
+      }
+
+      const uploadId = `upl_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
+      const fileId = `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const tempPath = dbGetTempUploadDiskPath(uploadId);
+      const finalPath = dbGetUploadDiskPath(fileId);
+      if (!tempPath || !finalPath) {
+        res.status(500).json({ error: 'Fayl yaddaş yolu yaradılmadı.' });
+        return;
+      }
+
+      fs.writeFileSync(tempPath, Buffer.alloc(0));
+      pendingChunkUploads.set(uploadId, {
+        uploadId,
+        userId: req.schoolUser.id,
+        fileId,
+        fileName: safeFileName,
+        mimeType: resolvedMime,
+        sizeBytes,
+        scope,
+        totalChunks,
+        nextChunkIndex: 0,
+        receivedBytes: 0,
+        tempPath,
+        finalPath,
+        createdAtMs: Date.now(),
+      });
+
+      res.json({
+        ok: true,
+        uploadId,
+        chunkSize: UPLOAD_CHUNK_SIZE,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Fayl yüklənmədi.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  const rawChunkUploadMiddleware = express.raw({
+    type: () => true,
+    limit: 6 * 1024 * 1024,
+  });
+
+  app.post(
+    '/api/school/files/chunk',
+    requireAuth,
+    (req, res, next) => {
+      rawChunkUploadMiddleware(req, res, (err) => {
+        if (err) {
+          const isTooLarge =
+            typeof err === 'object' &&
+            err !== null &&
+            'type' in err &&
+            (err as { type?: string }).type === 'entity.too.large';
+          res.status(isTooLarge ? 413 : 400).json({
+            error: isTooLarge
+              ? 'Fayl hissəsi maksimum 6 MB ola bilər.'
+              : 'Fayl hissəsi qəbul edilmədi.',
+          });
+          return;
+        }
+        next();
+      });
+    },
+    async (req: AuthRequest, res) => {
+      try {
+        if (!req.schoolUser) {
+          res.status(401).json({ error: 'Unauthorized' });
+          return;
+        }
+        const uploadId = typeof req.query.uploadId === 'string' ? req.query.uploadId.trim() : '';
+        const chunkIndex = Number(req.query.chunkIndex);
+        const session = pendingChunkUploads.get(uploadId);
+
+        if (!session || session.userId !== req.schoolUser.id) {
+          res.status(404).json({ error: 'Yükləmə sessiyası tapılmadı və ya vaxtı bitib.' });
+          return;
+        }
+        if (!Number.isInteger(chunkIndex) || chunkIndex !== session.nextChunkIndex) {
+          res.status(400).json({ error: 'Fayl hissələrinin ardıcıllığı pozulub.' });
+          return;
+        }
+        if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+          res.status(400).json({ error: 'Fayl hissəsi boşdur.' });
+          return;
+        }
+        if (
+          req.body.length > UPLOAD_CHUNK_SIZE + 1024 ||
+          session.receivedBytes + req.body.length > session.sizeBytes ||
+          session.receivedBytes + req.body.length > MAX_UPLOAD_BYTES
+        ) {
+          pendingChunkUploads.delete(uploadId);
+          try {
+            if (fs.existsSync(session.tempPath)) fs.unlinkSync(session.tempPath);
+          } catch {
+            // Ignore
+          }
+          res.status(400).json({ error: 'Fayl ölçüsü maksimum 200 MB və ya elan edilmiş həcmi aşır.' });
+          return;
+        }
+
+        fs.appendFileSync(session.tempPath, req.body);
+        session.receivedBytes += req.body.length;
+        session.nextChunkIndex += 1;
+
+        if (session.nextChunkIndex < session.totalChunks) {
+          res.json({
+            ok: true,
+            completed: false,
+            receivedBytes: session.receivedBytes,
+          });
+          return;
+        }
+
+        pendingChunkUploads.delete(uploadId);
+        if (session.receivedBytes !== session.sizeBytes) {
+          try {
+            if (fs.existsSync(session.tempPath)) fs.unlinkSync(session.tempPath);
+          } catch {
+            // Ignore
+          }
+          res.status(400).json({ error: 'Yüklənən fayl tam ötürülmədi.' });
+          return;
+        }
+
+        fs.renameSync(session.tempPath, session.finalPath);
+        const isPublic = session.scope === 'news_image';
+        await dbRegisterDiskUploadedFile({
+          id: session.fileId,
+          fileName: session.fileName,
+          mimeType: session.mimeType,
+          sizeBytes: session.sizeBytes,
+          isPublic,
+          scope: session.scope,
+          uploadedByUserId: req.schoolUser.id,
+          createdAt: getNowDateTimeStr(),
+        });
+
+        res.json({
+          ok: true,
+          completed: true,
+          file: {
+            id: session.fileId,
+            fileName: session.fileName,
+            mimeType: session.mimeType,
+            sizeBytes: session.sizeBytes,
+            url: isPublic
+              ? `/api/public/files/${session.fileId}`
+              : `/api/school/files/${session.fileId}`,
+          },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Fayl yüklənmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
   const rawBinaryUploadMiddleware = express.raw({
     type: 'application/octet-stream',
     limit: MAX_UPLOAD_BYTES,
@@ -3093,12 +3481,7 @@ export async function createConfiguredApp() {
           fileName?: string;
           mimeType?: string;
           dataBase64?: string;
-          scope?:
-            | 'news_image'
-            | 'homework_attachment'
-            | 'homework_submission'
-            | 'quiz_document'
-            | 'library_resource';
+          scope?: UploadScope;
         };
 
         const rawHeaderName =
@@ -3116,15 +3499,7 @@ export async function createConfiguredApp() {
         const rawHeaderScope =
           typeof req.headers['x-file-scope'] === 'string' ? req.headers['x-file-scope'] : '';
 
-        const requestedScope = isBinaryUpload ? rawHeaderScope : body.scope;
-        const scope =
-          requestedScope === 'news_image' ||
-          requestedScope === 'homework_attachment' ||
-          requestedScope === 'homework_submission' ||
-          requestedScope === 'quiz_document' ||
-          requestedScope === 'library_resource'
-            ? requestedScope
-            : 'homework_submission';
+        const scope = resolveUploadScope(isBinaryUpload ? rawHeaderScope : body.scope);
 
         if (scope === 'news_image' && req.schoolUser.role !== 'admin') {
           res.status(403).json({ error: 'Xəbər şəkli yalnız direktor tərəfindən yüklənə bilər.' });
@@ -3143,26 +3518,27 @@ export async function createConfiguredApp() {
           return;
         }
 
-        const rawMimeSource = isBinaryUpload ? rawHeaderMime : body.mimeType;
-        const rawMime =
-          typeof rawMimeSource === 'string' ? rawMimeSource.trim().toLowerCase() : '';
-        const allowedSet = scope === 'news_image' ? PUBLIC_IMAGE_MIMES : HOMEWORK_FILE_MIMES;
-        if (!allowedSet.has(rawMime)) {
-          res.status(400).json({
-            error:
-              scope === 'news_image'
-                ? 'Yalnız PNG, JPG, WEBP və ya GIF şəkillər yüklənə bilər.'
-                : 'İcazə verilməyən fayl növü (PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP dəstəklənir).',
-          });
-          return;
-        }
-
         const rawName = sanitizePlainText(isBinaryUpload ? decodedHeaderName : body.fileName, {
           maxLength: 120,
         })
           .replace(/[/\\:*?"<>|]/g, '_')
           .trim();
         const safeFileName = rawName || `file_${Date.now()}`;
+
+        const rawMime = resolveAllowedUploadMime(
+          isBinaryUpload ? rawHeaderMime : body.mimeType,
+          safeFileName,
+          scope
+        );
+        if (!rawMime) {
+          res.status(400).json({
+            error:
+              scope === 'news_image'
+                ? 'Yalnız PNG, JPG, WEBP və ya GIF şəkillər yüklənə bilər.'
+                : 'İcazə verilməyən fayl növü (PDF, DOCX, PPTX, XLSX, TXT, ZIP, MP4, MP3, PNG, JPG, WEBP dəstəklənir).',
+          });
+          return;
+        }
 
         let buf: Buffer;
         if (isBinaryUpload) {
@@ -3234,14 +3610,25 @@ export async function createConfiguredApp() {
         res.status(400).json({ error: 'Invalid file id' });
         return;
       }
-      const payload = await dbGetUploadedFilePayload(req.params.id);
-      if (!payload || !payload.file.isPublic || !PUBLIC_IMAGE_MIMES.has(payload.file.mimeType)) {
+      const file = await dbGetUploadedFileById(req.params.id);
+      if (!file || !file.isPublic || !PUBLIC_IMAGE_MIMES.has(file.mimeType)) {
         res.status(404).json({ error: 'File not found' });
         return;
       }
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Content-Type', payload.file.mimeType);
+      res.setHeader('Content-Type', file.mimeType);
       res.setHeader('Cache-Control', 'public, max-age=86400');
+
+      const diskPath = dbGetUploadDiskPath(req.params.id);
+      if (diskPath && fs.existsSync(diskPath)) {
+        fs.createReadStream(diskPath).pipe(res);
+        return;
+      }
+      const payload = await dbGetUploadedFilePayload(req.params.id);
+      if (!payload) {
+        res.status(404).json({ error: 'File not found' });
+        return;
+      }
       res.send(payload.buffer);
     } catch {
       res.status(500).json({ error: 'Failed loading file' });
@@ -3254,42 +3641,52 @@ export async function createConfiguredApp() {
         res.status(400).json({ error: 'Fayl identifikatoru düzgün deyil.' });
         return;
       }
-      const payload = await dbGetUploadedFilePayload(req.params.id);
-      if (!payload) {
+      const file = await dbGetUploadedFileById(req.params.id);
+      if (!file) {
         res.status(404).json({ error: 'Fayl tapılmadı.' });
         return;
       }
-      const { file, buffer: buf } = payload;
+
+      const fullStateForAcl = await loadFullSchoolState();
+      const isProctoringFile = (fullStateForAcl.proctoringRecordings || []).some(
+        (r) => r.fileId === file.id
+      );
+      if (
+        isProctoringFile &&
+        req.schoolUser.role !== 'admin' &&
+        req.schoolUser.role !== 'teacher'
+      ) {
+        res.status(403).json({ error: 'Proktorinq qeydlərinə yalnız direktor və müəllimlər baxa bilər.' });
+        return;
+      }
 
       if (req.schoolUser.role === 'student') {
         const isOwner = file.uploadedByUserId === req.schoolUser.id;
         if (!isOwner && !file.isPublic) {
-          const full = await loadFullSchoolState();
           const isAccessibleFile =
-            full.homeworks.some(
+            fullStateForAcl.homeworks.some(
               (h) => h.classId === req.schoolUser?.classId && h.attachmentFileId === file.id
             ) ||
-            full.quizzes.some(
+            fullStateForAcl.quizzes.some(
               (q) => q.classId === req.schoolUser?.classId && q.attachmentFileId === file.id
             ) ||
-            full.library.some((l) => l.attachmentFileId === file.id);
+            fullStateForAcl.library.some((l) => l.attachmentFileId === file.id);
           if (!isAccessibleFile) {
             res.status(403).json({ error: 'Bu faylı yükləmək icazəniz yoxdur.' });
             return;
           }
         }
       } else if (req.schoolUser.role === 'parent') {
-        const full = await loadFullSchoolState();
         const childSet = new Set(req.schoolUser.childIds || []);
         const childrenClasses = new Set(
-          full.users.filter((u) => childSet.has(u.id) && u.classId).map((u) => u.classId!)
+          fullStateForAcl.users.filter((u) => childSet.has(u.id) && u.classId).map((u) => u.classId!)
         );
         const allowed =
           file.isPublic ||
-          full.library.some((l) => l.attachmentFileId === file.id) ||
-          full.homeworks.some((h) => childrenClasses.has(h.classId) && h.attachmentFileId === file.id) ||
-          full.quizzes.some((q) => childrenClasses.has(q.classId) && q.attachmentFileId === file.id) ||
-          full.homeworkSubmissions.some((s) => childSet.has(s.studentId) && s.fileId === file.id);
+          fullStateForAcl.library.some((l) => l.attachmentFileId === file.id) ||
+          fullStateForAcl.homeworks.some((h) => childrenClasses.has(h.classId) && h.attachmentFileId === file.id) ||
+          fullStateForAcl.quizzes.some((q) => childrenClasses.has(q.classId) && q.attachmentFileId === file.id) ||
+          fullStateForAcl.homeworkSubmissions.some((s) => childSet.has(s.studentId) && s.fileId === file.id);
         if (!allowed) {
           res.status(403).json({ error: 'Bu faylı yükləmək icazəniz yoxdur.' });
           return;
@@ -3301,12 +3698,56 @@ export async function createConfiguredApp() {
           ? file.mimeType
           : 'application/octet-stream';
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Content-Type', safeMime);
       res.setHeader(
         'Content-Disposition',
         `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`
       );
-      res.send(buf);
+
+      const diskPath = dbGetUploadDiskPath(req.params.id);
+      const hasDisk = Boolean(diskPath && fs.existsSync(diskPath));
+      const totalSize = hasDisk
+        ? fs.statSync(diskPath!).size
+        : ((await dbGetUploadedFilePayload(req.params.id))?.buffer.length ?? 0);
+
+      const rangeHeader = req.headers.range;
+      if (rangeHeader && totalSize > 0) {
+        const match = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader.trim());
+        if (!match) {
+          res.status(416).setHeader('Content-Range', `bytes */${totalSize}`).end();
+          return;
+        }
+        const start = Number(match[1]);
+        const rawEnd = match[2] ? Number(match[2]) : Math.min(totalSize - 1, start + 16 * 1024 * 1024 - 1);
+        const end = Math.min(rawEnd, totalSize - 1);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= totalSize) {
+          res.status(416).setHeader('Content-Range', `bytes */${totalSize}`).end();
+          return;
+        }
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+        res.setHeader('Content-Length', String(end - start + 1));
+        if (hasDisk) {
+          fs.createReadStream(diskPath!, { start, end }).pipe(res);
+          return;
+        }
+        const payload = await dbGetUploadedFilePayload(req.params.id);
+        res.send(payload!.buffer.subarray(start, end + 1));
+        return;
+      }
+
+      if (hasDisk) {
+        res.setHeader('Content-Length', String(totalSize));
+        fs.createReadStream(diskPath!).pipe(res);
+        return;
+      }
+      const payload = await dbGetUploadedFilePayload(req.params.id);
+      if (!payload) {
+        res.status(404).json({ error: 'Fayl tapılmadı.' });
+        return;
+      }
+      res.send(payload.buffer);
     } catch {
       res.status(500).json({ error: 'Fayl yüklənərkən xəta baş verdi.' });
     }
@@ -3948,6 +4389,215 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
     }
   });
 
+  // Proctoring live relay state (server-authoritative)
+  interface InternalProctoringSession {
+    snapshot: ActiveProctoringStudentSnapshot;
+    socket: WebSocket;
+  }
+  const VALID_VIOLATION_TYPES = new Set<ProctoringViolationType>([
+    'tab_switch',
+    'fullscreen_exit',
+    'camera_stopped',
+    'mic_stopped',
+    'screen_stopped',
+    'audio_spike',
+  ]);
+  const MAX_PROCTOR_FRAME_CHARS = 280_000;
+  const proctoringSessions = new Map<string, InternalProctoringSession>();
+  const proctorMonitors = new Map<WebSocket, SchoolUser>();
+
+  const canMonitorClass = (user: SchoolUser, classId?: string) => {
+    if (user.role === 'admin') return true;
+    if (user.role !== 'teacher') return false;
+    return canTeacherAccessClass(user, classId || '');
+  };
+
+  const emitToProctorMonitors = (payload: unknown, classId?: string) => {
+    const encoded = JSON.stringify(payload);
+    for (const [monitorWs, monitorUser] of proctorMonitors.entries()) {
+      if (monitorWs.readyState !== WebSocket.OPEN) continue;
+      if (classId && !canMonitorClass(monitorUser, classId)) continue;
+      monitorWs.send(encoded);
+    }
+  };
+
+  const getVisibleProctoringSnapshots = (user: SchoolUser): ActiveProctoringStudentSnapshot[] => {
+    const list: ActiveProctoringStudentSnapshot[] = [];
+    for (const entry of proctoringSessions.values()) {
+      if (canMonitorClass(user, entry.snapshot.classId)) {
+        list.push(entry.snapshot);
+      }
+    }
+    return list;
+  };
+
+  // Proctoring REST APIs
+  app.get(
+    '/api/school/proctoring/active',
+    requireAuth,
+    requireRole('admin', 'teacher'),
+    async (req: AuthRequest, res) => {
+      try {
+        if (!req.schoolUser) {
+          res.status(401).json({ error: 'Unauthorized' });
+          return;
+        }
+        res.json({ ok: true, sessions: getVisibleProctoringSnapshots(req.schoolUser) });
+      } catch {
+        res.status(500).json({ error: 'Aktiv proktorinq sessiyaları yüklənmədi.' });
+      }
+    }
+  );
+
+  app.get(
+    '/api/school/proctoring/recordings',
+    requireAuth,
+    requireRole('admin', 'teacher'),
+    async (req: AuthRequest, res) => {
+      try {
+        if (!req.schoolUser) {
+          res.status(401).json({ error: 'Unauthorized' });
+          return;
+        }
+        const all = await dbListProctoringRecordings();
+        const recordings =
+          req.schoolUser.role === 'admin'
+            ? all
+            : all.filter((r) => canMonitorClass(req.schoolUser!, r.classId));
+        res.json({ ok: true, recordings });
+      } catch {
+        res.status(500).json({ error: 'Proktorinq qeydləri yüklənmədi.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/school/proctoring/recordings',
+    requireAuth,
+    requireRole('student', 'teacher', 'admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        if (!req.schoolUser) {
+          res.status(401).json({ error: 'Unauthorized' });
+          return;
+        }
+        const body = (req.body || {}) as {
+          quizId?: string;
+          fileId?: string;
+          durationSec?: number;
+          startedAt?: string;
+          endedAt?: string;
+          tabSwitchCount?: number;
+          violations?: ProctoringViolationEvent[];
+          cameraEnabled?: boolean;
+          micEnabled?: boolean;
+          screenEnabled?: boolean;
+          attemptId?: string;
+        };
+        if (!isValidId(body.quizId) || !isValidId(body.fileId)) {
+          res.status(400).json({ error: 'Proktorinq məlumatları tam deyil.' });
+          return;
+        }
+        const quiz = await dbGetQuizById(body.quizId!);
+        if (!quiz) {
+          res.status(404).json({ error: 'İmtahan tapılmadı.' });
+          return;
+        }
+        const uploaded = await dbGetUploadedFileById(body.fileId!);
+        if (!uploaded) {
+          res.status(404).json({ error: 'Video qeyd faylı tapılmadı.' });
+          return;
+        }
+        if (
+          uploaded.uploadedByUserId !== req.schoolUser.id &&
+          req.schoolUser.role !== 'admin'
+        ) {
+          res.status(403).json({ error: 'Bu qeyd faylı sizə məxsus deyil.' });
+          return;
+        }
+        const full = await loadFullSchoolState();
+        const studentClassId = req.schoolUser.classId || quiz.classId;
+        const cls = full.classes.find((c) => c.id === studentClassId);
+        const cleanViolations: ProctoringViolationEvent[] = Array.isArray(body.violations)
+          ? body.violations
+              .slice(0, 100)
+              .filter((v) => v && VALID_VIOLATION_TYPES.has(v.type))
+              .map((v, idx) => ({
+                id: isValidId(v.id) ? v.id : `pv_${Date.now()}_${idx}`,
+                type: v.type,
+                timestamp: sanitizePlainText(v.timestamp || getNowDateTimeStr(), { maxLength: 40 }),
+                detail: v.detail ? sanitizePlainText(v.detail, { maxLength: 160 }) : undefined,
+              }))
+          : [];
+
+        const recording: ProctoringRecording = {
+          id: `prec_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+          quizId: quiz.id,
+          quizTitle: quiz.title,
+          subject: quiz.subject,
+          assessmentType: quiz.assessmentType || 'KSQ',
+          studentId: req.schoolUser.id,
+          studentName: req.schoolUser.fullName,
+          classId: studentClassId,
+          className: cls?.name || studentClassId,
+          fileId: uploaded.id,
+          fileName: uploaded.fileName,
+          mimeType: uploaded.mimeType,
+          sizeBytes: uploaded.sizeBytes,
+          durationSec: Math.max(0, Math.min(21600, Math.round(Number(body.durationSec) || 0))),
+          startedAt: sanitizePlainText(body.startedAt || getNowDateTimeStr(), { maxLength: 40 }),
+          endedAt: sanitizePlainText(body.endedAt || getNowDateTimeStr(), { maxLength: 40 }),
+          tabSwitchCount: Math.max(0, Math.min(500, Math.round(Number(body.tabSwitchCount) || 0))),
+          violations: cleanViolations,
+          cameraEnabled: Boolean(body.cameraEnabled),
+          micEnabled: Boolean(body.micEnabled),
+          screenEnabled: Boolean(body.screenEnabled),
+          attemptId: isValidId(body.attemptId) ? body.attemptId : undefined,
+        };
+
+        await dbInsertProctoringRecording(recording);
+        emitToProctorMonitors({ type: 'proctor:recording_saved', recording }, recording.classId);
+        res.json({ ok: true, recording });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Proktorinq qeydi saxlanılmadı.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/school/proctoring/recordings/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        if (!isValidId(req.params.id)) {
+          res.status(400).json({ error: 'Qeyd identifikatoru düzgün deyil.' });
+          return;
+        }
+        const existing = await dbGetProctoringRecordingById(req.params.id);
+        if (!existing) {
+          res.status(404).json({ error: 'Proktorinq qeydi tapılmadı.' });
+          return;
+        }
+        await dbDeleteProctoringRecording(req.params.id);
+        await dbInsertAuditLog({
+          id: `aud_${Date.now()}`,
+          timestamp: getNowDateTimeStr(),
+          actorName: req.schoolUser?.fullName || 'Direktor',
+          actorRole: req.schoolUser?.role || 'admin',
+          actionType: 'Proktorinq qeydi silindi',
+          targetSummary: `${existing.studentName} · ${existing.quizTitle}`,
+          details: `Video qeyd (${existing.fileName}) direktor tərəfindən silindi.`,
+        });
+        emitToProctorMonitors({ type: 'proctor:recording_deleted', recordingId: existing.id });
+        res.json({ ok: true });
+      } catch {
+        res.status(500).json({ error: 'Proktorinq qeydi silinmədi.' });
+      }
+    }
+  );
+
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
@@ -3994,6 +4644,7 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
   };
 
   const unregisterSocket = (ws: WebSocket) => {
+    proctorMonitors.delete(ws);
     const u = wsUsers.get(ws);
     wsUsers.delete(ws);
     if (u) {
@@ -4001,6 +4652,13 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
       if (set) {
         set.delete(ws);
         if (set.size === 0) userSockets.delete(u.id);
+      }
+    }
+    for (const [key, entry] of proctoringSessions.entries()) {
+      if (entry.socket === ws) {
+        const classId = entry.snapshot.classId;
+        proctoringSessions.delete(key);
+        emitToProctorMonitors({ type: 'proctor:student_left', sessionKey: key }, classId);
       }
     }
   };
@@ -4042,6 +4700,25 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
           message?: ChatMessage;
           senderId?: string;
           recipientId?: string;
+          // Proctoring payload fields
+          quizId?: string;
+          sessionKey?: string;
+          studentId?: string;
+          warningText?: string;
+          cameraOn?: boolean;
+          micOn?: boolean;
+          screenOn?: boolean;
+          recordingActive?: boolean;
+          audioLevel?: number;
+          questionIndex?: number;
+          totalQuestions?: number;
+          tabSwitchCount?: number;
+          cameraFrame?: string;
+          screenFrame?: string;
+          violation?: {
+            type?: ProctoringViolationType;
+            detail?: string;
+          };
         };
 
         if (!authedUser) {
@@ -4106,6 +4783,145 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
             senderId: data.senderId,
             recipientId: authedUser.id,
           });
+        } else if (data.type === 'proctor:subscribe') {
+          if (authedUser.role !== 'admin' && authedUser.role !== 'teacher') return;
+          proctorMonitors.set(ws, authedUser);
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(
+              JSON.stringify({
+                type: 'proctor:snapshot',
+                sessions: getVisibleProctoringSnapshots(authedUser),
+              })
+            );
+          }
+        } else if (data.type === 'proctor:unsubscribe') {
+          proctorMonitors.delete(ws);
+        } else if (data.type === 'proctor:join' && isValidId(data.quizId)) {
+          const quiz = await dbGetQuizById(data.quizId!);
+          if (!quiz) return;
+          const full = await loadFullSchoolState();
+          const studentClassId = authedUser.classId || quiz.classId;
+          const cls = full.classes.find((c) => c.id === studentClassId);
+          const sessionKey = `${quiz.id}:${authedUser.id}`;
+          const snapshot: ActiveProctoringStudentSnapshot = {
+            sessionKey,
+            quizId: quiz.id,
+            quizTitle: quiz.title,
+            subject: quiz.subject,
+            assessmentType: quiz.assessmentType || 'KSQ',
+            studentId: authedUser.id,
+            studentName: authedUser.fullName,
+            classId: studentClassId,
+            className: cls?.name || studentClassId,
+            startedAt: getNowDateTimeStr(),
+            lastSeenAt: Date.now(),
+            connected: true,
+            cameraOn: Boolean(data.cameraOn),
+            micOn: Boolean(data.micOn),
+            screenOn: Boolean(data.screenOn),
+            recordingActive: Boolean(data.recordingActive),
+            audioLevel: 0,
+            questionIndex: Math.max(0, Math.round(Number(data.questionIndex) || 0)),
+            totalQuestions: Math.max(1, quiz.questions.length),
+            tabSwitchCount: Math.max(0, Math.round(Number(data.tabSwitchCount) || 0)),
+            violations: [],
+          };
+          proctoringSessions.set(sessionKey, { snapshot, socket: ws });
+          emitToProctorMonitors({ type: 'proctor:student_update', session: snapshot }, studentClassId);
+        } else if (data.type === 'proctor:frame' && isValidId(data.quizId)) {
+          const sessionKey = `${data.quizId}:${authedUser.id}`;
+          const entry = proctoringSessions.get(sessionKey);
+          if (!entry || entry.socket !== ws) return;
+          const s = entry.snapshot;
+          s.lastSeenAt = Date.now();
+          s.connected = true;
+          if (typeof data.cameraOn === 'boolean') s.cameraOn = data.cameraOn;
+          if (typeof data.micOn === 'boolean') s.micOn = data.micOn;
+          if (typeof data.screenOn === 'boolean') s.screenOn = data.screenOn;
+          if (typeof data.recordingActive === 'boolean') s.recordingActive = data.recordingActive;
+          if (typeof data.audioLevel === 'number' && Number.isFinite(data.audioLevel)) {
+            s.audioLevel = Math.max(0, Math.min(100, Math.round(data.audioLevel)));
+          }
+          if (typeof data.questionIndex === 'number' && Number.isFinite(data.questionIndex)) {
+            s.questionIndex = Math.max(0, Math.round(data.questionIndex));
+          }
+          if (typeof data.totalQuestions === 'number' && Number.isFinite(data.totalQuestions)) {
+            s.totalQuestions = Math.max(1, Math.round(data.totalQuestions));
+          }
+          if (typeof data.tabSwitchCount === 'number' && Number.isFinite(data.tabSwitchCount)) {
+            s.tabSwitchCount = Math.max(s.tabSwitchCount, Math.round(data.tabSwitchCount));
+          }
+          if (
+            typeof data.cameraFrame === 'string' &&
+            data.cameraFrame.startsWith('data:image/jpeg;base64,') &&
+            data.cameraFrame.length <= MAX_PROCTOR_FRAME_CHARS
+          ) {
+            s.cameraFrame = data.cameraFrame;
+          }
+          if (
+            typeof data.screenFrame === 'string' &&
+            data.screenFrame.startsWith('data:image/jpeg;base64,') &&
+            data.screenFrame.length <= MAX_PROCTOR_FRAME_CHARS
+          ) {
+            s.screenFrame = data.screenFrame;
+          }
+          emitToProctorMonitors({ type: 'proctor:student_update', session: s }, s.classId);
+        } else if (data.type === 'proctor:violation' && isValidId(data.quizId) && data.violation?.type) {
+          if (!VALID_VIOLATION_TYPES.has(data.violation.type)) return;
+          const sessionKey = `${data.quizId}:${authedUser.id}`;
+          const entry = proctoringSessions.get(sessionKey);
+          if (!entry || entry.socket !== ws) return;
+          const event: ProctoringViolationEvent = {
+            id: `pv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            type: data.violation.type,
+            timestamp: getNowDateTimeStr(),
+            detail: data.violation.detail
+              ? sanitizePlainText(data.violation.detail, { maxLength: 160 })
+              : undefined,
+          };
+          entry.snapshot.violations.unshift(event);
+          if (entry.snapshot.violations.length > 50) {
+            entry.snapshot.violations = entry.snapshot.violations.slice(0, 50);
+          }
+          if (event.type === 'tab_switch') {
+            entry.snapshot.tabSwitchCount += 1;
+          }
+          entry.snapshot.lastSeenAt = Date.now();
+          emitToProctorMonitors(
+            { type: 'proctor:violation', sessionKey, event, session: entry.snapshot },
+            entry.snapshot.classId
+          );
+        } else if (data.type === 'proctor:leave' && isValidId(data.quizId)) {
+          const sessionKey = `${data.quizId}:${authedUser.id}`;
+          const entry = proctoringSessions.get(sessionKey);
+          if (entry && entry.socket === ws) {
+            proctoringSessions.delete(sessionKey);
+            emitToProctorMonitors({ type: 'proctor:student_left', sessionKey }, entry.snapshot.classId);
+          }
+        } else if (data.type === 'proctor:warn_student') {
+          if (authedUser.role !== 'admin' && authedUser.role !== 'teacher') return;
+          const cleanWarning = sanitizePlainText(data.warningText, { maxLength: 300 });
+          if (!cleanWarning) return;
+          let targetEntry: InternalProctoringSession | undefined;
+          if (typeof data.sessionKey === 'string') {
+            targetEntry = proctoringSessions.get(data.sessionKey);
+          } else if (isValidId(data.quizId) && isValidId(data.studentId)) {
+            targetEntry = proctoringSessions.get(`${data.quizId}:${data.studentId}`);
+          }
+          if (!targetEntry) return;
+          if (!canMonitorClass(authedUser, targetEntry.snapshot.classId)) return;
+          if (targetEntry.socket.readyState === WebSocket.OPEN) {
+            targetEntry.socket.send(
+              JSON.stringify({
+                type: 'proctor:warning',
+                quizId: targetEntry.snapshot.quizId,
+                fromName: authedUser.fullName,
+                fromRole: authedUser.role,
+                text: cleanWarning,
+                timestamp: getNowDateTimeStr(),
+              })
+            );
+          }
         }
       } catch {
         // Ignore malformed frames

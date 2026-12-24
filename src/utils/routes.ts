@@ -143,6 +143,7 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
     cms: 'xeberler-cms',
     library: 'kitabxana',
     chat: 'mesajlar',
+    proctoring: 'proktorinq',
     reports: 'hesabatlar',
   },
 };

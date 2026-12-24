@@ -35,6 +35,8 @@ import {
   OlympiadMedal,
   OnlineQuiz,
   ParentMessage,
+  ProctoringRecording,
+  ProctoringViolationEvent,
   QuizAttempt,
   RoomResourceBooking,
   SchoolClass,
@@ -329,12 +331,30 @@ interface SchoolContextValue {
       | 'homework_submission'
       | 'quiz_document'
       | 'library_resource'
+      | 'proctoring_recording'
   ) => Promise<{
     ok: boolean;
     file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
     error?: string;
   }>;
   downloadProtectedFile: (fileId: string, fileName: string) => Promise<void>;
+  fetchProtectedFileBlobUrl: (fileId: string) => Promise<{ ok: boolean; url?: string; error?: string }>;
+  saveProctoringRecording: (payload: {
+    quizId: string;
+    fileId: string;
+    durationSec: number;
+    startedAt: string;
+    endedAt: string;
+    tabSwitchCount: number;
+    violations: ProctoringViolationEvent[];
+    cameraEnabled: boolean;
+    micEnabled: boolean;
+    screenEnabled: boolean;
+    attemptId?: string;
+  }) => Promise<{ ok: boolean; recording?: ProctoringRecording; error?: string }>;
+  deleteProctoringRecording: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  sendWsMessage: (payload: Record<string, unknown>) => boolean;
+  subscribeProctoringWs: (listener: (event: Record<string, unknown>) => void) => () => void;
   submitHomeworkFile: (
     homeworkId: string,
     file: File,
@@ -450,6 +470,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   stateRef.current = state;
 
   const wsRef = useRef<WebSocket | null>(null);
+  const proctorListenersRef = useRef<Set<(event: Record<string, unknown>) => void>>(new Set());
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -772,6 +793,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   ),
                 };
               });
+              proctorListenersRef.current.forEach((listener) => {
+                try {
+                  listener({ type: 'ws:ready' });
+                } catch {
+                  // ignore listener error
+                }
+              });
             } else if (payload.type === 'chat:message' && payload.message) {
               const incoming = payload.message;
               let isNew = false;
@@ -812,6 +840,33 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                     : m
                 ),
               }));
+            } else if (payload.type && payload.type.startsWith('proctor:')) {
+              const rawPayload = payload as unknown as Record<string, unknown>;
+              if (payload.type === 'proctor:recording_saved' && rawPayload.recording) {
+                const rec = rawPayload.recording as ProctoringRecording;
+                setState((prev) => ({
+                  ...prev,
+                  proctoringRecordings: [
+                    rec,
+                    ...(prev.proctoringRecordings || []).filter((r) => r.id !== rec.id),
+                  ],
+                }));
+              } else if (payload.type === 'proctor:recording_deleted' && typeof rawPayload.recordingId === 'string') {
+                const delId = rawPayload.recordingId;
+                setState((prev) => ({
+                  ...prev,
+                  proctoringRecordings: (prev.proctoringRecordings || []).filter(
+                    (r) => r.id !== delId
+                  ),
+                }));
+              }
+              proctorListenersRef.current.forEach((listener) => {
+                try {
+                  listener(rawPayload);
+                } catch {
+                  // ignore listener error
+                }
+              });
             }
           } catch {
             // ignore malformed frame
@@ -2901,6 +2956,43 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [apiRequest, appendLocalAudit, showToast, state.rooms]
   );
 
+  const resolveClientUploadMime = (file: File): string => {
+    const raw = (file.type || '').split(';')[0].trim().toLowerCase();
+    if (raw && raw !== 'application/octet-stream') {
+      if (raw === 'application/x-pdf') return 'application/pdf';
+      if (raw === 'application/x-zip-compressed' || raw === 'application/x-zip') {
+        return 'application/zip';
+      }
+      if (raw === 'image/jpg') return 'image/jpeg';
+      return raw;
+    }
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.pdf')) return 'application/pdf';
+    if (lower.endsWith('.txt')) return 'text/plain';
+    if (lower.endsWith('.csv')) return 'text/csv';
+    if (lower.endsWith('.doc')) return 'application/msword';
+    if (lower.endsWith('.docx')) {
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+    if (lower.endsWith('.ppt')) return 'application/vnd.ms-powerpoint';
+    if (lower.endsWith('.pptx')) {
+      return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    }
+    if (lower.endsWith('.xls')) return 'application/vnd.ms-excel';
+    if (lower.endsWith('.xlsx')) {
+      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    }
+    if (lower.endsWith('.zip')) return 'application/zip';
+    if (lower.endsWith('.mp4')) return 'video/mp4';
+    if (lower.endsWith('.webm')) return 'video/webm';
+    if (lower.endsWith('.mp3')) return 'audio/mpeg';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    return 'application/octet-stream';
+  };
+
   const uploadSchoolFile = useCallback(
     async (
       file: File,
@@ -2910,48 +3002,115 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         | 'homework_submission'
         | 'quiz_document'
         | 'library_resource'
+        | 'proctoring_recording'
     ): Promise<{
       ok: boolean;
       file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
       error?: string;
     }> => {
+      if (file.size <= 0) {
+        const msg = 'Fayl məzmunu boşdur.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
       if (file.size > 200 * 1024 * 1024) {
         const msg = 'Fayl ölçüsü maksimum 200 MB ola bilər.';
         showToast(msg, 'error');
         return { ok: false, error: msg };
       }
       try {
-        const resolvedMime =
-          file.type ||
-          (file.name.toLowerCase().endsWith('.docx')
-            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-            : 'application/octet-stream');
-        const token = await getBearerToken();
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/octet-stream',
-          'X-File-Name': encodeURIComponent(file.name),
-          'X-File-Mime': resolvedMime,
-          'X-File-Scope': scope,
-        };
-        if (token) headers.Authorization = `Bearer ${token}`;
-        const res = await fetch('/api/school/files', {
+        const resolvedMime = resolveClientUploadMime(file);
+        const chunkSize = 4 * 1024 * 1024;
+        const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+        const initToken = await getBearerToken();
+        const initHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (initToken) initHeaders.Authorization = `Bearer ${initToken}`;
+
+        const initRes = await fetch('/api/school/files/init', {
           method: 'POST',
-          headers,
-          body: file,
+          headers: initHeaders,
+          body: JSON.stringify({
+            fileName: file.name,
+            mimeType: resolvedMime,
+            sizeBytes: file.size,
+            totalChunks,
+            scope,
+          }),
         });
-        const data = (await res.json().catch(() => ({}))) as {
+
+        const initData = (await initRes.json().catch(() => ({}))) as {
           ok?: boolean;
-          file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
+          uploadId?: string;
+          chunkSize?: number;
           error?: string;
         };
-        if (!res.ok || !data.file) {
-          const msg = data.error || 'Fayl yüklənmədi.';
+
+        if (!initRes.ok || !initData.uploadId) {
+          const msg =
+            initData.error ||
+            (initRes.status === 401
+              ? 'Sessiya müddəti bitib. Zəhmət olmasa yenidən daxil olun.'
+              : `Fayl yüklənmədi (${initRes.status}).`);
           showToast(msg, 'error');
           return { ok: false, error: msg };
         }
-        return { ok: true, file: data.file };
+
+        const effectiveChunkSize = initData.chunkSize || chunkSize;
+        const effectiveTotalChunks = Math.max(1, Math.ceil(file.size / effectiveChunkSize));
+        let finalFile:
+          | { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string }
+          | undefined;
+
+        for (let idx = 0; idx < effectiveTotalChunks; idx += 1) {
+          const start = idx * effectiveChunkSize;
+          const end = Math.min(file.size, start + effectiveChunkSize);
+          const slice = file.slice(start, end);
+          const token = await getBearerToken();
+          const chunkHeaders: Record<string, string> = {
+            'Content-Type': 'application/octet-stream',
+          };
+          if (token) chunkHeaders.Authorization = `Bearer ${token}`;
+
+          const chunkRes = await fetch(
+            `/api/school/files/chunk?uploadId=${encodeURIComponent(initData.uploadId)}&chunkIndex=${idx}`,
+            {
+              method: 'POST',
+              headers: chunkHeaders,
+              body: slice,
+            }
+          );
+
+          const chunkData = (await chunkRes.json().catch(() => ({}))) as {
+            ok?: boolean;
+            completed?: boolean;
+            file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
+            error?: string;
+          };
+
+          if (!chunkRes.ok || !chunkData.ok) {
+            const msg =
+              chunkData.error ||
+              (chunkRes.status === 413
+                ? 'Fayl hissəsi server limitini aşdı (413).'
+                : `Fayl yüklənmədi (${chunkRes.status}).`);
+            showToast(msg, 'error');
+            return { ok: false, error: msg };
+          }
+
+          if (chunkData.completed && chunkData.file) {
+            finalFile = chunkData.file;
+          }
+        }
+
+        if (!finalFile) {
+          const msg = 'Fayl yüklənməsi tamamlanmadı.';
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+
+        return { ok: true, file: finalFile };
       } catch {
-        const msg = 'Fayl yüklənərkən xəta baş verdi.';
+        const msg = 'Fayl yüklənərkən şəbəkə xətası baş verdi.';
         showToast(msg, 'error');
         return { ok: false, error: msg };
       }
@@ -2986,24 +3145,20 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { ok: false, error: msg };
       }
       try {
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ''));
-          reader.onerror = () => reject(new Error('Fayl oxunmadı.'));
-          reader.readAsDataURL(file);
-        });
+        const uploadRes = await uploadSchoolFile(file, 'quiz_document');
+        if (!uploadRes.ok || !uploadRes.file) {
+          return { ok: false, error: uploadRes.error || 'Fayl yüklənmədi.' };
+        }
+
         const token = await getBearerToken();
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (token) headers.Authorization = `Bearer ${token}`;
 
-        const [parseRes, uploadRes] = await Promise.all([
-          fetch('/api/school/quizzes/parse-docx', {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ fileName: file.name, dataBase64: dataUrl }),
-          }),
-          uploadSchoolFile(file, 'quiz_document'),
-        ]);
+        const parseRes = await fetch('/api/school/quizzes/parse-docx', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ fileId: uploadRes.file.id, fileName: file.name }),
+        });
 
         const parsedData = (await parseRes.json().catch(() => ({}))) as {
           ok?: boolean;
@@ -3024,14 +3179,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           questions: parsedData.questions || [],
           rawTextPreview: parsedData.rawTextPreview,
           warnings: parsedData.warnings || [],
-          uploadedFile: uploadRes.ok && uploadRes.file
-            ? {
-                id: uploadRes.file.id,
-                fileName: uploadRes.file.fileName,
-                mimeType: uploadRes.file.mimeType,
-                sizeBytes: uploadRes.file.sizeBytes,
-              }
-            : undefined,
+          uploadedFile: {
+            id: uploadRes.file.id,
+            fileName: uploadRes.file.fileName,
+            mimeType: uploadRes.file.mimeType,
+            sizeBytes: uploadRes.file.sizeBytes,
+          },
         };
       } catch {
         const msg = '.docx faylı emal edilərkən xəta baş verdi.';
@@ -3045,17 +3198,60 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const downloadProtectedFile = useCallback(
     async (fileId: string, fileName: string) => {
       try {
+        const chunkBytes = 16 * 1024 * 1024;
         const token = await getBearerToken();
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = {
+          Range: `bytes=0-${chunkBytes - 1}`,
+        };
         if (token) headers.Authorization = `Bearer ${token}`;
-        const res = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
+        const firstRes = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
           headers,
         });
-        if (!res.ok) {
+        if (!firstRes.ok) {
           showToast('Faylı yükləmək mümkün olmadı.', 'error');
           return;
         }
-        const blob = await res.blob();
+
+        let blob: Blob;
+        if (firstRes.status === 206) {
+          const contentRange = firstRes.headers.get('Content-Range') || '';
+          const match = /^bytes\s+(\d+)-(\d+)\/(\d+)$/i.exec(contentRange.trim());
+          const firstBlob = await firstRes.blob();
+          const mimeType = firstBlob.type || 'application/octet-stream';
+          if (match) {
+            const firstEnd = Number(match[2]);
+            const totalSize = Number(match[3]);
+            if (firstEnd + 1 < totalSize) {
+              const parts: Blob[] = [firstBlob];
+              let offset = firstEnd + 1;
+              while (offset < totalSize) {
+                const nextEnd = Math.min(totalSize - 1, offset + chunkBytes - 1);
+                const nextToken = await getBearerToken();
+                const nextHeaders: Record<string, string> = {
+                  Range: `bytes=${offset}-${nextEnd}`,
+                };
+                if (nextToken) nextHeaders.Authorization = `Bearer ${nextToken}`;
+                const nextRes = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
+                  headers: nextHeaders,
+                });
+                if (!nextRes.ok) {
+                  showToast('Faylı yükləmək mümkün olmadı.', 'error');
+                  return;
+                }
+                parts.push(await nextRes.blob());
+                offset = nextEnd + 1;
+              }
+              blob = new Blob(parts, { type: mimeType });
+            } else {
+              blob = firstBlob;
+            }
+          } else {
+            blob = firstBlob;
+          }
+        } else {
+          blob = await firstRes.blob();
+        }
+
         const objectUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = objectUrl;
@@ -3069,6 +3265,142 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     },
     [getBearerToken, showToast]
+  );
+
+  const fetchProtectedFileBlobUrl = useCallback(
+    async (fileId: string): Promise<{ ok: boolean; url?: string; error?: string }> => {
+      try {
+        const chunkBytes = 16 * 1024 * 1024;
+        const token = await getBearerToken();
+        const headers: Record<string, string> = {
+          Range: `bytes=0-${chunkBytes - 1}`,
+        };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const firstRes = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
+          headers,
+        });
+        if (!firstRes.ok) {
+          return { ok: false, error: `Video yüklənmədi (${firstRes.status}).` };
+        }
+        let blob: Blob;
+        if (firstRes.status === 206) {
+          const contentRange = firstRes.headers.get('Content-Range') || '';
+          const match = /^bytes\s+(\d+)-(\d+)\/(\d+)$/i.exec(contentRange.trim());
+          const firstBlob = await firstRes.blob();
+          const mimeType = firstBlob.type || 'video/webm';
+          if (match) {
+            const firstEnd = Number(match[2]);
+            const totalSize = Number(match[3]);
+            if (firstEnd + 1 < totalSize) {
+              const parts: Blob[] = [firstBlob];
+              let offset = firstEnd + 1;
+              while (offset < totalSize) {
+                const nextEnd = Math.min(totalSize - 1, offset + chunkBytes - 1);
+                const nextToken = await getBearerToken();
+                const nextHeaders: Record<string, string> = {
+                  Range: `bytes=${offset}-${nextEnd}`,
+                };
+                if (nextToken) nextHeaders.Authorization = `Bearer ${nextToken}`;
+                const nextRes = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
+                  headers: nextHeaders,
+                });
+                if (!nextRes.ok) {
+                  return { ok: false, error: `Video hissəsi yüklənmədi (${nextRes.status}).` };
+                }
+                parts.push(await nextRes.blob());
+                offset = nextEnd + 1;
+              }
+              blob = new Blob(parts, { type: mimeType });
+            } else {
+              blob = firstBlob;
+            }
+          } else {
+            blob = firstBlob;
+          }
+        } else {
+          blob = await firstRes.blob();
+        }
+        return { ok: true, url: URL.createObjectURL(blob) };
+      } catch {
+        return { ok: false, error: 'Video yüklənərkən şəbəkə xətası baş verdi.' };
+      }
+    },
+    [getBearerToken]
+  );
+
+  const sendWsMessage = useCallback((payload: Record<string, unknown>): boolean => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+      return true;
+    }
+    return false;
+  }, []);
+
+  const subscribeProctoringWs = useCallback(
+    (listener: (event: Record<string, unknown>) => void): (() => void) => {
+      proctorListenersRef.current.add(listener);
+      return () => {
+        proctorListenersRef.current.delete(listener);
+      };
+    },
+    []
+  );
+
+  const saveProctoringRecording = useCallback(
+    async (payload: {
+      quizId: string;
+      fileId: string;
+      durationSec: number;
+      startedAt: string;
+      endedAt: string;
+      tabSwitchCount: number;
+      violations: ProctoringViolationEvent[];
+      cameraEnabled: boolean;
+      micEnabled: boolean;
+      screenEnabled: boolean;
+      attemptId?: string;
+    }): Promise<{ ok: boolean; recording?: ProctoringRecording; error?: string }> => {
+      const res = await apiRequest<{
+        ok?: boolean;
+        recording?: ProctoringRecording;
+        error?: string;
+      }>('/api/school/proctoring/recordings', { body: payload });
+      if (!res?.ok || !res.recording) {
+        return { ok: false, error: res?.error || 'Proktorinq qeydi saxlanılmadı.' };
+      }
+      const saved = res.recording;
+      setState((prev) => ({
+        ...prev,
+        proctoringRecordings: [
+          saved,
+          ...(prev.proctoringRecordings || []).filter((r) => r.id !== saved.id),
+        ],
+      }));
+      return { ok: true, recording: saved };
+    },
+    [apiRequest]
+  );
+
+  const deleteProctoringRecording = useCallback(
+    async (id: string): Promise<{ ok: boolean; error?: string }> => {
+      const res = await apiRequest<{ ok?: boolean; error?: string }>(
+        `/api/school/proctoring/recordings/${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      );
+      if (!res?.ok) {
+        const msg = res?.error || 'Proktorinq qeydi silinmədi.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+      setState((prev) => ({
+        ...prev,
+        proctoringRecordings: (prev.proctoringRecordings || []).filter((r) => r.id !== id),
+      }));
+      showToast('Proktorinq qeydi silindi', 'info');
+      return { ok: true };
+    },
+    [apiRequest, showToast]
   );
 
   const submitHomeworkFile = useCallback(
@@ -3304,6 +3636,11 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       deleteLibraryResource,
       uploadSchoolFile,
       downloadProtectedFile,
+      fetchProtectedFileBlobUrl,
+      saveProctoringRecording,
+      deleteProctoringRecording,
+      sendWsMessage,
+      subscribeProctoringWs,
       submitHomeworkFile,
       reviewHomeworkSubmission,
     }),
@@ -3382,6 +3719,11 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       deleteLibraryResource,
       uploadSchoolFile,
       downloadProtectedFile,
+      fetchProtectedFileBlobUrl,
+      saveProctoringRecording,
+      deleteProctoringRecording,
+      sendWsMessage,
+      subscribeProctoringWs,
       submitHomeworkFile,
       reviewHomeworkSubmission,
     ]

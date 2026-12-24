@@ -1378,4 +1378,5 @@ export const INITIAL_SCHOOL_STATE: SchoolState = {
       details: 'Müəllim tərəfindən təqdim edilmiş qiymətləndirmə modulu təsdiqləndi.',
     },
   ],
+  proctoringRecordings: [],
 };

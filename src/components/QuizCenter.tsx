@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeft,
+  Camera,
   CheckCircle2,
   Clock,
   Download,
@@ -11,14 +12,18 @@ import {
   FileUp,
   KeyRound,
   Lock,
+  Mic,
+  Monitor,
   MonitorCheck,
   PenLine,
   Play,
   Plus,
+  Radio,
   ShieldAlert,
   ShieldCheck,
   Trash2,
   Users,
+  Video,
   X,
   XCircle,
 } from 'lucide-react';
@@ -26,10 +31,17 @@ import { useSchool } from '../context/SchoolContext';
 import {
   AssessmentQuizType,
   OnlineQuiz,
+  ProctoringViolationEvent,
+  ProctoringViolationType,
   QuizAttempt,
   QuizQuestion,
   QuizQuestionType,
 } from '../types/school';
+import { ProctoringLiveMonitor } from './proctoring/ProctoringLiveMonitor';
+import {
+  ProctoringMediaBundle,
+  ProctoringSetupModal,
+} from './proctoring/ProctoringSetupModal';
 import { formatCountdown, getGradeColorClasses } from '../utils/grading';
 import { SchoolEmblem } from './MotionPrimitives';
 import { sanitizePlainText } from '../utils/sanitize';
@@ -64,6 +76,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     submitQuizAttempt,
     gradeQuizAttempt,
     downloadProtectedFile,
+    uploadSchoolFile,
+    saveProctoringRecording,
+    sendWsMessage,
+    subscribeProctoringWs,
     setAssessmentLock,
     showToast,
     lang,
@@ -76,12 +92,46 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [kioskWarningVisible, setKioskWarningVisible] = useState(false);
 
+  // Student proctoring state
+  const [proctorGateQuiz, setProctorGateQuiz] = useState<OnlineQuiz | null>(null);
+  const [isProctoringActive, setIsProctoringActive] = useState(false);
+  const [proctorCamOn, setProctorCamOn] = useState(false);
+  const [proctorMicOn, setProctorMicOn] = useState(false);
+  const [proctorScreenOn, setProctorScreenOn] = useState(false);
+  const [proctorUploading, setProctorUploading] = useState(false);
+  const [teacherWarning, setTeacherWarning] = useState<{
+    fromName: string;
+    text: string;
+    timestamp: string;
+  } | null>(null);
+
+  const camPreviewRef = useRef<HTMLVideoElement | null>(null);
+  const camMicStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const recorderMimeRef = useRef<string>('video/webm');
+  const violationsRef = useRef<ProctoringViolationEvent[]>([]);
+  const proctorStartMsRef = useRef<number>(0);
+  const proctorStartStrRef = useRef<string>('');
+  const isProctoringRef = useRef<boolean>(false);
+  isProctoringRef.current = isProctoringActive;
+  const activeQuizRef = useRef<OnlineQuiz | null>(null);
+  activeQuizRef.current = activeQuiz;
+  const recordDrawRafRef = useRef<number>(0);
+  const recordIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Teacher live monitor tab
+  const [teacherTab, setTeacherTab] = useState<'manage' | 'live'>('manage');
+
   // PIN gate modal state
   const [pinGateQuiz, setPinGateQuiz] = useState<OnlineQuiz | null>(null);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
 
   const [questionIdx, setQuestionIdx] = useState(0);
+  const questionIdxRef = useRef(0);
+  questionIdxRef.current = questionIdx;
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [openAnswers, setOpenAnswers] = useState<Record<string, string>>({});
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -116,6 +166,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   const [duration, setDuration] = useState(15);
   const [assessmentType, setAssessmentType] = useState<AssessmentQuizType>('KSQ');
   const [kioskRequired, setKioskRequired] = useState(true);
+  const [proctoringRequired, setProctoringRequired] = useState(true);
   const [syncToJournal, setSyncToJournal] = useState(true);
   const [accessPin, setAccessPin] = useState('');
   const [questionsDraft, setQuestionsDraft] = useState<QuizQuestion[]>([
@@ -185,9 +236,156 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     }
   }, []);
 
+  const formatNowStamp = useCallback(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    return `${y}-${m}-${d} ${hh}:${mm}`;
+  }, []);
+
+  const reportProctorViolation = useCallback(
+    (type: ProctoringViolationType, detail?: string) => {
+      const qz = activeQuizRef.current;
+      if (!qz || !isProctoringRef.current) return;
+      const ev: ProctoringViolationEvent = {
+        id: `pv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type,
+        timestamp: formatNowStamp(),
+        detail,
+      };
+      violationsRef.current = [ev, ...violationsRef.current].slice(0, 100);
+      sendWsMessage({
+        type: 'proctor:violation',
+        quizId: qz.id,
+        violation: { type, detail },
+      });
+    },
+    [formatNowStamp, sendWsMessage]
+  );
+
+  const stopProctorMediaAndUpload = useCallback(
+    async (finishedQuiz: OnlineQuiz, attemptId?: string) => {
+      if (!isProctoringRef.current) return;
+      const startedAt = proctorStartStrRef.current || formatNowStamp();
+      const endedAt = formatNowStamp();
+      const durationSec = proctorStartMsRef.current
+        ? Math.max(1, Math.round((Date.now() - proctorStartMsRef.current) / 1000))
+        : 0;
+      const violationsCopy = [...violationsRef.current];
+      const tabsCopy = tabSwitchRef.current;
+      const camWasOn = Boolean(camMicStreamRef.current?.getVideoTracks().length);
+      const micWasOn = Boolean(camMicStreamRef.current?.getAudioTracks().length);
+      const screenWasOn = Boolean(screenStreamRef.current?.getVideoTracks().length);
+
+      sendWsMessage({ type: 'proctor:leave', quizId: finishedQuiz.id });
+      setIsProctoringActive(false);
+      isProctoringRef.current = false;
+
+      if (recordDrawRafRef.current) {
+        cancelAnimationFrame(recordDrawRafRef.current);
+        recordDrawRafRef.current = 0;
+      }
+      if (recordIntervalRef.current) {
+        clearInterval(recordIntervalRef.current);
+        recordIntervalRef.current = null;
+      }
+
+      let recordedBlob: Blob | null = null;
+      const recorder = recorderRef.current;
+      if (recorder && recorder.state !== 'inactive') {
+        recordedBlob = await new Promise<Blob | null>((resolve) => {
+          const timeout = setTimeout(() => {
+            const chunks = recordedChunksRef.current;
+            resolve(chunks.length > 0 ? new Blob(chunks, { type: recorderMimeRef.current }) : null);
+          }, 2500);
+          recorder.onstop = () => {
+            clearTimeout(timeout);
+            const chunks = recordedChunksRef.current;
+            resolve(chunks.length > 0 ? new Blob(chunks, { type: recorderMimeRef.current }) : null);
+          };
+          try {
+            recorder.stop();
+          } catch {
+            clearTimeout(timeout);
+            resolve(null);
+          }
+        });
+      } else if (recordedChunksRef.current.length > 0) {
+        recordedBlob = new Blob(recordedChunksRef.current, { type: recorderMimeRef.current });
+      }
+      recorderRef.current = null;
+      recordedChunksRef.current = [];
+
+      camMicStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      camMicStreamRef.current = null;
+      screenStreamRef.current = null;
+      setProctorCamOn(false);
+      setProctorMicOn(false);
+      setProctorScreenOn(false);
+      setTeacherWarning(null);
+
+      if (recordedBlob && recordedBlob.size > 0) {
+        setProctorUploading(true);
+        try {
+          const safeStudent = (currentUser?.fullName || 'student')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '_')
+            .slice(0, 30);
+          const fileName = `proctor_${safeStudent}_${Date.now()}.webm`;
+          const recFile = new File([recordedBlob], fileName, { type: 'video/webm' });
+          const uploadRes = await uploadSchoolFile(recFile, 'proctoring_recording');
+          if (uploadRes.ok && uploadRes.file) {
+            const saved = await saveProctoringRecording({
+              quizId: finishedQuiz.id,
+              fileId: uploadRes.file.id,
+              durationSec,
+              startedAt,
+              endedAt,
+              tabSwitchCount: tabsCopy,
+              violations: violationsCopy,
+              cameraEnabled: camWasOn,
+              micEnabled: micWasOn,
+              screenEnabled: screenWasOn,
+              attemptId,
+            });
+            if (saved.ok) {
+              showToast(
+                tr(
+                  lang,
+                  'Proktorinq qeydi direktor arxivinə saxlanıldı.',
+                  'Запись прокторинга сохранена в архив директора.',
+                  'Proctoring recording saved to director archive.'
+                ),
+                'success'
+              );
+            }
+          }
+        } catch {
+          showToast(
+            tr(
+              lang,
+              'Proktorinq qeydini yükləmək mümkün olmadı.',
+              'Не удалось загрузить запись прокторинга.',
+              'Failed to upload proctoring recording.'
+            ),
+            'warning'
+          );
+        } finally {
+          setProctorUploading(false);
+        }
+      }
+    },
+    [currentUser?.fullName, formatNowStamp, lang, saveProctoringRecording, sendWsMessage, showToast, uploadSchoolFile]
+  );
+
   const completeActiveExam = useCallback(async () => {
     if (!activeQuiz) return;
     const finishedQuiz = activeQuiz;
+    const wasProctoring = isProctoringRef.current;
     exitFullscreenSafely();
     setActiveQuiz(null);
     setIsKioskActive(false);
@@ -204,7 +402,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         attempt: res.attempt,
       });
     }
-  }, [activeQuiz, exitFullscreenSafely, submitQuizAttempt]);
+    if (wasProctoring) {
+      await stopProctorMediaAndUpload(finishedQuiz, res?.attempt?.id);
+    }
+  }, [activeQuiz, exitFullscreenSafely, stopProctorMediaAndUpload, submitQuizAttempt]);
 
   // Timer tick while taking a test or KSQ/BSQ exam
   useEffect(() => {
@@ -233,33 +434,298 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     };
   }, [activeQuiz, isKioskActive, setAssessmentLock]);
 
-  // Kiosk anti-cheat tab-switch & focus tracking
+  // Kiosk anti-cheat tab-switch & focus tracking (+ proctoring violation relay)
   useEffect(() => {
     if (!activeQuiz || !isKioskActive) return;
 
     const recordFocusExit = () => {
       setTabSwitchCount((c) => c + 1);
       setKioskWarningVisible(true);
+      reportProctorViolation('tab_switch');
     };
 
     const handleVisibility = () => {
       if (document.hidden) recordFocusExit();
     };
 
+    const handleFsChange = () => {
+      if (!document.fullscreenElement && isProctoringRef.current) {
+        reportProctorViolation('fullscreen_exit');
+      }
+    };
+
     document.addEventListener('visibilitychange', handleVisibility);
+    document.addEventListener('fullscreenchange', handleFsChange);
     window.addEventListener('blur', recordFocusExit);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      document.removeEventListener('fullscreenchange', handleFsChange);
       window.removeEventListener('blur', recordFocusExit);
     };
-  }, [activeQuiz, isKioskActive]);
+  }, [activeQuiz, isKioskActive, reportProctorViolation]);
 
-  const launchExamSession = (quiz: OnlineQuiz) => {
+  // Active proctoring: live WS frames, audio level meter, composite MediaRecorder, teacher warnings
+  useEffect(() => {
+    if (!activeQuiz || !isProctoringActive) return;
+    const camStream = camMicStreamRef.current;
+    const screenStream = screenStreamRef.current;
+    if (!camStream || !screenStream) return;
+
+    if (camPreviewRef.current) {
+      camPreviewRef.current.srcObject = camStream;
+    }
+
+    // Track end listeners
+    const onCamEnded = () => {
+      setProctorCamOn(false);
+      reportProctorViolation('camera_stopped');
+    };
+    const onMicEnded = () => {
+      setProctorMicOn(false);
+      reportProctorViolation('mic_stopped');
+    };
+    const onScreenEnded = () => {
+      setProctorScreenOn(false);
+      reportProctorViolation('screen_stopped');
+    };
+    camStream.getVideoTracks().forEach((t) => t.addEventListener('ended', onCamEnded));
+    camStream.getAudioTracks().forEach((t) => t.addEventListener('ended', onMicEnded));
+    screenStream.getVideoTracks().forEach((t) => t.addEventListener('ended', onScreenEnded));
+
+    // Hidden video elements for canvas drawing
+    const camEl = document.createElement('video');
+    camEl.muted = true;
+    camEl.playsInline = true;
+    camEl.srcObject = camStream;
+    camEl.play().catch(() => {});
+
+    const screenEl = document.createElement('video');
+    screenEl.muted = true;
+    screenEl.playsInline = true;
+    screenEl.srcObject = screenStream;
+    screenEl.play().catch(() => {});
+
+    // Web Audio API microphone volume analyser
+    let audioCtx: AudioContext | null = null;
+    let analyser: AnalyserNode | null = null;
+    let freqData: Uint8Array<ArrayBuffer> | null = null;
+    try {
+      const AudioCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      audioCtx = new AudioCtor();
+      const source = audioCtx.createMediaStreamSource(camStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      freqData = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+    } catch {
+      // ignore if blocked
+    }
+
+    // Composite recording canvas (Screen Share + Camera PiP)
+    const recCanvas = document.createElement('canvas');
+    recCanvas.width = 960;
+    recCanvas.height = 540;
+    const recCtx = recCanvas.getContext('2d');
+
+    const drawComposite = () => {
+      if (!recCtx) return;
+      recCtx.fillStyle = '#0f172a';
+      recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
+      if (screenEl.readyState >= 2) {
+        recCtx.drawImage(screenEl, 0, 0, recCanvas.width, recCanvas.height);
+      }
+      if (camEl.readyState >= 2) {
+        const pipW = 200;
+        const pipH = 112;
+        const pipX = recCanvas.width - pipW - 14;
+        const pipY = recCanvas.height - pipH - 14;
+        recCtx.fillStyle = '#020617';
+        recCtx.fillRect(pipX - 2, pipY - 2, pipW + 4, pipH + 4);
+        recCtx.drawImage(camEl, pipX, pipY, pipW, pipH);
+      }
+    };
+    drawComposite();
+    recordIntervalRef.current = setInterval(drawComposite, 125); // ~8 fps keeps recording compact (<200 MB)
+
+    // Start MediaRecorder
+    try {
+      const canvasStream = recCanvas.captureStream(8);
+      const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
+      camStream.getAudioTracks().forEach((t) => tracks.push(t));
+      const combined = new MediaStream(tracks);
+      const preferredMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+        ? 'video/webm;codecs=vp8,opus'
+        : MediaRecorder.isTypeSupported('video/webm')
+        ? 'video/webm'
+        : '';
+      recorderMimeRef.current = preferredMime || 'video/webm';
+      const recorder = new MediaRecorder(
+        combined,
+        preferredMime
+          ? { mimeType: preferredMime, videoBitsPerSecond: 600_000, audioBitsPerSecond: 48_000 }
+          : undefined
+      );
+      recordedChunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          recordedChunksRef.current.push(ev.data);
+        }
+      };
+      recorder.start(5000);
+      recorderRef.current = recorder;
+    } catch {
+      // Recording unavailable in browser
+    }
+
+    // Thumbnail canvases for live WebSocket relay
+    const camThumb = document.createElement('canvas');
+    camThumb.width = 320;
+    camThumb.height = 180;
+    const camThumbCtx = camThumb.getContext('2d');
+
+    const scrThumb = document.createElement('canvas');
+    scrThumb.width = 480;
+    scrThumb.height = 270;
+    const scrThumbCtx = scrThumb.getContext('2d');
+
+    const sendJoin = () => {
+      sendWsMessage({
+        type: 'proctor:join',
+        quizId: activeQuiz.id,
+        cameraOn: camStream.getVideoTracks().some((t) => t.readyState === 'live'),
+        micOn: camStream.getAudioTracks().some((t) => t.readyState === 'live'),
+        screenOn: screenStream.getVideoTracks().some((t) => t.readyState === 'live'),
+        recordingActive: Boolean(recorderRef.current && recorderRef.current.state === 'recording'),
+        questionIndex: questionIdxRef.current,
+        totalQuestions: activeQuiz.questions.length,
+        tabSwitchCount: tabSwitchRef.current,
+      });
+    };
+
+    sendJoin();
+
+    let spikeStreak = 0;
+    let lastSpikeReportMs = 0;
+
+    const pushFrame = () => {
+      let audioLevel = 0;
+      if (analyser && freqData) {
+        analyser.getByteFrequencyData(freqData);
+        let sum = 0;
+        for (let i = 0; i < freqData.length; i += 1) sum += freqData[i];
+        audioLevel = Math.min(100, Math.round((sum / Math.max(1, freqData.length) / 128) * 100));
+        if (audioLevel >= 80) {
+          spikeStreak += 1;
+          if (spikeStreak >= 3 && Date.now() - lastSpikeReportMs > 20_000) {
+            lastSpikeReportMs = Date.now();
+            spikeStreak = 0;
+            reportProctorViolation('audio_spike', `${audioLevel}%`);
+          }
+        } else {
+          spikeStreak = 0;
+        }
+      }
+
+      const camLive = camStream.getVideoTracks().some((t) => t.readyState === 'live');
+      const micLive = camStream.getAudioTracks().some((t) => t.readyState === 'live');
+      const scrLive = screenStream.getVideoTracks().some((t) => t.readyState === 'live');
+
+      let cameraFrame: string | undefined;
+      if (camLive && camThumbCtx && camEl.readyState >= 2) {
+        camThumbCtx.drawImage(camEl, 0, 0, camThumb.width, camThumb.height);
+        cameraFrame = camThumb.toDataURL('image/jpeg', 0.52);
+      }
+
+      let screenFrame: string | undefined;
+      if (scrLive && scrThumbCtx && screenEl.readyState >= 2) {
+        scrThumbCtx.drawImage(screenEl, 0, 0, scrThumb.width, scrThumb.height);
+        screenFrame = scrThumb.toDataURL('image/jpeg', 0.48);
+      }
+
+      sendWsMessage({
+        type: 'proctor:frame',
+        quizId: activeQuiz.id,
+        cameraOn: camLive,
+        micOn: micLive,
+        screenOn: scrLive,
+        recordingActive: Boolean(recorderRef.current && recorderRef.current.state === 'recording'),
+        audioLevel,
+        questionIndex: questionIdxRef.current,
+        totalQuestions: activeQuiz.questions.length,
+        tabSwitchCount: tabSwitchRef.current,
+        cameraFrame,
+        screenFrame,
+      });
+    };
+
+    const firstFrameTimer = setTimeout(pushFrame, 400);
+    const frameInterval = setInterval(pushFrame, 1500);
+
+    const unsubscribe = subscribeProctoringWs((payload) => {
+      if (payload.type === 'ws:ready') {
+        sendJoin();
+        return;
+      }
+      if (
+        payload.type === 'proctor:warning' &&
+        payload.quizId === activeQuiz.id &&
+        typeof payload.text === 'string'
+      ) {
+        setTeacherWarning({
+          fromName: typeof payload.fromName === 'string' ? payload.fromName : 'Müəllim',
+          text: payload.text,
+          timestamp: typeof payload.timestamp === 'string' ? payload.timestamp : '',
+        });
+      }
+    });
+
+    return () => {
+      clearTimeout(firstFrameTimer);
+      clearInterval(frameInterval);
+      if (recordIntervalRef.current) {
+        clearInterval(recordIntervalRef.current);
+        recordIntervalRef.current = null;
+      }
+      unsubscribe();
+      camStream.getVideoTracks().forEach((t) => t.removeEventListener('ended', onCamEnded));
+      camStream.getAudioTracks().forEach((t) => t.removeEventListener('ended', onMicEnded));
+      screenStream.getVideoTracks().forEach((t) => t.removeEventListener('ended', onScreenEnded));
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+      }
+    };
+  }, [activeQuiz, isProctoringActive, reportProctorViolation, sendWsMessage, subscribeProctoringWs]);
+
+  const isQuizProctored = (quiz: OnlineQuiz) =>
+    quiz.proctoringRequired !== undefined
+      ? Boolean(quiz.proctoringRequired)
+      : quiz.assessmentType === 'KSQ' || quiz.assessmentType === 'BSQ';
+
+  const launchExamSession = (quiz: OnlineQuiz, media?: ProctoringMediaBundle) => {
     const useKiosk =
       Boolean(quiz.kioskRequired) ||
       quiz.assessmentType === 'KSQ' ||
       quiz.assessmentType === 'BSQ';
 
+    if (media) {
+      camMicStreamRef.current = media.camMicStream;
+      screenStreamRef.current = media.screenStream;
+      violationsRef.current = [];
+      proctorStartMsRef.current = Date.now();
+      proctorStartStrRef.current = formatNowStamp();
+      setProctorCamOn(true);
+      setProctorMicOn(true);
+      setProctorScreenOn(true);
+      setIsProctoringActive(true);
+      isProctoringRef.current = true;
+    } else {
+      setIsProctoringActive(false);
+      isProctoringRef.current = false;
+    }
+
+    setTeacherWarning(null);
     setReviewAttempt(null);
     setActiveQuiz(quiz);
     setIsKioskActive(useKiosk);
@@ -276,6 +742,14 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     }
   };
 
+  const proceedAfterPinOrDirectly = (quiz: OnlineQuiz) => {
+    if (isQuizProctored(quiz)) {
+      setProctorGateQuiz(quiz);
+      return;
+    }
+    launchExamSession(quiz);
+  };
+
   const requestStartQuiz = (quiz: OnlineQuiz) => {
     if (quiz.hasAccessPin || (quiz.accessPin && quiz.accessPin.trim().length > 0)) {
       setPinGateQuiz(quiz);
@@ -283,7 +757,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       setPinError('');
       return;
     }
-    launchExamSession(quiz);
+    proceedAfterPinOrDirectly(quiz);
   };
 
   const handlePinSubmit = async (e: React.FormEvent) => {
@@ -295,7 +769,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       setPinGateQuiz(null);
       setPinInput('');
       setPinError('');
-      launchExamSession(target);
+      proceedAfterPinOrDirectly(target);
     } else {
       setPinError(res.error || t('kioskPinError'));
     }
@@ -470,6 +944,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       durationMinutes: duration,
       assessmentType,
       kioskRequired: kioskRequired || assessmentType !== 'Practice',
+      proctoringRequired,
       accessPin: cleanPin || undefined,
       hasAccessPin: Boolean(cleanPin),
       syncToJournal: assessmentType !== 'Practice' && syncToJournal,
@@ -575,6 +1050,66 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 {t('quizFinishCountPrefix')} ({answeredCount}/{total})
               </button>
             </div>
+          </div>
+        )}
+
+        {isProctoringActive && (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-mono font-bold text-rose-400">
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                REC
+              </span>
+              <span className={`inline-flex items-center gap-1 ${proctorCamOn ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <Camera className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Kamera', 'Камера', 'Cam')}</span>
+              </span>
+              <span className={`inline-flex items-center gap-1 ${proctorMicOn ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <Mic className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Səs', 'Звук', 'Mic')}</span>
+              </span>
+              <span className={`inline-flex items-center gap-1 ${proctorScreenOn ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <Monitor className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Ekran', 'Экран', 'Screen')}</span>
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-slate-300 hidden sm:inline">
+                {tr(
+                  lang,
+                  'Müəllim canlı izləyir',
+                  'Онлайн-контроль учителя',
+                  'Live proctoring active'
+                )}
+              </span>
+              <div className="w-16 h-10 rounded-md overflow-hidden border border-slate-600 bg-black">
+                <video
+                  ref={camPreviewRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover scale-x-[-1]"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {teacherWarning && (
+          <div className="rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/70 px-4 py-3 flex items-center justify-between gap-3 text-xs font-semibold text-amber-900 dark:text-amber-100 shadow-sm">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
+              <span>
+                <strong>{teacherWarning.fromName}:</strong> {teacherWarning.text}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTeacherWarning(null)}
+              className="p-1 rounded-md hover:bg-amber-200/60"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
 
@@ -805,6 +1340,19 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     const { quiz, attempt } = reviewAttempt;
     return (
       <div className="space-y-6">
+        {proctorUploading && (
+          <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 px-4 py-3 text-xs font-semibold text-[#1E3A8A] dark:text-blue-200 flex items-center gap-2">
+            <Video className="w-4 h-4 animate-pulse" />
+            <span>
+              {tr(
+                lang,
+                'Proktorinq video qeydi direktor arxivinə yüklənir... Zəhmət olmasa səhifəni bağlamayın.',
+                'Запись прокторинга загружается в архив директора... Не закрывайте страницу.',
+                'Uploading proctoring recording to director archive... Please keep this page open.'
+              )}
+            </span>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => setReviewAttempt(null)}
@@ -1329,15 +1877,45 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   if (mode === 'teacher') {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-bold">
-            {t('quizTeacherTitle')}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {t('quizTeacherSub')}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-2xl font-bold">
+              {t('quizTeacherTitle')}
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {t('quizTeacherSub')}
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
+            <button
+              type="button"
+              onClick={() => setTeacherTab('manage')}
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                teacherTab === 'manage'
+                  ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {tr(lang, 'Testlər və nəticələr', 'Тесты и результаты', 'Quizzes & results')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTeacherTab('live')}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                teacherTab === 'live'
+                  ? 'bg-rose-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Radio className="w-3.5 h-3.5" />
+              <span>{tr(lang, 'Canlı proktorinq', 'Онлайн-прокторинг', 'Live proctoring')}</span>
+            </button>
+          </div>
         </div>
 
+        {teacherTab === 'live' ? (
+          <ProctoringLiveMonitor />
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Quiz & KSQ/BSQ Builder Form */}
           <form
@@ -1424,7 +2002,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       setAssessmentType(type);
                       if (type === 'KSQ' || type === 'BSQ') {
                         setKioskRequired(true);
+                        setProctoringRequired(true);
                         setSyncToJournal(true);
+                      } else {
+                        setProctoringRequired(false);
                       }
                     }}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-colors ${
@@ -1523,6 +2104,21 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       onChange={(e) => setKioskRequired(e.target.checked)}
                     />
                     <span>{t('kioskRequireToggle')}</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-[#1E3A8A] dark:text-blue-300">
+                    <input
+                      type="checkbox"
+                      checked={proctoringRequired}
+                      onChange={(e) => setProctoringRequired(e.target.checked)}
+                    />
+                    <span>
+                      {tr(
+                        lang,
+                        'Proktorinq məcburi (kamera, səs, ekran + qeyd)',
+                        'Обязательный прокторинг (камера, звук, экран + запись)',
+                        'Require proctoring (camera, mic, screen + recording)'
+                      )}
+                    </span>
                   </label>
                   {assessmentType !== 'Practice' && (
                     <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-emerald-700 dark:text-emerald-300">
@@ -1901,6 +2497,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             </div>
           </div>
         </div>
+        )}
       </div>
     );
   }
@@ -1961,6 +2558,15 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-semibold">
                           <Lock className="w-3 h-3" />
                           {t('kioskModeBadge')}
+                        </span>
+                      </>
+                    )}
+                    {isQuizProctored(qz) && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
+                          <Video className="w-3 h-3" />
+                          {tr(lang, 'Proktorinq', 'Прокторинг', 'Proctored')}
                         </span>
                       </>
                     )}
@@ -2112,6 +2718,20 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             </button>
           </form>
         </div>
+      )}
+
+      {/* PROCTORING CAMERA + MIC + SCREEN SETUP MODAL */}
+      {proctorGateQuiz && (
+        <ProctoringSetupModal
+          quiz={proctorGateQuiz}
+          lang={lang}
+          onCancel={() => setProctorGateQuiz(null)}
+          onReady={(bundle) => {
+            const target = proctorGateQuiz;
+            setProctorGateQuiz(null);
+            launchExamSession(target, bundle);
+          }}
+        />
       )}
     </div>
   );
