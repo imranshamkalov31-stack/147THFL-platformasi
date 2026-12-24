@@ -140,6 +140,7 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
     discipline: 'seref-lovhesi',
     league: 'stem-liqa',
     appeals: 'muraciet-elanlar',
+    feedbacks: 'geri-bildirimler',
     cms: 'xeberler-cms',
     library: 'kitabxana',
     chat: 'mesajlar',

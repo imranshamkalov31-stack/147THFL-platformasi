@@ -21,6 +21,9 @@ import {
   DisciplinePraiseRecord,
   DisciplineRecordType,
   ExamItem,
+  FeedbackCategory,
+  FeedbackItem,
+  FeedbackStatus,
   GradeRecord,
   HomeworkItem,
   HomeworkSubmission,
@@ -338,6 +341,14 @@ interface SchoolContextValue {
     grade: number | null;
     teacherFeedback?: string;
   }) => Promise<boolean>;
+  submitFeedback: (payload: {
+    category: FeedbackCategory;
+    message: string;
+    senderName?: string;
+    senderClass?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  updateFeedbackStatus: (id: string, status: FeedbackStatus) => Promise<boolean>;
+  deleteFeedback: (id: string) => Promise<boolean>;
 }
 
 const SchoolContext = createContext<SchoolContextValue | null>(null);
@@ -845,6 +856,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       disciplineRecords: [],
       directorAppointments: [],
       auditLogs: [],
+      feedbacks: [],
     }));
 
     showToast('Sistemdən təhlükəsiz çıxış edildi', 'info');
@@ -2548,6 +2560,106 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [apiRequest, appendLocalAudit, showToast]
   );
 
+  const submitFeedback = useCallback(
+    async (payload: {
+      category: FeedbackCategory;
+      message: string;
+      senderName?: string;
+      senderClass?: string;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      const actor = currentUserRef.current;
+      try {
+        if (actor) {
+          const res = await fetch('/api/school/feedback', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(authTokenRef.current
+                ? { Authorization: `Bearer ${authTokenRef.current}` }
+                : {}),
+            },
+            body: JSON.stringify({
+              category: payload.category,
+              message: payload.message,
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            error?: string;
+            feedback?: FeedbackItem;
+          };
+          if (!res.ok || !data.ok) {
+            return { ok: false, error: data.error || 'Geri bildirim göndərilmədi.' };
+          }
+          if (actor.role === 'admin' && data.feedback) {
+            setState((prev) => ({
+              ...prev,
+              feedbacks: [data.feedback!, ...(prev.feedbacks || [])],
+            }));
+          }
+          return { ok: true };
+        }
+
+        const res = await fetch('/api/public/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: payload.category,
+            message: payload.message,
+            senderName: payload.senderName,
+            senderClass: payload.senderClass,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+        };
+        if (!res.ok || !data.ok) {
+          return { ok: false, error: data.error || 'Geri bildirim göndərilmədi.' };
+        }
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Şəbəkə xətası baş verdi.' };
+      }
+    },
+    []
+  );
+
+  const updateFeedbackStatus = useCallback(
+    async (id: string, status: FeedbackStatus): Promise<boolean> => {
+      const res = await apiRequest<{ ok?: boolean; feedback?: FeedbackItem }>(
+        `/api/school/feedback/${encodeURIComponent(id)}/status`,
+        {
+          method: 'POST',
+          body: { status },
+        }
+      );
+      if (!res?.ok || !res.feedback) return false;
+      setState((prev) => ({
+        ...prev,
+        feedbacks: (prev.feedbacks || []).map((f) => (f.id === id ? res.feedback! : f)),
+      }));
+      return true;
+    },
+    [apiRequest]
+  );
+
+  const deleteFeedback = useCallback(
+    async (id: string): Promise<boolean> => {
+      const res = await apiRequest<{ ok?: boolean }>(
+        `/api/school/feedback/${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      );
+      if (!res?.ok) return false;
+      setState((prev) => ({
+        ...prev,
+        feedbacks: (prev.feedbacks || []).filter((f) => f.id !== id),
+      }));
+      return true;
+    },
+    [apiRequest]
+  );
+
   const sendUrgentBroadcast = useCallback(
     (payload: {
       scope: 'all' | 'teachers' | 'class';
@@ -3350,6 +3462,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       subscribeProctoringWs,
       submitHomeworkFile,
       reviewHomeworkSubmission,
+      submitFeedback,
+      updateFeedbackStatus,
+      deleteFeedback,
     }),
     [
       state,
@@ -3432,6 +3547,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       subscribeProctoringWs,
       submitHomeworkFile,
       reviewHomeworkSubmission,
+      submitFeedback,
+      updateFeedbackStatus,
+      deleteFeedback,
     ]
   );
 

@@ -391,4 +391,5 @@ export const INITIAL_PUBLIC_SCHOOL_STATE: SchoolState = {
   directorAppointments: [],
   auditLogs: [],
   proctoringRecordings: [],
+  feedbacks: [],
 };

@@ -23,12 +23,14 @@ import {
   dbCreateUser,
   dbDeleteUser,
   dbDeleteExam,
+  dbDeleteFeedback,
   dbDeleteLibraryResource,
   dbDeleteNewsItem,
   dbDeleteProctoringRecording,
   dbDeleteSchoolRoom,
   dbDeleteSubstitution,
   dbGetActiveAssessmentLock,
+  dbGetClassNameById,
   dbGetChatMessagesForUser,
   dbGetHomeworkSubmissionById,
   dbGetParentMessageById,
@@ -46,6 +48,7 @@ import {
   dbInsertDirectorAppointment,
   dbInsertDisciplineRecord,
   dbInsertExam,
+  dbInsertFeedback,
   dbInsertHomework,
   dbInsertLibraryResource,
   dbInsertOlympiadEntry,
@@ -79,6 +82,7 @@ import {
   dbToggleHomeworkForStudent,
   dbTransferStudentClass,
   dbUpdateDirectorAppointment,
+  dbUpdateFeedbackStatus,
   dbUpdateKsqBsqRecord,
   dbUpdateQuizAttemptGradeAndSync,
   dbUpdateTeacherAssignments,
@@ -132,6 +136,9 @@ import type {
   DirectorAppointment,
   DisciplinePraiseRecord,
   DisciplineRecordType,
+  FeedbackCategory,
+  FeedbackItem,
+  FeedbackStatus,
   HomeworkSubmissionStatus,
   HonorsStudent,
   LibraryResource,
@@ -373,7 +380,7 @@ export async function createConfiguredApp() {
     const scriptEval = !isProd ? " 'unsafe-eval'" : '';
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: ws:; frame-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://huggingface.co https://*.hf.space;`
+      `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: ws:; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://huggingface.co https://*.hf.space;`
     );
     if (isProd) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -472,6 +479,7 @@ export async function createConfiguredApp() {
   const demoRateLimiter = createRateLimiter(30, 5 * 60 * 1000);
   const pinRateLimiter = createRateLimiter(25, 5 * 60 * 1000);
   const aiRateLimiter = createRateLimiter(35, 5 * 60 * 1000);
+  const feedbackRateLimiter = createRateLimiter(10, 10 * 60 * 1000);
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
@@ -4153,6 +4161,172 @@ export async function createConfiguredApp() {
     }
   );
 
+  // Internal Feedback & Suggestions System ("Geri Bildirim və Təkliflər")
+  const VALID_FEEDBACK_CATEGORIES: FeedbackCategory[] = [
+    'Təklif',
+    'Texniki xəta',
+    'Şikayət / İrad',
+  ];
+  const VALID_FEEDBACK_STATUSES: FeedbackStatus[] = ['Yeni', 'Baxıldı'];
+
+  app.post('/api/public/feedback', feedbackRateLimiter, async (req, res) => {
+    try {
+      const body = (req.body || {}) as {
+        senderName?: string;
+        senderClass?: string;
+        category?: string;
+        message?: string;
+      };
+      const category = typeof body.category === 'string' ? body.category : '';
+      if (!VALID_FEEDBACK_CATEGORIES.includes(category as FeedbackCategory)) {
+        res.status(400).json({ error: 'Kateqoriya düzgün seçilməyib.' });
+        return;
+      }
+      const messageClean = sanitizePlainText(body.message, {
+        maxLength: 2000,
+        multiline: true,
+      });
+      if (messageClean.length < 5) {
+        res.status(400).json({ error: 'Mesaj ən azı 5 simvoldan ibarət olmalıdır.' });
+        return;
+      }
+      const senderNameClean =
+        sanitizePlainText(body.senderName, { maxLength: 100 }) || 'Qonaq';
+      const senderClassClean = sanitizePlainText(body.senderClass, { maxLength: 40 });
+      const item: FeedbackItem = {
+        id: `fb_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+        senderName: senderNameClean,
+        senderRole: 'guest',
+        senderClass: senderClassClean || undefined,
+        category: category as FeedbackCategory,
+        message: messageClean,
+        createdAt: getNowDateTimeStr(),
+        status: 'Yeni',
+      };
+      await dbInsertFeedback(item);
+      res.status(201).json({ ok: true, id: item.id });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Geri bildirim göndərilmədi.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/school/feedback', requireAuth, feedbackRateLimiter, async (req: AuthRequest, res) => {
+    try {
+      if (!req.schoolUser) {
+        res.status(401).json({ error: 'Giriş tələb olunur.' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        category?: string;
+        message?: string;
+      };
+      const category = typeof body.category === 'string' ? body.category : '';
+      if (!VALID_FEEDBACK_CATEGORIES.includes(category as FeedbackCategory)) {
+        res.status(400).json({ error: 'Kateqoriya düzgün seçilməyib.' });
+        return;
+      }
+      const messageClean = sanitizePlainText(body.message, {
+        maxLength: 2000,
+        multiline: true,
+      });
+      if (messageClean.length < 5) {
+        res.status(400).json({ error: 'Mesaj ən azı 5 simvoldan ibarət olmalıdır.' });
+        return;
+      }
+      const senderClass =
+        dbGetClassNameById(req.schoolUser.classId) ||
+        dbGetClassNameById(req.schoolUser.homeroomClassId);
+      const item: FeedbackItem = {
+        id: `fb_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+        senderName: req.schoolUser.fullName,
+        senderRole: req.schoolUser.role,
+        senderClass,
+        category: category as FeedbackCategory,
+        message: messageClean,
+        createdAt: getNowDateTimeStr(),
+        status: 'Yeni',
+      };
+      await dbInsertFeedback(item);
+      res.status(201).json({
+        ok: true,
+        id: item.id,
+        feedback: req.schoolUser.role === 'admin' ? item : undefined,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Geri bildirim göndərilmədi.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post(
+    '/api/school/feedback/:id/status',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const id = req.params.id;
+        const body = (req.body || {}) as { status?: string };
+        const status = typeof body.status === 'string' ? body.status : '';
+        if (!isValidId(id) || !VALID_FEEDBACK_STATUSES.includes(status as FeedbackStatus)) {
+          res.status(400).json({ error: 'Sorğu parametrləri düzgün deyil.' });
+          return;
+        }
+        const updated = await dbUpdateFeedbackStatus(id, status as FeedbackStatus);
+        if (!updated) {
+          res.status(404).json({ error: 'Geri bildirim tapılmadı.' });
+          return;
+        }
+        await dbInsertAuditLog({
+          id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: getNowDateTimeStr(),
+          actorName: req.schoolUser?.fullName || 'Direktor',
+          actorRole: 'admin',
+          actionType: 'Geri bildirim statusu',
+          targetSummary: `${updated.category} · ${updated.senderName}`,
+          details: `Status: ${updated.status}`,
+        });
+        res.json({ ok: true, feedback: updated });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Status yenilənmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/school/feedback/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const id = req.params.id;
+        if (!isValidId(id)) {
+          res.status(400).json({ error: 'İdentifikator düzgün deyil.' });
+          return;
+        }
+        const deleted = await dbDeleteFeedback(id);
+        if (!deleted) {
+          res.status(404).json({ error: 'Geri bildirim tapılmadı.' });
+          return;
+        }
+        await dbInsertAuditLog({
+          id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: getNowDateTimeStr(),
+          actorName: req.schoolUser?.fullName || 'Direktor',
+          actorRole: 'admin',
+          actionType: 'Geri bildirim silindi',
+          targetSummary: `Bildirim #${id}`,
+          details: 'Direktor tərəfindən silindi.',
+        });
+        res.json({ ok: true });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Geri bildirim silinmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
   app.post(
     '/api/school/notifications/urgent',
     requireAuth,
@@ -4652,6 +4826,30 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
+    const manifestPath = path.join(distDir, 'manifest.json');
+    const swPath = path.join(distDir, 'sw.js');
+
+    app.get('/manifest.json', (_req, res) => {
+      if (!fs.existsSync(manifestPath)) {
+        res.status(404).json({ error: 'manifest.json not found' });
+        return;
+      }
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.sendFile(manifestPath);
+    });
+
+    app.get('/sw.js', (_req, res) => {
+      if (!fs.existsSync(swPath)) {
+        res.status(404).type('application/javascript').send('// sw.js not found');
+        return;
+      }
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Service-Worker-Allowed', '/');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.sendFile(swPath);
+    });
+
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));

@@ -36,6 +36,8 @@ import {
   DirectorAppointment,
   DisciplinePraiseRecord,
   ExamItem,
+  FeedbackItem,
+  FeedbackStatus,
   GradeRecord,
   HomeworkItem,
   HomeworkSubmission,
@@ -599,6 +601,9 @@ function hydrateLoadedStore(parsed: Partial<PortalStoreData>): {
       proctoringRecordings: Array.isArray(parsed.state.proctoringRecordings)
         ? parsed.state.proctoringRecordings
         : [],
+      feedbacks: Array.isArray(parsed.state.feedbacks)
+        ? parsed.state.feedbacks
+        : [],
     },
     passwordHashes: {
       ...seededFallback.passwordHashes,
@@ -772,6 +777,7 @@ export async function loadFullSchoolState(): Promise<SchoolState> {
       b.createdAt.localeCompare(a.createdAt)
     ),
     auditLogs: clone(s.auditLogs).sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+    feedbacks: clone(s.feedbacks || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
 }
 
@@ -888,6 +894,7 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
       proctoringRecordings: (full.proctoringRecordings || []).filter(
         (r) => visibleQuizIds.has(r.quizId) || isVisibleClass(r.classId)
       ),
+      feedbacks: [],
     };
   }
 
@@ -927,6 +934,7 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
       directorAppointments: [],
       auditLogs: [],
       proctoringRecordings: [],
+      feedbacks: [],
     };
   }
 
@@ -980,6 +988,7 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
     directorAppointments: full.directorAppointments.filter((a) => a.parentId === user.id),
     auditLogs: [],
     proctoringRecordings: [],
+    feedbacks: [],
   };
 }
 
@@ -2165,6 +2174,48 @@ export async function dbUpdateDirectorAppointment(params: {
     appt.directorReply = params.directorReply;
     persistStore();
   }
+}
+
+export async function dbInsertFeedback(item: FeedbackItem): Promise<void> {
+  const data = getStore();
+  if (!Array.isArray(data.state.feedbacks)) {
+    data.state.feedbacks = [];
+  }
+  data.state.feedbacks.unshift(clone(item));
+  // Cap retained items to protect Render 512 MB RAM budget
+  if (data.state.feedbacks.length > 500) {
+    data.state.feedbacks = data.state.feedbacks.slice(0, 500);
+  }
+  persistStore();
+}
+
+export async function dbUpdateFeedbackStatus(
+  id: string,
+  status: FeedbackStatus
+): Promise<FeedbackItem | null> {
+  const data = getStore();
+  if (!Array.isArray(data.state.feedbacks)) return null;
+  const target = data.state.feedbacks.find((f) => f.id === id);
+  if (!target) return null;
+  target.status = status;
+  persistStore();
+  return clone(target);
+}
+
+export async function dbDeleteFeedback(id: string): Promise<boolean> {
+  const data = getStore();
+  if (!Array.isArray(data.state.feedbacks)) return false;
+  const prevLen = data.state.feedbacks.length;
+  data.state.feedbacks = data.state.feedbacks.filter((f) => f.id !== id);
+  if (data.state.feedbacks.length === prevLen) return false;
+  persistStore();
+  return true;
+}
+
+export function dbGetClassNameById(classId?: string): string | undefined {
+  if (!classId) return undefined;
+  const cls = getStore().state.classes.find((c) => c.id === classId);
+  return cls?.name;
 }
 
 export async function dbSendUrgentBroadcast(params: {

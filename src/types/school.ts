@@ -497,6 +497,20 @@ export interface AuditLogEntry {
   details: string;
 }
 
+export type FeedbackCategory = 'Təklif' | 'Texniki xəta' | 'Şikayət / İrad';
+export type FeedbackStatus = 'Yeni' | 'Baxıldı';
+
+export interface FeedbackItem {
+  id: string;
+  senderName: string;
+  senderRole: UserRole | 'guest';
+  senderClass?: string;
+  category: FeedbackCategory;
+  message: string;
+  createdAt: string;
+  status: FeedbackStatus;
+}
+
 export interface ToastMessage {
   id: string;
   title: string;
@@ -531,4 +545,5 @@ export interface SchoolState {
   directorAppointments: DirectorAppointment[];
   auditLogs: AuditLogEntry[];
   proctoringRecordings: ProctoringRecording[];
+  feedbacks: FeedbackItem[];
 }

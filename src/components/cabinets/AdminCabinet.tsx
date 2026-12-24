@@ -19,6 +19,7 @@ import {
   KeyRound,
   Library,
   MessageSquare,
+  MessageSquarePlus,
   Newspaper,
   Search,
   ShieldCheck,
@@ -39,6 +40,7 @@ import { AdminAnalyticsDashboard } from '../admin/AdminAnalyticsDashboard';
 import { AdminAppealsAndBroadcast } from '../admin/AdminAppealsAndBroadcast';
 import { AdminApprovalsCenter } from '../admin/AdminApprovalsCenter';
 import { AdminDisciplineHonors } from '../admin/AdminDisciplineHonors';
+import { AdminFeedbackPanel } from '../admin/AdminFeedbackPanel';
 import { AdminReportsAndAudit } from '../admin/AdminReportsAndAudit';
 import { AdminResourcesPanel } from '../admin/AdminResourcesPanel';
 import { AdminTeachersWorkload } from '../admin/AdminTeachersWorkload';
@@ -238,6 +240,10 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     () => state.directorAppointments.filter((a) => a.status === 'Gözləmədə').length,
     [state.directorAppointments]
   );
+  const unreadFeedbackCount = useMemo(
+    () => (state.feedbacks || []).filter((f) => f.status === 'Yeni').length,
+    [state.feedbacks]
+  );
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
@@ -320,6 +326,13 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       icon: CalendarClock,
       group: tr(lang, 'Müraciətlər və hesabat', 'Обращения и отчёты', 'Appeals & reporting'),
       badge: pendingAppointmentsCount,
+    },
+    {
+      id: 'feedbacks',
+      label: t('tabAdminFeedbacks'),
+      icon: MessageSquarePlus,
+      group: tr(lang, 'Müraciətlər və hesabat', 'Обращения и отчёты', 'Appeals & reporting'),
+      badge: unreadFeedbackCount,
     },
     { id: 'cms', label: t('tabAdminCms'), icon: Newspaper, group: tr(lang, 'Müraciətlər və hesabat', 'Обращения и отчёты', 'Appeals & reporting') },
     { id: 'chat', label: t('tabAdminChat'), icon: MessageSquare, group: tr(lang, 'Müraciətlər və hesabat', 'Обращения и отчёты', 'Appeals & reporting') },
@@ -596,6 +609,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       {activeTab === 'transfers' && <AdminTransfersArchive />}
       {activeTab === 'discipline' && <AdminDisciplineHonors />}
       {activeTab === 'appeals' && <AdminAppealsAndBroadcast />}
+      {activeTab === 'feedbacks' && <AdminFeedbackPanel />}
       {activeTab === 'reports' && <AdminReportsAndAudit />}
 
       {/* 1. USER MANAGEMENT */}

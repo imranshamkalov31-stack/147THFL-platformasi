@@ -5,6 +5,7 @@ import { useSchool } from '../context/SchoolContext';
 import { AppLanguage } from '../i18n/translations';
 import { tr } from '../i18n/localize';
 import { SchoolEmblem } from './MotionPrimitives';
+import { PWAInstallButton } from './PWAInstallButton';
 import { getCabinetUrl, getPublicPath, PUBLIC_PATHS, PublicPage } from '../utils/routes';
 
 export type { PublicPage };
@@ -125,6 +126,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
+
+          <PWAInstallButton />
 
           {currentUser ? (
             <Link

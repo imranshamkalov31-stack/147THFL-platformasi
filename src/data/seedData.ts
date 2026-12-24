@@ -1379,4 +1379,5 @@ export const INITIAL_SCHOOL_STATE: SchoolState = {
     },
   ],
   proctoringRecordings: [],
+  feedbacks: [],
 };

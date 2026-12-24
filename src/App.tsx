@@ -13,6 +13,7 @@ import { Navbar } from './components/Navbar';
 import { PublicHome } from './components/PublicHome';
 import { LoginView } from './components/LoginView';
 import { ToastContainer } from './components/ToastContainer';
+import { FeedbackWidget } from './components/FeedbackWidget';
 import {
   getCabinetUrl,
   getPublicPath,
@@ -341,6 +342,7 @@ export default function App() {
         <RouteErrorBoundary>
           <AppRouter />
         </RouteErrorBoundary>
+        <FeedbackWidget />
         <ToastContainer />
       </SchoolProvider>
     </BrowserRouter>
