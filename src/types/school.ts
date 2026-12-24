@@ -253,6 +253,7 @@ export interface QuizQuestion {
 }
 
 export type AssessmentQuizType = 'Practice' | 'KSQ' | 'BSQ';
+export type ProctoringMode = 'light' | 'video';
 
 export interface OnlineQuiz {
   id: string;
@@ -262,6 +263,7 @@ export interface OnlineQuiz {
   durationMinutes: number;
   assessmentType?: AssessmentQuizType;
   kioskRequired?: boolean;
+  proctoringMode?: ProctoringMode;
   proctoringRequired?: boolean;
   accessPin?: string;
   hasAccessPin?: boolean;
@@ -337,6 +339,10 @@ export interface ProctoringRecording {
   micEnabled: boolean;
   screenEnabled: boolean;
   attemptId?: string;
+  b2Key?: string;
+  storageProvider?: 'local' | 'b2';
+  videoExpired?: boolean;
+  videoDeletedAt?: string;
 }
 
 export interface ActiveProctoringStudentSnapshot {

@@ -167,7 +167,6 @@ export const TRANSLATIONS = {
     demoStudentHint: 'Əliyev Murad · 10A',
     demoParent: 'Valideyn kimi daxil ol',
     demoParentHint: 'Həsənov Rəşad · 2 övlad',
-    googleSignInBtn: 'Google ilə daxil ol',
     orDivider: 'və ya',
 
     // Dashboard Tabs & Roles
@@ -550,7 +549,6 @@ export const TRANSLATIONS = {
     demoStudentHint: 'Алиев Мурад · 10A',
     demoParent: 'Войти как Родитель',
     demoParentHint: 'Гасанов Рашад · 2 детей',
-    googleSignInBtn: 'Войти через Google',
     orDivider: 'или',
 
     roleAdmin: 'Директор / Админ',
@@ -922,7 +920,6 @@ export const TRANSLATIONS = {
     demoStudentHint: 'Aliyev Murad · 10A',
     demoParent: 'Sign in as parent',
     demoParentHint: 'Hasanov Rashad · 2 children',
-    googleSignInBtn: 'Sign in with Google',
     orDivider: 'or',
 
     roleAdmin: 'Principal / admin',

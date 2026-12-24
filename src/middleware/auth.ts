@@ -1,7 +1,6 @@
 import crypto from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { adminAuth } from '../lib/firebase-admin.ts';
-import { getSchoolUserById, syncFirebaseAuthUser } from '../db/schoolStore.ts';
+import { getSchoolUserById } from '../db/schoolStore.ts';
 import type { SchoolUser, UserRole } from '../types/school.ts';
 
 // Ephemeral in-memory fallback if SESSION_SECRET is unset (never hardcoded)
@@ -12,7 +11,8 @@ if (!configuredSessionSecret || configuredSessionSecret.length < 32) {
     '[SECURITY WARNING] SESSION_SECRET təyin olunmayıb və ya 32 simvoldan qısadır. Müvəqqəti yaddaş açarı istifadə olunur — server restartında mövcud sessiyalar sıfırlanacaq. Pilotdan əvvəl SESSION_SECRET təyin edin.'
   );
 }
-const getSessionSecret = () => (configuredSessionSecret.length >= 32 ? configuredSessionSecret : EPHEMERAL_SECRET);
+const getSessionSecret = () =>
+  configuredSessionSecret.length >= 32 ? configuredSessionSecret : EPHEMERAL_SECRET;
 
 export interface VerifiedSessionUser {
   uid: string;
@@ -20,7 +20,7 @@ export interface VerifiedSessionUser {
   emailVerified?: boolean;
   schoolUserId?: string;
   role: UserRole;
-  provider: 'firebase' | 'portal';
+  provider: 'portal';
 }
 
 export interface AuthRequest extends Request {
@@ -34,14 +34,8 @@ export function signPortalSessionToken(payload: {
   role: UserRole;
 }): string {
   const exp = Date.now() + 1000 * 60 * 60 * 24; // 24h
-  const data = Buffer.from(
-    JSON.stringify({ ...payload, exp }),
-    'utf8'
-  ).toString('base64url');
-  const sig = crypto
-    .createHmac('sha256', getSessionSecret())
-    .update(data)
-    .digest('base64url');
+  const data = Buffer.from(JSON.stringify({ ...payload, exp }), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
   return `thfl.${data}.${sig}`;
 }
 
@@ -81,37 +75,21 @@ export function verifyPortalSessionToken(token: string): VerifiedSessionUser | n
 
 export async function verifyBearerToken(
   token: string
-): Promise<{ verified: VerifiedSessionUser; displayName?: string } | null> {
+): Promise<{ verified: VerifiedSessionUser } | null> {
   const trimmed = token.trim();
   if (!trimmed) return null;
 
-  // 1. Check server-signed portal session token
   if (trimmed.startsWith('thfl.')) {
     const verified = verifyPortalSessionToken(trimmed);
     return verified ? { verified } : null;
   }
 
-  // 2. Verify Firebase Auth ID token
-  try {
-    const decoded = await adminAuth.verifyIdToken(trimmed);
-    return {
-      verified: {
-        uid: decoded.uid,
-        email: decoded.email || '',
-        emailVerified: Boolean(decoded.email_verified),
-        role: 'student',
-        provider: 'firebase',
-      },
-      displayName: typeof decoded.name === 'string' ? decoded.name : undefined,
-    };
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export async function resolveBearerUser(
   req: Request
-): Promise<{ verified: VerifiedSessionUser; displayName?: string } | null> {
+): Promise<{ verified: VerifiedSessionUser } | null> {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return null;
@@ -120,14 +98,10 @@ export async function resolveBearerUser(
 }
 
 export async function resolveSchoolUserFromVerified(
-  verified: VerifiedSessionUser,
-  displayName?: string
+  verified: VerifiedSessionUser
 ): Promise<SchoolUser | null> {
   if (verified.provider === 'portal' && verified.schoolUserId) {
     return getSchoolUserById(verified.schoolUserId);
-  }
-  if (verified.provider === 'firebase' && verified.email) {
-    return syncFirebaseAuthUser(verified.uid, verified.email, displayName);
   }
   return null;
 }
@@ -135,7 +109,7 @@ export async function resolveSchoolUserFromVerified(
 export async function resolveSchoolUserFromToken(token: string): Promise<SchoolUser | null> {
   const resolved = await verifyBearerToken(token);
   if (!resolved) return null;
-  return resolveSchoolUserFromVerified(resolved.verified, resolved.displayName);
+  return resolveSchoolUserFromVerified(resolved.verified);
 }
 
 export const requireAuth = async (
@@ -150,8 +124,8 @@ export const requireAuth = async (
   }
 
   try {
-    const { verified, displayName } = resolved;
-    const schoolUser = await resolveSchoolUserFromVerified(verified, displayName);
+    const { verified } = resolved;
+    const schoolUser = await resolveSchoolUserFromVerified(verified);
 
     if (!schoolUser) {
       res.status(401).json({ error: 'Unauthorized: Account no longer active.' });

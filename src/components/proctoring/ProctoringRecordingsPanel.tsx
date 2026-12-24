@@ -139,12 +139,22 @@ export const ProctoringRecordingsPanel: React.FC = () => {
 
   // Load protected WebM blob for playback and revoke object URL cleanly
   useEffect(() => {
-    if (!activeRec) {
+    if (!activeRec || activeRec.videoExpired) {
       setVideoUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return null;
       });
-      setVideoError('');
+      setVideoLoading(false);
+      setVideoError(
+        activeRec?.videoExpired
+          ? tr(
+              lang,
+              'Bu video fayl 30 gün tamam olduğu üçün Backblaze B2 yaddaşından avtomatik silinib.',
+              'Это видео было автоматически удалено из Backblaze B2 через 30 дней.',
+              'This video was automatically deleted from Backblaze B2 after 30 days.'
+            )
+          : ''
+      );
       return;
     }
 
@@ -345,22 +355,30 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setActiveRec(rec)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-[11px] font-semibold hover:opacity-95"
-                        >
-                          <Play className="w-3 h-3" />
-                          <span>{tr(lang, 'İzlə', 'Смотреть', 'Watch')}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void downloadProtectedFile(rec.fileId, rec.fileName)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                          title={tr(lang, 'Endir', 'Скачать', 'Download')}
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </button>
+                        {rec.videoExpired ? (
+                          <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-semibold">
+                            {tr(lang, '30g silinib', 'Удалено (30д)', 'Expired (30d)')}
+                          </span>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setActiveRec(rec)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-[11px] font-semibold hover:opacity-95"
+                            >
+                              <Play className="w-3 h-3" />
+                              <span>{tr(lang, 'İzlə', 'Смотреть', 'Watch')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void downloadProtectedFile(rec.fileId, rec.fileName)}
+                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              title={tr(lang, 'Endir', 'Скачать', 'Download')}
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                         {currentUser?.role === 'admin' && (
                           confirmDeleteId === rec.id ? (
                             <div className="flex items-center gap-1">

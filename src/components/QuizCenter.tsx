@@ -166,7 +166,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   const [duration, setDuration] = useState(15);
   const [assessmentType, setAssessmentType] = useState<AssessmentQuizType>('KSQ');
   const [kioskRequired, setKioskRequired] = useState(true);
-  const [proctoringRequired, setProctoringRequired] = useState(true);
+  const [proctoringMode, setProctoringMode] = useState<'light' | 'video'>('light');
   const [syncToJournal, setSyncToJournal] = useState(true);
   const [accessPin, setAccessPin] = useState('');
   const [questionsDraft, setQuestionsDraft] = useState<QuizQuestion[]>([
@@ -698,10 +698,11 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     };
   }, [activeQuiz, isProctoringActive, reportProctorViolation, sendWsMessage, subscribeProctoringWs]);
 
-  const isQuizProctored = (quiz: OnlineQuiz) =>
-    quiz.proctoringRequired !== undefined
-      ? Boolean(quiz.proctoringRequired)
-      : quiz.assessmentType === 'KSQ' || quiz.assessmentType === 'BSQ';
+  const isQuizProctored = (quiz: OnlineQuiz) => {
+    if (quiz.proctoringMode === 'video') return true;
+    if (quiz.proctoringMode === 'light') return false;
+    return quiz.proctoringRequired === true;
+  };
 
   const launchExamSession = (quiz: OnlineQuiz, media?: ProctoringMediaBundle) => {
     const useKiosk =
@@ -944,7 +945,8 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       durationMinutes: duration,
       assessmentType,
       kioskRequired: kioskRequired || assessmentType !== 'Practice',
-      proctoringRequired,
+      proctoringMode,
+      proctoringRequired: proctoringMode === 'video',
       accessPin: cleanPin || undefined,
       hasAccessPin: Boolean(cleanPin),
       syncToJournal: assessmentType !== 'Practice' && syncToJournal,
@@ -2000,12 +2002,16 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     type="button"
                     onClick={() => {
                       setAssessmentType(type);
-                      if (type === 'KSQ' || type === 'BSQ') {
+                      if (type === 'BSQ') {
                         setKioskRequired(true);
-                        setProctoringRequired(true);
+                        setProctoringMode('video');
+                        setSyncToJournal(true);
+                      } else if (type === 'KSQ') {
+                        setKioskRequired(true);
+                        setProctoringMode('light');
                         setSyncToJournal(true);
                       } else {
-                        setProctoringRequired(false);
+                        setProctoringMode('light');
                       }
                     }}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-colors ${
@@ -2105,21 +2111,6 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     />
                     <span>{t('kioskRequireToggle')}</span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-[#1E3A8A] dark:text-blue-300">
-                    <input
-                      type="checkbox"
-                      checked={proctoringRequired}
-                      onChange={(e) => setProctoringRequired(e.target.checked)}
-                    />
-                    <span>
-                      {tr(
-                        lang,
-                        'Proktorinq məcburi (kamera, səs, ekran + qeyd)',
-                        'Обязательный прокторинг (камера, звук, экран + запись)',
-                        'Require proctoring (camera, mic, screen + recording)'
-                      )}
-                    </span>
-                  </label>
                   {assessmentType !== 'Practice' && (
                     <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-emerald-700 dark:text-emerald-300">
                       <input
@@ -2130,6 +2121,88 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       <span>{t('kioskSyncJournalLabel')}</span>
                     </label>
                   )}
+                </div>
+              </div>
+
+              {/* Smart KSQ / BSQ Proctoring Mode Selector */}
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <div className="text-xs font-bold text-[#0F172A] dark:text-white">
+                  {tr(
+                    lang,
+                    'Proktorinq rejimi (yaddaşa qənaət)',
+                    'Режим прокторинга (экономия памяти)',
+                    'Proctoring mode (storage saving)'
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label
+                    className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                      proctoringMode === 'light'
+                        ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="proctoringMode"
+                      value="light"
+                      checked={proctoringMode === 'light'}
+                      onChange={() => setProctoringMode('light')}
+                      className="mt-0.5"
+                    />
+                    <div className="text-xs">
+                      <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                        {tr(
+                          lang,
+                          'Yüngül rejim (Adi KSQ — Defolt)',
+                          'Лёгкий режим (Обычный МСО)',
+                          'Light mode (Standard KSQ — Default)'
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                        {tr(
+                          lang,
+                          'Video/ekran yazısı yoxdur (sıfır yaddaş). Yalnız vaxt limiti və səhifədən çıxma xəbərdarlığı.',
+                          'Без видео и экрана (0 МБ). Только таймер и контроль вкладок.',
+                          'No video/screen recording (zero storage). Timer and tab-switch warnings only.'
+                        )}
+                      </div>
+                    </div>
+                  </label>
+                  <label
+                    className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                      proctoringMode === 'video'
+                        ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/30'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="proctoringMode"
+                      value="video"
+                      checked={proctoringMode === 'video'}
+                      onChange={() => setProctoringMode('video')}
+                      className="mt-0.5"
+                    />
+                    <div className="text-xs">
+                      <div className="font-bold text-[#1E3A8A] dark:text-blue-300">
+                        {tr(
+                          lang,
+                          'Video proktorinq (Nəzarətli BSQ)',
+                          'Видео-прокторинг (Контроль БСО)',
+                          'Video proctoring (Monitored BSQ)'
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                        {tr(
+                          lang,
+                          'Kamera, səs və ekran paylaşımı aktiv olur; qeyd Backblaze B2-yə yüklənir (30 gün sonra silinir).',
+                          'Камера, звук и экран записываются в Backblaze B2 (хранение 30 дней).',
+                          'Camera, mic, and screen recorded to Backblaze B2 (auto-deleted after 30 days).'
+                        )}
+                      </div>
+                    </div>
+                  </label>
                 </div>
               </div>
             </div>
@@ -2561,12 +2634,19 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         </span>
                       </>
                     )}
-                    {isQuizProctored(qz) && (
+                    {isQuizProctored(qz) ? (
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
                           <Video className="w-3 h-3" />
-                          {tr(lang, 'Proktorinq', 'Прокторинг', 'Proctored')}
+                          {tr(lang, 'Video proktorinq', 'Видео-прокторинг', 'Video proctored')}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
+                          {tr(lang, 'Yüngül nəzarət', 'Лёгкий режим', 'Light mode')}
                         </span>
                       </>
                     )}

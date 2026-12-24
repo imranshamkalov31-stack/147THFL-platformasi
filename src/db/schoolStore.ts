@@ -1,9 +1,20 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { cert, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
-import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import {
+  initPocketBase,
+  isPocketBaseReady,
+  pbLoadMainState,
+  pbSaveMainState,
+  pbSyncCollectionRecords,
+} from './pocketbase.ts';
+import {
+  buildB2ObjectKey,
+  deleteB2Object,
+  isB2Configured,
+  uploadBufferToB2,
+  uploadFileToB2,
+} from '../services/b2Storage.ts';
 import { INITIAL_SCHOOL_STATE } from '../data/seedData.ts';
 import { DEFAULT_SCHOOL_ROOMS } from '../data/publicSeed.ts';
 import {
@@ -64,7 +75,7 @@ export function verifyPassword(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(computed, expected);
 }
 
-interface UploadedFileRecord {
+export interface UploadedFileRecord {
   id: string;
   fileName: string;
   mimeType: string;
@@ -74,6 +85,8 @@ interface UploadedFileRecord {
   scope: string;
   uploadedByUserId: string;
   createdAt: string;
+  b2Key?: string;
+  storageProvider?: 'local' | 'b2';
 }
 
 interface AuthUserMapping {
@@ -105,107 +118,17 @@ const DEFAULT_DIRECTOR_NAME = 'Kəmalə Şahmirova';
 
 const STORE_FILE_PATH = path.resolve(process.cwd(), '.data', 'portal-store.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), '.data', 'uploads');
-const FIRESTORE_APP_NAME = 'portal-store';
-const FIRESTORE_COLLECTION = 'portal';
-const FIRESTORE_MAIN_DOC_ID = 'main_store';
-const FIRESTORE_FILES_COLLECTION = 'portal_files';
-const FIRESTORE_FILE_CHUNK_BYTES = 512 * 1024;
-const FIRESTORE_MAX_MIRRORED_FILE_BYTES = 5 * 1024 * 1024;
 
-let firestoreDb: Firestore | null = null;
-let firestoreInitAttempted = false;
-let storeLoadedFromFirestore = false;
+let storeLoadedFromPocketBase = false;
 let persistInFlight: Promise<void> | null = null;
 let persistDirty = false;
 let persistDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-function parseServiceAccountFromEnv(): (ServiceAccount & { project_id?: string }) | null {
-  const raw = process.env['FIREBASE_SERVICE_ACCOUNT']?.trim();
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as ServiceAccount & {
-      project_id?: string;
-      private_key?: string;
-      client_email?: string;
-    };
-    if (!parsed || typeof parsed !== 'object') {
-      console.warn(
-        '[STORE] FIREBASE_SERVICE_ACCOUNT düzgün JSON obyekti deyil. Yerli JSON yaddaş istifadə olunacaq.'
-      );
-      return null;
-    }
-    if (typeof parsed.private_key === 'string') {
-      parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
-    }
-    if (!parsed.client_email || !parsed.private_key) {
-      console.warn(
-        '[STORE] FIREBASE_SERVICE_ACCOUNT məlumatlarında client_email və ya private_key çatışmır. Yerli JSON yaddaş istifadə olunacaq.'
-      );
-      return null;
-    }
-    return parsed;
-  } catch (err) {
-    console.warn(
-      '[STORE] FIREBASE_SERVICE_ACCOUNT JSON olaraq oxunmadı. Yerli JSON yaddaş istifadə olunacaq.',
-      err instanceof Error ? err.message : String(err)
-    );
-    return null;
-  }
-}
-
-function getFirestoreDb(): Firestore | null {
-  if (firestoreInitAttempted) return firestoreDb;
-  firestoreInitAttempted = true;
-
-  const serviceAccount = parseServiceAccountFromEnv();
-  if (!serviceAccount) {
-    return null;
-  }
-
-  try {
-    const existingApp = getApps().find((a) => a.name === FIRESTORE_APP_NAME);
-    const projectId =
-      serviceAccount.project_id ||
-      process.env['FIREBASE_PROJECT_ID']?.trim() ||
-      firebaseConfig.projectId;
-    const app =
-      existingApp ||
-      initializeApp(
-        {
-          credential: cert(serviceAccount),
-          projectId,
-        },
-        FIRESTORE_APP_NAME
-      );
-
-    const databaseId =
-      process.env['FIRESTORE_DATABASE_ID']?.trim() ||
-      firebaseConfig.firestoreDatabaseId ||
-      '';
-    const db =
-      databaseId && databaseId !== '(default)'
-        ? getFirestore(app, databaseId)
-        : getFirestore(app);
-    try {
-      db.settings({ ignoreUndefinedProperties: true });
-    } catch {
-      // Settings already applied on this Firestore instance
-    }
-    firestoreDb = db;
-    return firestoreDb;
-  } catch (err) {
-    console.warn(
-      '[STORE] Firebase Firestore işə salınmadı. Yerli JSON yaddaş istifadə olunacaq.',
-      err instanceof Error ? err.message : String(err)
-    );
-    firestoreDb = null;
-    return null;
-  }
-}
-
-function stripUndefinedForFirestore<T>(value: T): T {
+function stripUndefinedForStore<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
+
+export { initPocketBase, isPocketBaseReady };
 
 function getUploadFilePath(id: string): string | null {
   if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) return null;
@@ -435,58 +358,95 @@ function persistStoreToDisk(): void {
   }
 }
 
-async function writeStoreToFirestore(data: PortalStoreData): Promise<void> {
-  const db = getFirestoreDb();
-  if (!db) return;
-  const snapshot = stripUndefinedForFirestore(data);
-  await db
-    .collection(FIRESTORE_COLLECTION)
-    .doc(FIRESTORE_MAIN_DOC_ID)
-    .set({
-      ...snapshot,
-      updatedAt: new Date().toISOString(),
-    });
+async function syncDedicatedPocketBaseCollections(snapshot: PortalStoreData): Promise<void> {
+  if (!isPocketBaseReady()) return;
+  const s = snapshot.state;
+  await Promise.all([
+    pbSyncCollectionRecords('portal_users', s.users, (u) => ({
+      email: u.email || '',
+      role: u.role || '',
+      full_name: u.fullName || '',
+    })),
+    pbSyncCollectionRecords('grades', s.grades, (g) => ({
+      student_id: g.studentId || '',
+      class_id: g.classId || '',
+      subject: g.subject || '',
+    })),
+    pbSyncCollectionRecords('attendance', s.attendance, (a) => ({
+      student_id: a.studentId || '',
+      class_id: a.classId || '',
+      date: a.date || '',
+      status: a.status || '',
+    })),
+    pbSyncCollectionRecords('schedule', s.timetables, (t) => ({
+      class_id: t.classId || '',
+      day: t.day || '',
+    })),
+    pbSyncCollectionRecords('chat', s.chatMessages, (m) => ({
+      sender_id: m.senderId || '',
+      recipient_id: m.recipientId || '',
+      created_at_str: m.createdAt || '',
+    })),
+    pbSyncCollectionRecords('news', s.news, (n) => ({
+      title: n.title || '',
+      date: n.date || '',
+    })),
+    pbSyncCollectionRecords('exams', s.exams, (e) => ({
+      class_id: e.classId || '',
+      subject: e.subject || '',
+      date: e.date || '',
+    })),
+    pbSyncCollectionRecords('proctoring_records', s.proctoringRecordings || [], (r) => ({
+      quiz_id: r.quizId || '',
+      student_id: r.studentId || '',
+      class_id: r.classId || '',
+      b2_key: r.b2Key || '',
+      video_expired: Boolean(r.videoExpired),
+    })),
+  ]);
 }
 
-function flushFirestorePersist(): void {
-  const db = getFirestoreDb();
-  if (!db || !store) return;
+async function writeStoreToPocketBase(data: PortalStoreData): Promise<void> {
+  if (!isPocketBaseReady()) return;
+  const snapshot = stripUndefinedForStore(data);
+  await pbSaveMainState({
+    ...snapshot,
+    updatedAt: new Date().toISOString(),
+  });
+  await syncDedicatedPocketBaseCollections(snapshot);
+}
+
+function flushPocketBasePersist(): void {
+  if (!isPocketBaseReady() || !store) return;
   if (persistInFlight) {
     persistDirty = true;
     return;
   }
-  const snapshot = stripUndefinedForFirestore(store);
-  persistInFlight = db
-    .collection(FIRESTORE_COLLECTION)
-    .doc(FIRESTORE_MAIN_DOC_ID)
-    .set({
-      ...snapshot,
-      updatedAt: new Date().toISOString(),
-    })
+  const snapshot = stripUndefinedForStore(store);
+  persistInFlight = writeStoreToPocketBase(snapshot)
     .then(() => undefined)
     .catch((err) => {
-      console.error('[STORE] Firestore yazma xətası:', err instanceof Error ? err.message : err);
+      console.error('[STORE] PocketBase yazma xətası:', err instanceof Error ? err.message : err);
     })
     .finally(() => {
       persistInFlight = null;
       if (persistDirty) {
         persistDirty = false;
-        flushFirestorePersist();
+        flushPocketBasePersist();
       }
     });
 }
 
 function persistStore(): void {
   if (!store) return;
-  const db = getFirestoreDb();
-  if (db) {
+  if (isPocketBaseReady()) {
     if (persistDebounceTimer) {
       clearTimeout(persistDebounceTimer);
     }
     persistDebounceTimer = setTimeout(() => {
       persistDebounceTimer = null;
-      flushFirestorePersist();
-    }, 50);
+      flushPocketBasePersist();
+    }, 80);
     return;
   }
   persistStoreToDisk();
@@ -595,105 +555,32 @@ function getStore(): PortalStoreData {
   return store;
 }
 
-function saveUploadedFileToFirestoreAsync(fileId: string, buffer: Buffer): void {
-  const db = getFirestoreDb();
-  if (!db || buffer.length === 0 || buffer.length > FIRESTORE_MAX_MIRRORED_FILE_BYTES) {
-    return;
-  }
-  void (async () => {
-    try {
-      const totalChunks = Math.ceil(buffer.length / FIRESTORE_FILE_CHUNK_BYTES);
-      const docRef = db.collection(FIRESTORE_FILES_COLLECTION).doc(fileId);
-      await docRef.set({
-        id: fileId,
-        sizeBytes: buffer.length,
-        totalChunks,
-        updatedAt: new Date().toISOString(),
-      });
-      for (let i = 0; i < totalChunks; i += 1) {
-        const start = i * FIRESTORE_FILE_CHUNK_BYTES;
-        const end = Math.min(buffer.length, start + FIRESTORE_FILE_CHUNK_BYTES);
-        await docRef.collection('chunks').doc(String(i)).set({
-          index: i,
-          dataBase64: buffer.subarray(start, end).toString('base64'),
-        });
-      }
-    } catch (err) {
-      console.warn(
-        '[STORE] Faylın Firestore-a köçürülməsi alınmadı:',
-        err instanceof Error ? err.message : String(err)
-      );
-    }
-  })();
-}
-
-function deleteUploadedFileFromFirestoreAsync(fileId: string): void {
-  const db = getFirestoreDb();
-  if (!db) return;
-  void (async () => {
-    try {
-      const docRef = db.collection(FIRESTORE_FILES_COLLECTION).doc(fileId);
-      const chunksSnap = await docRef.collection('chunks').get();
-      if (!chunksSnap.empty) {
-        const batch = db.batch();
-        chunksSnap.docs.forEach((doc) => batch.delete(doc.ref));
-        await batch.commit();
-      }
-      await docRef.delete();
-    } catch {
-      // Ignore cleanup failure
-    }
-  })();
-}
-
-async function readUploadedFileFromFirestore(id: string): Promise<Buffer | null> {
-  const db = getFirestoreDb();
-  if (!db) return null;
-  try {
-    const docRef = db.collection(FIRESTORE_FILES_COLLECTION).doc(id);
-    const metaSnap = await docRef.get();
-    if (!metaSnap.exists) return null;
-    const totalChunks = Number(metaSnap.data()?.totalChunks || 0);
-    if (!Number.isInteger(totalChunks) || totalChunks < 1) return null;
-    const chunksSnap = await docRef.collection('chunks').get();
-    if (chunksSnap.size < totalChunks) return null;
-    const sorted = chunksSnap.docs
-      .map((d) => ({
-        index: Number(d.data()?.index ?? d.id),
-        dataBase64: String(d.data()?.dataBase64 || ''),
-      }))
-      .sort((a, b) => a.index - b.index);
-    return Buffer.concat(sorted.map((c) => Buffer.from(c.dataBase64, 'base64')));
-  } catch {
-    return null;
-  }
-}
-
 export async function ensureSeeded(): Promise<void> {
-  const db = getFirestoreDb();
-  if (db) {
-    if (storeLoadedFromFirestore && store) {
+  const pbOk = await initPocketBase();
+  if (pbOk && isPocketBaseReady()) {
+    if (storeLoadedFromPocketBase && store) {
       if (syncSeedAdminFromEnv(store)) {
-        await writeStoreToFirestore(store);
+        await writeStoreToPocketBase(store);
       }
       return;
     }
     try {
-      const docSnap = await db.collection(FIRESTORE_COLLECTION).doc(FIRESTORE_MAIN_DOC_ID).get();
-      if (docSnap.exists) {
-        const rawData = docSnap.data() as Partial<PortalStoreData> | undefined;
-        const hydrated = rawData ? hydrateLoadedStore(rawData) : null;
+      const rawData = await pbLoadMainState<Partial<PortalStoreData>>();
+      if (rawData) {
+        const hydrated = hydrateLoadedStore(rawData);
         if (hydrated) {
           store = hydrated.loaded;
-          storeLoadedFromFirestore = true;
+          storeLoadedFromPocketBase = true;
           if (hydrated.needsPersist) {
-            await writeStoreToFirestore(store);
+            await writeStoreToPocketBase(store);
+          } else {
+            await syncDedicatedPocketBaseCollections(store);
           }
-          console.log('[STORE] Portal məlumatları Firebase Firestore-dan yükləndi.');
+          console.log('[STORE] Portal məlumatları PocketBase bazasından yükləndi.');
           return;
         }
       }
-      // Firestore sənədi yoxdursa: yerli fayldan miqrasiya et və ya təmiz seed yarat
+      // PocketBase boşdursa: yerli JSON-dan miqrasiya et və ya təmiz seed yarat
       let initialData: PortalStoreData;
       try {
         if (fs.existsSync(STORE_FILE_PATH)) {
@@ -708,16 +595,15 @@ export async function ensureSeeded(): Promise<void> {
       }
       syncSeedAdminFromEnv(initialData);
       store = initialData;
-      await writeStoreToFirestore(store);
-      storeLoadedFromFirestore = true;
-      console.log('[STORE] Portal məlumatları Firebase Firestore-a ilkin olaraq yazıldı.');
+      await writeStoreToPocketBase(store);
+      storeLoadedFromPocketBase = true;
+      console.log('[STORE] Portal məlumatları PocketBase bazasına ilkin olaraq yazıldı.');
       return;
     } catch (err) {
       console.warn(
-        '[STORE] Firestore-dan yükləmə alınmadı, yerli JSON yaddaşa keçilir:',
+        '[STORE] PocketBase-dən yükləmə alınmadı, yerli JSON fallback aktiv edilir:',
         err instanceof Error ? err.message : String(err)
       );
-      firestoreDb = null;
     }
   }
 
@@ -741,14 +627,13 @@ export async function resetDatabaseToSeed(): Promise<SchoolState> {
   } catch {
     // Ignore cleanup errors
   }
-  const db = getFirestoreDb();
-  if (db) {
+  if (isPocketBaseReady()) {
     if (persistDebounceTimer) {
       clearTimeout(persistDebounceTimer);
       persistDebounceTimer = null;
     }
-    await writeStoreToFirestore(store);
-    storeLoadedFromFirestore = true;
+    await writeStoreToPocketBase(store);
+    storeLoadedFromPocketBase = true;
   } else {
     persistStore();
   }
@@ -1143,42 +1028,6 @@ export async function getSchoolUserById(id: string): Promise<SchoolUser | null> 
   return found ? { ...clone(found), password: '' } : null;
 }
 
-export async function syncFirebaseAuthUser(
-  uid: string,
-  email: string,
-  displayName?: string
-): Promise<SchoolUser> {
-  const data = getStore();
-  const normalizedEmail = email.trim().toLowerCase();
-  let matched = data.state.users.find((u) => u.email.toLowerCase() === normalizedEmail);
-
-  if (!matched) {
-    const newId = `u_google_${uid.slice(0, 12)}`;
-    matched = {
-      id: newId,
-      fullName: displayName?.trim() || normalizedEmail.split('@')[0],
-      email: normalizedEmail,
-      password: '',
-      role: 'student',
-      classId: data.state.classes[0]?.id || '10A_Az',
-    };
-    data.passwordHashes[newId] = hashPassword(crypto.randomBytes(16).toString('hex'));
-    data.state.users.push(matched);
-  }
-
-  data.authUsers[uid] = {
-    uid,
-    email: normalizedEmail,
-    displayName: displayName || matched.fullName,
-    role: matched.role,
-    schoolUserId: matched.id,
-    updatedAt: new Date().toISOString(),
-  };
-
-  persistStore();
-  return { ...clone(matched), password: '' };
-}
-
 export async function dbUpsertGradeRecord(record: GradeRecord): Promise<void> {
   const data = getStore();
   const idx = data.state.grades.findIndex((g) => g.id === record.id);
@@ -1501,8 +1350,11 @@ export async function dbDeleteLibraryResource(id: string): Promise<LibraryResour
       data.state.homeworkSubmissions.some((s) => s.fileId === fileId) ||
       (data.state.proctoringRecordings || []).some((r) => r.fileId === fileId);
     if (!stillReferenced) {
+      const fileRec = data.uploadedFiles[fileId];
+      if (fileRec?.b2Key) {
+        void deleteB2Object(fileRec.b2Key);
+      }
       delete data.uploadedFiles[fileId];
-      deleteUploadedFileFromFirestoreAsync(fileId);
       const diskPath = getUploadFilePath(fileId);
       if (diskPath) {
         try {
@@ -1520,14 +1372,22 @@ export async function dbDeleteLibraryResource(id: string): Promise<LibraryResour
 export async function dbInsertQuiz(quiz: OnlineQuiz): Promise<void> {
   const data = getStore();
   const assessmentType = quiz.assessmentType ?? 'Practice';
+  const proctoringMode: 'light' | 'video' =
+    quiz.proctoringMode === 'video' || quiz.proctoringMode === 'light'
+      ? quiz.proctoringMode
+      : quiz.proctoringRequired !== undefined
+        ? quiz.proctoringRequired
+          ? 'video'
+          : 'light'
+        : assessmentType === 'BSQ'
+          ? 'video'
+          : 'light';
   data.state.quizzes.unshift({
     ...clone(quiz),
     assessmentType,
     kioskRequired: Boolean(quiz.kioskRequired),
-    proctoringRequired:
-      quiz.proctoringRequired !== undefined
-        ? Boolean(quiz.proctoringRequired)
-        : assessmentType === 'KSQ' || assessmentType === 'BSQ',
+    proctoringMode,
+    proctoringRequired: proctoringMode === 'video',
     hasAccessPin: Boolean(quiz.accessPin),
     syncToJournal: Boolean(quiz.syncToJournal),
   });
@@ -1542,7 +1402,6 @@ export async function dbInsertProctoringRecording(
     data.state.proctoringRecordings = [];
   }
   data.state.proctoringRecordings.unshift(clone(recording));
-  // Keep latest 500 recording metadata records in the main store
   if (data.state.proctoringRecordings.length > 500) {
     data.state.proctoringRecordings = data.state.proctoringRecordings.slice(0, 500);
   }
@@ -1562,6 +1421,36 @@ export async function dbGetProctoringRecordingById(
   return found ? clone(found) : null;
 }
 
+export async function dbMarkProctoringVideosExpired(
+  deletedKeys: string[],
+  deletedAtIso: string
+): Promise<number> {
+  if (!deletedKeys.length) return 0;
+  const keySet = new Set(deletedKeys);
+  const data = getStore();
+  const list = data.state.proctoringRecordings || [];
+  let updated = 0;
+
+  for (const rec of list) {
+    const fileRec = rec.fileId ? data.uploadedFiles[rec.fileId] : undefined;
+    const recB2Key = rec.b2Key || fileRec?.b2Key || '';
+    if (recB2Key && keySet.has(recB2Key)) {
+      rec.videoExpired = true;
+      rec.videoDeletedAt = deletedAtIso;
+      rec.b2Key = '';
+      if (fileRec) {
+        fileRec.b2Key = '';
+      }
+      updated += 1;
+    }
+  }
+
+  if (updated > 0) {
+    persistStore();
+  }
+  return updated;
+}
+
 export async function dbDeleteProctoringRecording(
   id: string
 ): Promise<ProctoringRecording | null> {
@@ -1579,8 +1468,12 @@ export async function dbDeleteProctoringRecording(
       data.state.homeworkSubmissions.some((s) => s.fileId === fileId) ||
       data.state.proctoringRecordings.some((r) => r.fileId === fileId);
     if (!stillReferenced) {
+      const fileRec = data.uploadedFiles[fileId];
+      const b2KeyToDelete = existing.b2Key || fileRec?.b2Key || '';
+      if (b2KeyToDelete) {
+        void deleteB2Object(b2KeyToDelete);
+      }
       delete data.uploadedFiles[fileId];
-      deleteUploadedFileFromFirestoreAsync(fileId);
       const diskPath = getUploadFilePath(fileId);
       if (diskPath) {
         try {
@@ -2305,16 +2198,33 @@ export async function dbRegisterDiskUploadedFile(
   if (!diskPath || !fs.existsSync(diskPath)) {
     throw new Error('Yüklənmiş fayl diskdə tapılmadı.');
   }
-  if (file.sizeBytes <= FIRESTORE_MAX_MIRRORED_FILE_BYTES && getFirestoreDb()) {
+  let b2Key = file.b2Key || '';
+  let storageProvider: 'local' | 'b2' = 'local';
+  if (isB2Configured()) {
     try {
-      saveUploadedFileToFirestoreAsync(file.id, fs.readFileSync(diskPath));
-    } catch {
-      // Non-fatal; disk copy remains available
+      const targetKey = buildB2ObjectKey(file.scope, file.id, file.fileName);
+      const uploaded = await uploadFileToB2(targetKey, diskPath, file.mimeType);
+      if (uploaded?.ok) {
+        b2Key = uploaded.key;
+        storageProvider = 'b2';
+        try {
+          fs.unlinkSync(diskPath);
+        } catch {
+          // Keep disk copy ignored if unlink fails
+        }
+      }
+    } catch (err) {
+      console.warn(
+        '[B2] Faylın Backblaze B2-yə yüklənməsi alınmadı, yerli diskdə saxlanıldı:',
+        err instanceof Error ? err.message : String(err)
+      );
     }
   }
   const data = getStore();
   data.uploadedFiles[file.id] = clone({
     ...file,
+    b2Key,
+    storageProvider,
     dataBase64: '',
   });
   persistStore();
@@ -2324,38 +2234,63 @@ export async function dbInsertUploadedFileBuffer(
   file: Omit<UploadedFileRecord, 'dataBase64'>,
   buffer: Buffer
 ): Promise<void> {
-  const diskPath = getUploadFilePath(file.id);
-  if (!diskPath) {
-    throw new Error('Invalid file identifier.');
+  let b2Key = file.b2Key || '';
+  let storageProvider: 'local' | 'b2' = 'local';
+  if (isB2Configured()) {
+    try {
+      const targetKey = buildB2ObjectKey(file.scope, file.id, file.fileName);
+      const uploaded = await uploadBufferToB2(targetKey, buffer, file.mimeType);
+      if (uploaded?.ok) {
+        b2Key = uploaded.key;
+        storageProvider = 'b2';
+      }
+    } catch (err) {
+      console.warn(
+        '[B2] Buferin Backblaze B2-yə yüklənməsi alınmadı, yerli diskdə saxlanıldı:',
+        err instanceof Error ? err.message : String(err)
+      );
+    }
   }
-  if (!fs.existsSync(UPLOADS_DIR)) {
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
+  if (storageProvider === 'local') {
+    const diskPath = getUploadFilePath(file.id);
+    if (!diskPath) {
+      throw new Error('Invalid file identifier.');
+    }
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    }
+    fs.writeFileSync(diskPath, buffer);
   }
-  fs.writeFileSync(diskPath, buffer);
-  saveUploadedFileToFirestoreAsync(file.id, buffer);
+
   const data = getStore();
   data.uploadedFiles[file.id] = clone({
     ...file,
+    b2Key,
+    storageProvider,
     dataBase64: '',
   });
   persistStore();
 }
 
 export async function dbInsertUploadedFile(file: UploadedFileRecord): Promise<void> {
-  const diskPath = getUploadFilePath(file.id);
-  if (diskPath && file.dataBase64) {
-    if (!fs.existsSync(UPLOADS_DIR)) {
-      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    }
+  if (file.dataBase64) {
     const buf = Buffer.from(file.dataBase64, 'base64');
-    fs.writeFileSync(diskPath, buf);
-    saveUploadedFileToFirestoreAsync(file.id, buf);
-    const data = getStore();
-    data.uploadedFiles[file.id] = clone({
-      ...file,
-      dataBase64: '',
-    });
-    persistStore();
+    await dbInsertUploadedFileBuffer(
+      {
+        id: file.id,
+        fileName: file.fileName,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes || buf.length,
+        isPublic: file.isPublic,
+        scope: file.scope,
+        uploadedByUserId: file.uploadedByUserId,
+        createdAt: file.createdAt,
+        b2Key: file.b2Key,
+        storageProvider: file.storageProvider,
+      },
+      buf
+    );
     return;
   }
   const data = getStore();
@@ -2384,13 +2319,6 @@ export async function dbGetUploadedFilePayload(
     return {
       file: clone(found),
       buffer: Buffer.from(found.dataBase64, 'base64'),
-    };
-  }
-  const firestoreBuf = await readUploadedFileFromFirestore(id);
-  if (firestoreBuf) {
-    return {
-      file: clone(found),
-      buffer: firestoreBuf,
     };
   }
   return {

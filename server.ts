@@ -6,7 +6,10 @@ import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
+import { createProxyMiddleware } from 'http-proxy-middleware';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { getPocketBaseUrl } from './src/db/pocketbase.ts';
+import { getB2ObjectStream, startProctoringCleanupScheduler } from './src/services/b2Storage.ts';
 import {
   authenticatePortalUserDetailed,
   buildAnonymizedMindAiContext,
@@ -58,6 +61,7 @@ import {
   dbRegisterDiskUploadedFile,
   dbMarkChatConversationRead,
   dbMarkNotificationRead,
+  dbMarkProctoringVideosExpired,
   dbPublishDisciplineToHonors,
   dbRecordQuizAttemptAndSync,
   dbReplaceBellSchedule,
@@ -146,7 +150,7 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 7860;
 const isProd = process.env.NODE_ENV === 'production';
 
 function getTodayStr(): string {
@@ -361,7 +365,7 @@ export async function createConfiguredApp() {
     const scriptEval = !isProd ? " 'unsafe-eval'" : '';
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval} https://apis.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: ws:; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com;`
+      `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: ws:; frame-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://huggingface.co https://*.hf.space;`
     );
     if (isProd) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -408,6 +412,42 @@ export async function createConfiguredApp() {
     }
     next();
   });
+
+  // Proxy PocketBase Admin UI (/_/) and API (/api/pb/) before JSON body parsing
+  const pocketBaseTarget = getPocketBaseUrl();
+  const handlePbProxyError = (
+    _err: Error,
+    _req: http.IncomingMessage,
+    res: http.ServerResponse | import('net').Socket
+  ) => {
+    if ('writeHead' in res && !res.headersSent) {
+      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(
+        JSON.stringify({
+          error: 'PocketBase serveri (127.0.0.1:8090) hazırda əlçatan deyil.',
+        })
+      );
+    }
+  };
+
+  app.use(
+    createProxyMiddleware({
+      target: pocketBaseTarget,
+      changeOrigin: true,
+      pathFilter: '/_',
+      on: { error: handlePbProxyError },
+    })
+  );
+
+  app.use(
+    createProxyMiddleware({
+      target: pocketBaseTarget,
+      changeOrigin: true,
+      pathFilter: '/api/pb',
+      pathRewrite: { '^/api/pb': '/api' },
+      on: { error: handlePbProxyError },
+    })
+  );
 
   app.use(express.json({ limit: '300mb' }));
 
@@ -530,21 +570,6 @@ export async function createConfiguredApp() {
       res.json({ token, user, state });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Demo giriş zamanı xəta baş verdi.';
-      res.status(500).json({ error: message });
-    }
-  });
-
-  // Sync Firebase Auth Google sign-in with portal store
-  app.post('/api/auth/firebase-sync', requireAuth, async (req: AuthRequest, res) => {
-    try {
-      if (!req.schoolUser) {
-        res.status(401).json({ error: 'Unauthorized' });
-        return;
-      }
-      const state = await loadScopedSchoolStateForUser(req.schoolUser);
-      res.json({ user: req.schoolUser, state });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Firebase sinxronizasiyası uğursuz oldu.';
       res.status(500).json({ error: message });
     }
   });
@@ -2345,21 +2370,31 @@ export async function createConfiguredApp() {
         const cleanPin = body.accessPin
           ? sanitizePlainText(body.accessPin, { maxLength: 24 })
           : undefined;
+        const resolvedAssessmentType =
+          body.assessmentType === 'KSQ' || body.assessmentType === 'BSQ'
+            ? body.assessmentType
+            : 'Practice';
+        const resolvedProctoringMode: 'light' | 'video' =
+          body.proctoringMode === 'video' || body.proctoringMode === 'light'
+            ? body.proctoringMode
+            : body.proctoringRequired !== undefined
+              ? body.proctoringRequired
+                ? 'video'
+                : 'light'
+              : resolvedAssessmentType === 'BSQ'
+                ? 'video'
+                : 'light';
+
         const quiz: OnlineQuiz = {
           id: `quiz_${Date.now()}`,
           title: titleClean,
           subject: subjectClean,
           classId: body.classId,
           durationMinutes: Math.min(180, Math.max(5, Number(body.durationMinutes) || 15)),
-          assessmentType:
-            body.assessmentType === 'KSQ' || body.assessmentType === 'BSQ'
-              ? body.assessmentType
-              : 'Practice',
+          assessmentType: resolvedAssessmentType,
           kioskRequired: Boolean(body.kioskRequired),
-          proctoringRequired:
-            body.proctoringRequired !== undefined
-              ? Boolean(body.proctoringRequired)
-              : body.assessmentType === 'KSQ' || body.assessmentType === 'BSQ',
+          proctoringMode: resolvedProctoringMode,
+          proctoringRequired: resolvedProctoringMode === 'video',
           accessPin: cleanPin || undefined,
           hasAccessPin: Boolean(cleanPin),
           syncToJournal: Boolean(body.syncToJournal),
@@ -3619,6 +3654,14 @@ export async function createConfiguredApp() {
       res.setHeader('Content-Type', file.mimeType);
       res.setHeader('Cache-Control', 'public, max-age=86400');
 
+      if (file.b2Key) {
+        const b2Res = await getB2ObjectStream(file.b2Key);
+        if (b2Res) {
+          if (b2Res.contentLength) res.setHeader('Content-Length', String(b2Res.contentLength));
+          b2Res.stream.pipe(res);
+          return;
+        }
+      }
       const diskPath = dbGetUploadDiskPath(req.params.id);
       if (diskPath && fs.existsSync(diskPath)) {
         fs.createReadStream(diskPath).pipe(res);
@@ -3704,6 +3747,22 @@ export async function createConfiguredApp() {
         'Content-Disposition',
         `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`
       );
+
+      // Stream from Backblaze B2 if stored there (preserves HTTP 206 Range for video seeking)
+      if (file.b2Key) {
+        const b2Res = await getB2ObjectStream(file.b2Key, req.headers.range);
+        if (!b2Res) {
+          res.status(404).json({ error: 'Fayl Backblaze B2 yaddaşında tapılmadı (silinmiş ola bilər).' });
+          return;
+        }
+        res.status(b2Res.statusCode);
+        if (b2Res.contentRange) res.setHeader('Content-Range', b2Res.contentRange);
+        if (b2Res.contentLength !== undefined) {
+          res.setHeader('Content-Length', String(b2Res.contentLength));
+        }
+        b2Res.stream.pipe(res);
+        return;
+      }
 
       const diskPath = dbGetUploadDiskPath(req.params.id);
       const hasDisk = Boolean(diskPath && fs.existsSync(diskPath));
@@ -4553,6 +4612,9 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
           micEnabled: Boolean(body.micEnabled),
           screenEnabled: Boolean(body.screenEnabled),
           attemptId: isValidId(body.attemptId) ? body.attemptId : undefined,
+          b2Key: uploaded.b2Key || undefined,
+          storageProvider: uploaded.storageProvider || 'local',
+          videoExpired: false,
         };
 
         await dbInsertProctoringRecording(recording);
@@ -4934,6 +4996,10 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
 
 async function startServer() {
   const { server } = await createConfiguredApp();
+  startProctoringCleanupScheduler(async (deletedKeys, deletedAtIso) => {
+    const count = await dbMarkProctoringVideosExpired(deletedKeys, deletedAtIso);
+    console.info(`[B2 CLEANUP] PocketBase qeydlərində ${count} imtahan videosu müddəti bitmiş kimi işarələndi.`);
+  });
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`147 THFL Server running on http://0.0.0.0:${PORT}`);
   });
