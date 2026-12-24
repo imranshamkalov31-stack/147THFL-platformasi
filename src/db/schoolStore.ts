@@ -119,14 +119,16 @@ const DEFAULT_DIRECTOR_NAME = 'Kəmalə Şahmirova';
 const STORE_FILE_PATH = path.resolve(process.cwd(), '.data', 'portal-store.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), '.data', 'uploads');
 
+const PERSIST_DEBOUNCE_MS = 2000;
+const COLLECTION_SYNC_INTERVAL_MS = 15_000;
+
 let storeLoadedFromPocketBase = false;
 let persistInFlight: Promise<void> | null = null;
 let persistDirty = false;
 let persistDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-function stripUndefinedForStore<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
+let collectionSyncDirty = false;
+let collectionSyncInFlight: Promise<void> | null = null;
+let collectionSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
 export { initPocketBase, isPocketBaseReady };
 
@@ -406,14 +408,50 @@ async function syncDedicatedPocketBaseCollections(snapshot: PortalStoreData): Pr
   ]);
 }
 
-async function writeStoreToPocketBase(data: PortalStoreData): Promise<void> {
+function scheduleDedicatedCollectionSync(): void {
   if (!isPocketBaseReady()) return;
-  const snapshot = stripUndefinedForStore(data);
+  collectionSyncDirty = true;
+  if (collectionSyncTimer) return;
+  collectionSyncTimer = setTimeout(() => {
+    collectionSyncTimer = null;
+    if (!collectionSyncDirty || !isPocketBaseReady() || !store) return;
+    if (collectionSyncInFlight) {
+      scheduleDedicatedCollectionSync();
+      return;
+    }
+    collectionSyncDirty = false;
+    const current = store;
+    collectionSyncInFlight = syncDedicatedPocketBaseCollections(current)
+      .catch((err) => {
+        console.error(
+          '[STORE] PocketBase kolleksiya sinxronizasiya xətası:',
+          err instanceof Error ? err.message : err
+        );
+      })
+      .finally(() => {
+        collectionSyncInFlight = null;
+        if (collectionSyncDirty) {
+          scheduleDedicatedCollectionSync();
+        }
+      });
+  }, COLLECTION_SYNC_INTERVAL_MS);
+  collectionSyncTimer.unref();
+}
+
+async function writeStoreToPocketBase(
+  data: PortalStoreData,
+  options: { syncCollectionsNow?: boolean } = {}
+): Promise<void> {
+  if (!isPocketBaseReady()) return;
   await pbSaveMainState({
-    ...snapshot,
+    ...data,
     updatedAt: new Date().toISOString(),
   });
-  await syncDedicatedPocketBaseCollections(snapshot);
+  if (options.syncCollectionsNow) {
+    await syncDedicatedPocketBaseCollections(data);
+  } else {
+    scheduleDedicatedCollectionSync();
+  }
 }
 
 function flushPocketBasePersist(): void {
@@ -422,8 +460,8 @@ function flushPocketBasePersist(): void {
     persistDirty = true;
     return;
   }
-  const snapshot = stripUndefinedForStore(store);
-  persistInFlight = writeStoreToPocketBase(snapshot)
+  const current = store;
+  persistInFlight = writeStoreToPocketBase(current, { syncCollectionsNow: false })
     .then(() => undefined)
     .catch((err) => {
       console.error('[STORE] PocketBase yazma xətası:', err instanceof Error ? err.message : err);
@@ -432,7 +470,7 @@ function flushPocketBasePersist(): void {
       persistInFlight = null;
       if (persistDirty) {
         persistDirty = false;
-        flushPocketBasePersist();
+        persistStore();
       }
     });
 }
@@ -440,16 +478,70 @@ function flushPocketBasePersist(): void {
 function persistStore(): void {
   if (!store) return;
   if (isPocketBaseReady()) {
+    collectionSyncDirty = true;
     if (persistDebounceTimer) {
       clearTimeout(persistDebounceTimer);
     }
     persistDebounceTimer = setTimeout(() => {
       persistDebounceTimer = null;
       flushPocketBasePersist();
-    }, 80);
+    }, PERSIST_DEBOUNCE_MS);
     return;
   }
   persistStoreToDisk();
+}
+
+/**
+ * Lightweight, zero-clone file access control check reading directly from in-memory store.
+ */
+export function canUserAccessFile(
+  user: SchoolUser,
+  file: { id: string; isPublic: boolean; uploadedByUserId: string }
+): { allowed: boolean; reason?: string } {
+  const s = getStore().state;
+  const isProctoringFile = (s.proctoringRecordings || []).some((r) => r.fileId === file.id);
+  if (isProctoringFile && user.role !== 'admin' && user.role !== 'teacher') {
+    return {
+      allowed: false,
+      reason: 'Proktorinq qeydlərinə yalnız direktor və müəllimlər baxa bilər.',
+    };
+  }
+
+  if (user.role === 'student') {
+    if (file.uploadedByUserId === user.id || file.isPublic) {
+      return { allowed: true };
+    }
+    const isAccessibleFile =
+      s.homeworks.some((h) => h.classId === user.classId && h.attachmentFileId === file.id) ||
+      s.quizzes.some((q) => q.classId === user.classId && q.attachmentFileId === file.id) ||
+      s.library.some((l) => l.attachmentFileId === file.id);
+    if (!isAccessibleFile) {
+      return { allowed: false, reason: 'Bu faylı yükləmək icazəniz yoxdur.' };
+    }
+    return { allowed: true };
+  }
+
+  if (user.role === 'parent') {
+    if (file.isPublic) return { allowed: true };
+    const childSet = new Set(user.childIds || []);
+    const childrenClasses = new Set<string>();
+    for (const u of s.users) {
+      if (childSet.has(u.id) && u.classId) {
+        childrenClasses.add(u.classId);
+      }
+    }
+    const allowed =
+      s.library.some((l) => l.attachmentFileId === file.id) ||
+      s.homeworks.some((h) => childrenClasses.has(h.classId) && h.attachmentFileId === file.id) ||
+      s.quizzes.some((q) => childrenClasses.has(q.classId) && q.attachmentFileId === file.id) ||
+      s.homeworkSubmissions.some((sub) => childSet.has(sub.studentId) && sub.fileId === file.id);
+    if (!allowed) {
+      return { allowed: false, reason: 'Bu faylı yükləmək icazəniz yoxdur.' };
+    }
+    return { allowed: true };
+  }
+
+  return { allowed: true };
 }
 
 function hydrateLoadedStore(parsed: Partial<PortalStoreData>): {

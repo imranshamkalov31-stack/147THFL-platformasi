@@ -661,7 +661,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     };
 
     const firstFrameTimer = setTimeout(pushFrame, 400);
-    const frameInterval = setInterval(pushFrame, 1500);
+    const frameInterval = setInterval(pushFrame, 3500);
 
     const unsubscribe = subscribeProctoringWs((payload) => {
       if (payload.type === 'ws:ready') {

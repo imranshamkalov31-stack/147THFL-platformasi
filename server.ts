@@ -13,6 +13,7 @@ import { getB2ObjectStream, startProctoringCleanupScheduler } from './src/servic
 import {
   authenticatePortalUserDetailed,
   buildAnonymizedMindAiContext,
+  canUserAccessFile,
   dbAddChildToParent,
   dbAddDailyGradeAndNotify,
   dbBroadcastClassNotification,
@@ -465,7 +466,7 @@ export async function createConfiguredApp() {
     })
   );
 
-  app.use(express.json({ limit: '300mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   const loginRateLimiter = createRateLimiter(20, 5 * 60 * 1000);
   const demoRateLimiter = createRateLimiter(30, 5 * 60 * 1000);
@@ -3706,50 +3707,12 @@ export async function createConfiguredApp() {
         return;
       }
 
-      const fullStateForAcl = await loadFullSchoolState();
-      const isProctoringFile = (fullStateForAcl.proctoringRecordings || []).some(
-        (r) => r.fileId === file.id
-      );
-      if (
-        isProctoringFile &&
-        req.schoolUser.role !== 'admin' &&
-        req.schoolUser.role !== 'teacher'
-      ) {
-        res.status(403).json({ error: 'Proktorinq qeydlərinə yalnız direktor və müəllimlər baxa bilər.' });
+      const acl = canUserAccessFile(req.schoolUser, file);
+      if (!acl.allowed) {
+        res.status(403).json({
+          error: acl.reason || 'Bu faylı yükləmək icazəniz yoxdur.',
+        });
         return;
-      }
-
-      if (req.schoolUser.role === 'student') {
-        const isOwner = file.uploadedByUserId === req.schoolUser.id;
-        if (!isOwner && !file.isPublic) {
-          const isAccessibleFile =
-            fullStateForAcl.homeworks.some(
-              (h) => h.classId === req.schoolUser?.classId && h.attachmentFileId === file.id
-            ) ||
-            fullStateForAcl.quizzes.some(
-              (q) => q.classId === req.schoolUser?.classId && q.attachmentFileId === file.id
-            ) ||
-            fullStateForAcl.library.some((l) => l.attachmentFileId === file.id);
-          if (!isAccessibleFile) {
-            res.status(403).json({ error: 'Bu faylı yükləmək icazəniz yoxdur.' });
-            return;
-          }
-        }
-      } else if (req.schoolUser.role === 'parent') {
-        const childSet = new Set(req.schoolUser.childIds || []);
-        const childrenClasses = new Set(
-          fullStateForAcl.users.filter((u) => childSet.has(u.id) && u.classId).map((u) => u.classId!)
-        );
-        const allowed =
-          file.isPublic ||
-          fullStateForAcl.library.some((l) => l.attachmentFileId === file.id) ||
-          fullStateForAcl.homeworks.some((h) => childrenClasses.has(h.classId) && h.attachmentFileId === file.id) ||
-          fullStateForAcl.quizzes.some((q) => childrenClasses.has(q.classId) && q.attachmentFileId === file.id) ||
-          fullStateForAcl.homeworkSubmissions.some((s) => childSet.has(s.studentId) && s.fileId === file.id);
-        if (!allowed) {
-          res.status(403).json({ error: 'Bu faylı yükləmək icazəniz yoxdur.' });
-          return;
-        }
       }
 
       const safeMime =
