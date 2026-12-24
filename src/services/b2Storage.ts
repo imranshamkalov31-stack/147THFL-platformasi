@@ -26,26 +26,71 @@ interface B2Config {
   applicationKey: string;
 }
 
-function normalizeEndpoint(raw: string): string {
-  const trimmed = raw.trim().replace(/\/+$/, '');
-  if (!trimmed) return '';
-  if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
-    return trimmed;
-  }
-  return `https://${trimmed}`;
-}
-
 function extractRegionFromEndpoint(endpoint: string): string {
   const explicit = (process.env['B2_REGION'] || '').trim();
   if (explicit) return explicit;
   const match = endpoint.match(/s3\.([a-z0-9-]+)\.backblazeb2\.com/i);
-  if (match?.[1]) return match[1];
+  if (match?.[1]) return match[1].toLowerCase();
   return 'us-west-004';
+}
+
+function normalizeEndpoint(raw: string, bucket: string, explicitRegion: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  const withScheme =
+    trimmed.startsWith('https://') || trimmed.startsWith('http://')
+      ? trimmed
+      : `https://${trimmed}`;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(withScheme);
+  } catch {
+    console.warn(`[B2] B2_ENDPOINT düzgün URL deyil: "${trimmed}".`);
+    return '';
+  }
+
+  let host = parsed.host.toLowerCase();
+  const bucketLower = bucket.trim().toLowerCase();
+
+  // Strip accidental virtual-host bucket prefix: <bucket>.s3.<region>.backblazeb2.com -> s3.<region>.backblazeb2.com
+  if (bucketLower && host.startsWith(`${bucketLower}.s3.`)) {
+    host = host.slice(bucketLower.length + 1);
+    console.info(`[B2] B2_ENDPOINT virtual-host prefiksindən təmizləndi: ${parsed.protocol}//${host}`);
+  } else if (/^[^.]+\.s3\.[a-z0-9-]+\.backblazeb2\.com$/i.test(host) && !host.startsWith('s3.')) {
+    host = host.replace(/^[^.]+\.(s3\.)/i, '$1');
+    console.info(`[B2] B2_ENDPOINT S3 host formatına çevrildi: ${parsed.protocol}//${host}`);
+  }
+
+  // Handle accidental non-S3 Backblaze native hosts (api*.backblazeb2.com / f00*.backblazeb2.com)
+  if (/^(api\d*|f\d+)\.backblazeb2\.com$/i.test(host)) {
+    if (explicitRegion) {
+      const derived = `${parsed.protocol}//s3.${explicitRegion.toLowerCase()}.backblazeb2.com`;
+      console.warn(
+        `[B2] B2_ENDPOINT olaraq native Backblaze ünvanı (${host}) verilib. B2_REGION əsasında S3 endpoint istifadə olunur: ${derived}`
+      );
+      return derived;
+    }
+    console.warn(
+      `[B2] B2_ENDPOINT olaraq native Backblaze ünvanı (${host}) verilib. Zəhmət olmasa S3 uyğun endpoint təyin edin (məs: https://s3.us-east-005.backblazeb2.com).`
+    );
+    return '';
+  }
+
+  if (parsed.pathname && parsed.pathname !== '/') {
+    console.info(
+      `[B2] B2_ENDPOINT içindəki əlavə yol (${parsed.pathname}) çıxarıldı: ${parsed.protocol}//${host}`
+    );
+  }
+
+  // Strip any accidental path/query so forcePathStyle constructs /<bucket>/<key> cleanly
+  return `${parsed.protocol}//${host}`;
 }
 
 function getB2Config(): B2Config | null {
   const bucket = (process.env['B2_BUCKET_NAME'] || '').trim();
   const endpointRaw = (process.env['B2_ENDPOINT'] || '').trim();
+  const explicitRegion = (process.env['B2_REGION'] || '').trim();
   const keyId = (process.env['B2_KEY_ID'] || '').trim();
   const applicationKey = (process.env['B2_APPLICATION_KEY'] || '').trim();
 
@@ -53,9 +98,41 @@ function getB2Config(): B2Config | null {
     return null;
   }
 
-  const endpoint = normalizeEndpoint(endpointRaw);
+  const endpoint = normalizeEndpoint(endpointRaw, bucket, explicitRegion);
+  if (!endpoint) {
+    return null;
+  }
   const region = extractRegionFromEndpoint(endpoint);
   return { bucket, endpoint, region, keyId, applicationKey };
+}
+
+function formatB2Error(err: unknown, config?: B2Config | null): string {
+  const message = err instanceof Error ? err.message : String(err);
+  const resp = (
+    err as {
+      $response?: {
+        statusCode?: number;
+        headers?: Record<string, string | undefined>;
+      };
+    }
+  )?.$response;
+
+  const statusCode = resp?.statusCode;
+  const contentType =
+    resp?.headers?.['content-type'] || resp?.headers?.['Content-Type'] || '';
+  const metaParts: string[] = [];
+  if (config?.endpoint) metaParts.push(`endpoint=${config.endpoint}`);
+  if (config?.region) metaParts.push(`region=${config.region}`);
+  if (statusCode) metaParts.push(`HTTP ${statusCode}`);
+  if (contentType) metaParts.push(`content-type=${contentType}`);
+
+  const isXmlParseErr =
+    message.includes('XML parse error') || message.includes('Deserialization error');
+  const hint = isXmlParseErr
+    ? ' (B2_ENDPOINT dəyərini "https://s3.<region>.backblazeb2.com" formatında, bucket adı və əlavə yol olmadan təyin edin; B2_KEY_ID və B2_APPLICATION_KEY isə S3 uyğun Application Key olmalıdır.)'
+    : '';
+
+  return `${message}${metaParts.length ? ` [${metaParts.join(', ')}]` : ''}${hint}`;
 }
 
 export function isB2Configured(): boolean {
@@ -79,6 +156,8 @@ function getS3Client(): { client: S3Client; config: B2Config } | null {
     region: config.region,
     endpoint: config.endpoint,
     forcePathStyle: true,
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
     credentials: {
       accessKeyId: config.keyId,
       secretAccessKey: config.applicationKey,
@@ -338,14 +417,14 @@ export function startProctoringCleanupScheduler(
   // Run initial check shortly after startup (30s) without blocking boot
   const initialTimer = setTimeout(() => {
     void cleanupOldProctoringVideos(onDeletedKeys).catch((err) => {
-      console.warn('[B2 CLEANUP] İlkin təmizlik xətası:', err instanceof Error ? err.message : String(err));
+      console.warn('[B2 CLEANUP] İlkin təmizlik xətası:', formatB2Error(err, getB2Config()));
     });
   }, 30_000);
   initialTimer.unref();
 
   cleanupTimer = setInterval(() => {
     void cleanupOldProctoringVideos(onDeletedKeys).catch((err) => {
-      console.warn('[B2 CLEANUP] Gündəlik təmizlik xətası:', err instanceof Error ? err.message : String(err));
+      console.warn('[B2 CLEANUP] Gündəlik təmizlik xətası:', formatB2Error(err, getB2Config()));
     });
   }, CLEANUP_INTERVAL_MS);
   cleanupTimer.unref();

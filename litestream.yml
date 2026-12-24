@@ -10,4 +10,5 @@ dbs:
         endpoint: ${B2_ENDPOINT}
         region: ${B2_REGION}
         force-path-style: true
+        sign-payload: true
         sync-interval: 10s
