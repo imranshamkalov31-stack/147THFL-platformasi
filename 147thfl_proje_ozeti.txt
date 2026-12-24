@@ -1,40 +1,54 @@
 147 NÖMRƏLİ TEXNİKİ-HUMANİTAR FƏNLƏR LİSEYİ (THFL) — ELEKTRON MƏKTƏB PORTALI
-PROYEKT VƏ İŞLƏRİN İMZALANMIŞ XÜLASƏSİ
+TARİXİ BOYU PROYEKTDƏ GÖRÜLƏN BÜTÜN İŞLƏRİN VƏ MODULLARIN TAM XÜLASƏSİ
 
-Bu sənəd 147 nömrəli THFL Elektron Məktəb Portalı (LMS) layihəsi çərçivəsində həyata keçirilmiş bütün əsas texniki təkmilləşdirmələri, yenilikləri və funksional modulları əhatə edir.
-
---------------------------------------------------------------------------------
-1. RƏQƏMSAL KİTABXANA VƏ EV TAPŞIRIĞI FAYL YÜKLƏMƏ LİMİTİNİN 200 MB-A ÇIXARILMASI
---------------------------------------------------------------------------------
-- Mövcud 2.5 MB və ya 4 MB fayl ölçüsü məhdudiyyəti ləğv edildi.
-- Rəqəmsal kitabxana, ev tapşırığı əlavələri, şagird təqdimatları, test sənədləri (.docx) və proktorinq video qeydləri üçün limit 200 MB-a qaldırıldı.
-- Server tərəfində 4 MB-lıq hissəli (chunked) yükləmə mexanizmi (`POST /api/school/files/init` və `POST /api/school/files/chunk`) tətbiq edildi.
-- Böyük faylların təhlükəsiz oxunması və video axını (streaming) üçün HTTP 206 `Range` başlıq dəstəyi ilə disk əsaslı yaddaş (`.data/uploads`) quruldu.
+Bu sənəd 147 nömrəli THFL Elektron Məktəb Portalı (LMS) layihəsinin ilk yaradılışından bu günə qədər həyata keçirilmiş bütün arxitektura, səhifə, modul, təkmilləşdirmə və inteqrasiyaların tam siyahısını əhatə edir.
 
 --------------------------------------------------------------------------------
-2. FİREBASE FİRESTORE VERİLƏNLƏR BAZASINA MİQRASİYA
+1. PROYEKTİN ƏSAS ARXİTEKTURASI VƏ ÜMUMİ XÜSUSİYYƏTLƏRİ
 --------------------------------------------------------------------------------
-- `src/db/schoolStore.ts` modulu `firebase-admin` vasitəsilə birbaşa Firebase Firestore (`portal/main_store`) verilənlər bazasına bağlandı.
-- `FIREBASE_SERVICE_ACCOUNT` mühit dəyişəni mövcud olmadıqda avtomatik olaraq yerli fayl yaddaşına (`.data/portal-store.json`) keçən təhlükəsiz fallback mexanizmi quruldu.
-- Sürətli işləməsi üçün operativ yaddaşda in-memory keş saxlanıldı və məlumat dəyişiklikləri asinxron olaraq Firestore-a sinxronizasiya edildi.
+- **Framework & Stack**: React SPA (Vite + TypeScript), Tailwind CSS, Express Node.js backend (`server.ts`), WebSocket real-time server (`/ws`).
+- **Çoxdilli Dəstək (Localization)**: Azərbaycan dili (az), Rus dili (ru) və İngilis dili (en) bütün interfeyslərdə tam təmin edilmişdir.
+- **Rollar və İstifadəçi Kateqoriyaları**:
+  1. **Şagird**: İmtahanlar, testlər, KSQ/BSQ, rəqəmsal kitabxana, ev tapşırıqları, dərs cədvəli və fərdi portfel.
+  2. **Müəllim**: Elektron jurnal, qiymətləndirmə, ev tapşırıqlarının yoxlanılması, sinif rəhbərliyi, canlı proktorinq nəzarəti və test mərkəzi.
+  3. **Valideyn**: Övladının qiymətləri, davamiyyəti, həftəlik xülasələr, intizam qeydləri və direktorla görüş müraciətləri.
+  4. **Direktor / Admin**: Məktəb statistikası, təsdiq mərkəzi, risk radari, kabinet və resurs bronları, müəllim dərs yükü, istifadəçi idarəetməsi, xəbərlər CMS, audit loqları və proktorinq qeydləri arxivi.
 
 --------------------------------------------------------------------------------
-3. KSQ VƏ BSQ İMTAHANLARI ÜÇÜN REAL-TİME PROKTORİNQ SİSTEMİ
+2. AKADEMİK VƏ İNZİBATİ MODULLAR
 --------------------------------------------------------------------------------
-- **İcazə və Yoxlama Pəncərəsi (`ProctoringSetupModal`)**:
-  Şagirdlər KSQ və ya BSQ imtahanına başlamazdan əvvəl kamera, mikrofon və ekran paylaşımı (`getDisplayMedia`) icazələrini təsdiqləməlidir. Real vaxtda səs səviyyəsi (mikrofon səviyyə göstəricisi) və kamera önizləməsi təmin edildi.
-- **Canlı Müəllim İzləməsi (`ProctoringLiveMonitor` & `/ws`)**:
-  Müəllim və direktorlar "Canlı proktorinq" bölməsindən bütün aktiv şagirdlərin kamera, səs səviyyəsi, ekran paylaşımı və sual irəliləyişini eyni anda (real-time WebSocket vasitəsilə) izləyə bilirlər.
-- **Pozuntu İzləmə və Xəbərdarlıqlar**:
-  Şagird imtahan zamanı vərəqdən/pəncərədən çıxarsa (`tab_switch`), tam ekrandan çıxarsa (`fullscreen_exit`) və ya kamera/mikrofon/ekran paylaşımı kəsilərsə, sistem avtomatik olaraq pozuntunu qeydə alır. Müəllimlər birbaşa şagirdə canlı xəbərdarlıq (`proctor:warn_student`) göndərə bilirlər.
-- **Avtomatik Video Qeydiyyatı (`MediaRecorder`)**:
-  İmtahan müddətində şagirdin ekran paylaşımı və kamera görüntüsü (PiP rejimi) fon rejimində `MediaRecorder` vasitəsilə toplanır və imtahan bitdikdə 200 MB-lıq hissəli yükləmə sistemi ilə serverə göndərilir.
-- **Direktor Kabineti Arxivi (`ProctoringRecordingsPanel`)**:
-  Direktor kabinetindəki **"Proktorinq qeydləri"** bölməsində tam arxiv yaradıldı. İdarəçilər video qeydləri HTML5 pleyerdə izləyə, `Range` axını ilə baxa, kompüterə endirə, pozuntu tarixçəsini görə və ya silə bilərlər.
+- **Elektron Jurnal**: Gündəlik qiymətlər (2, 3, 4, 5), KSQ və BSQ ballarının daxil edilməsi, 40% KSQ + 60% BSQ düsturu ilə avtomatik yekun hesablanması.
+- **Davamiyyət İdarəetməsi**: Dərs saatları üzrə qaçırılan dərslər, səbəblər və aylıq davamiyyət hesabatları.
+- **Dərs Cədvəli və Zəng İrəliləyişi**: Sinif və müəllim cədvəlləri, əvəzetmə təyinatları.
+- **Rəqəmsal Kitabxana**: Dərs vəsaitləri, metodik materiallar və sənədlər.
+- **Kabinet və Resurslar**: Laboratoriya və akt zallarının müəllimlər tərəfindən bron edilməsi və direktor təsdiqi.
+- **Olimpiada və STEM Liqası**: Respublika fənn olimpiadaları, STEM layihələri (Robototexnika, Yaşıl Enerji), medal xülasələri və liderlər lövhəsi.
+- **Risk Radari**: Şagirdlərin akademik geriləmə və davamiyyət risklərini erkən aşkar edən analitik modul.
+- **Real-Time Mesajlaşma (Chat)**: Müəllim-valideyn-direktor arasında daxili mesajlaşma və bildirişlər.
+- **Xəbərlər və Elanlar CMS**: Liseyin nailiyyətləri, rəsmi elanlar və şərəf lövhəsi.
+- **Mind AI Köməkçisi**: Şagirdlər və müəllimlər üçün daxili kontekstli süni intellekt köməkçisi (imtahan zamanı avtomatik kilidlənmə funksiyası ilə).
 
 --------------------------------------------------------------------------------
-4. TƏHLÜKƏSİZLİK VƏ ROL ƏSASLI GİRİŞ NƏZARƏTİ (RBAC)
+3. SON DÖVRDƏ HƏYATA KEÇİRİLƏN ƏSAS İSTİQAMƏTLƏR VƏ TƏKMİLLƏŞDİRMƏLƏR
 --------------------------------------------------------------------------------
-- Server tərəfində `Permissions-Policy` başlıqlarına `camera=(self), microphone=(self), display-capture=(self)` icazələri əlavə edildi.
-- Proktorinq canlı axınları və arxiv qeydlərinə yalnız `admin` (direktor) və `teacher` (müəllim) rollarının baxa bilməsi üçün sərt server səviyyəsində qoruma (403 Forbidden) təmin edildi.
-- Qeydlərin silinməsi əməliyyatları sistem jurnalına (`AuditLog`) qeyd olunur.
+
+A) **200 MB Hissəli (Chunked) Fayl Yükləmə və Endirmə Sistemi**:
+   - Fayl yükləmə limiti 2.5 MB-dan 200 MB-a qaldırıldı.
+   - 4 MB-lıq chunk (`POST /api/school/files/init` və `/api/school/files/chunk`) arxitekturası quruldu.
+   - Disk əsaslı `.data/uploads` yaddaşı və HTTP 206 `Range` başlığı ilə böyük faylların/videoların səlis endirilməsi və oxunması təmin edildi.
+
+B) **Firebase Firestore Verilənlər Bazası İnteqrasiyası**:
+   - `src/db/schoolStore.ts` vasitəsilə məlumatların birbaşa Firebase Firestore (`portal/main_store`) verilənlər bazasında saxlanılması təmin edildi.
+   - `FIREBASE_SERVICE_ACCOUNT` mövcud olmadıqda yerli `.data/portal-store.json` faylına avtomatik keçən təhlükəsiz fallback mexanizmi quruldu.
+
+C) **KSQ və BSQ İmtahanları üçün Real-Time Proktorinq Sistemi**:
+   - **İcazə Modalı (`ProctoringSetupModal`)**: Şagirdlər KSQ/BSQ imtahanına başlayarkən kamera, mikrofon və ekran paylaşımını (`getDisplayMedia`) aktivləşdirməyə məcbur edilir (mikrofon səviyyə göstəricisi ilə).
+   - **Canlı WebSocket İzləmə (`ProctoringLiveMonitor` & `/ws`)**: Müəllimlər və direktorlar bütün aktiv şagirdlərin kamera/ekran görüntülərini, səs səviyyəsini, fokus itkisi (`tab_switch`) və pozuntularını canlı izləyə bilirlər.
+   - **Canlı Xəbərdarlıqlar**: Müəllimlər istənilən şagirdin ekranına birbaşa xəbərdarlıq mesajı göndərə bilirlər.
+   - **Avtomatik Video Qeydiyyatı (`MediaRecorder`)**: İmtahan zamanı ekran paylaşımı və kamera PiP kombinasiyası WebM formatında qeydə alınır və imtahan bitdikdə 200 MB-lıq chunked upload sistemi ilə serverə yüklənir.
+   - **Direktor Arxivi (`ProctoringRecordingsPanel`)**: Direktor kabinetində **"Proktorinq qeydləri"** bölməsində tamamlanmış imtahanların video arxivi, 206 Range axını ilə izləmə pleyeri, pozuntu xronologiyası, endirmə və silmə idarəetməsi yaradıldı.
+
+D) **Təhlükəsizlik və PWA Uyğunluğu**:
+   - `Permissions-Policy` başlığına `camera=(self), microphone=(self), display-capture=(self)` əlavə edildi.
+   - PWA üçün `manifest.json` və `public/manifest.json` faylları əlavə edildi.
+   - Sərt Rol Əsaslı Giriş Nəzarəti (RBAC) ilə şagirdlərin və valideynlərin proktorinq qeydlərinə girişinin qarşısı alındı (yalnız admin/müəllim).
