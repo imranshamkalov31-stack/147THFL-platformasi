@@ -1,6 +1,6 @@
-FROM node:20-alpine
+FROM node:20-slim
 
-RUN apk add --no-cache wget unzip ca-certificates tar
+RUN apt-get update && apt-get install -y --no-install-recommends wget unzip ca-certificates tar python3 make g++ && rm -rf /var/lib/apt/lists/*
 
 # Install latest PocketBase (linux_amd64)
 RUN set -eu; \
@@ -27,7 +27,7 @@ RUN set -eu; \
 WORKDIR /app
 
 COPY package.json ./
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 COPY . .
 RUN chmod +x /app/start.sh && mkdir -p /app/pb_data && npm run build
