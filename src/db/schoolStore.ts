@@ -62,16 +62,25 @@ import {
   UserRole,
 } from '../types/school.ts';
 
-export function hashPassword(password: string): string {
+function scryptAsync(password: string, salt: string, keylen: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, keylen, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(derivedKey);
+    });
+  });
+}
+
+export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  const hash = (await scryptAsync(password, salt, 64)).toString('hex');
   return `${salt}:${hash}`;
 }
 
-export function verifyPassword(password: string, stored: string): boolean {
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [salt, expectedHex] = stored.split(':');
   if (!salt || !expectedHex) return false;
-  const computed = crypto.scryptSync(password, salt, 64);
+  const computed = await scryptAsync(password, salt, 64);
   const expected = Buffer.from(expectedHex, 'hex');
   if (computed.length !== expected.length) return false;
   return crypto.timingSafeEqual(computed, expected);
@@ -121,8 +130,8 @@ const DEFAULT_DIRECTOR_NAME = 'Kəmalə Şahmirova';
 const STORE_FILE_PATH = path.resolve(process.cwd(), '.data', 'portal-store.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), '.data', 'uploads');
 
-const PERSIST_DEBOUNCE_MS = 2000;
-const COLLECTION_SYNC_INTERVAL_MS = 15_000;
+const PERSIST_DEBOUNCE_MS = 4000;
+const COLLECTION_SYNC_INTERVAL_MS = 30_000;
 
 let storeLoadedFromPocketBase = false;
 let persistInFlight: Promise<void> | null = null;
@@ -140,6 +149,50 @@ function getUploadFilePath(id: string): string | null {
 }
 
 let store: PortalStoreData | null = null;
+
+interface PublicSchoolSnapshot {
+  classes: SchoolClass[];
+  rooms: SchoolRoom[];
+  bellSchedule: BellSlot[];
+  timetables: TimetableSlot[];
+  news: NewsItem[];
+  honors: HonorsStudent[];
+  olympiads: OlympiadEntry[];
+  stemProjects: StemProject[];
+}
+
+interface CachedPublicSnapshot {
+  data: PublicSchoolSnapshot;
+  json: string;
+}
+
+let publicSnapshotCache: CachedPublicSnapshot | null = null;
+
+export function invalidatePublicSnapshotCache(): void {
+  publicSnapshotCache = null;
+}
+
+function getOrBuildPublicSnapshot(): CachedPublicSnapshot {
+  if (publicSnapshotCache) {
+    return publicSnapshotCache;
+  }
+  const s = getStore().state;
+  const data: PublicSchoolSnapshot = {
+    classes: s.classes.slice(),
+    rooms: s.rooms.slice().sort((a, b) => a.name.localeCompare(b.name)),
+    bellSchedule: s.bellSchedule.slice().sort((a, b) => a.period - b.period),
+    timetables: s.timetables.slice(),
+    news: s.news.slice().sort((a, b) => b.date.localeCompare(a.date)),
+    honors: s.honors.slice(),
+    olympiads: s.olympiads.slice().sort((a, b) => b.date.localeCompare(a.date)),
+    stemProjects: s.stemProjects.slice().sort((a, b) => b.score - a.score),
+  };
+  publicSnapshotCache = {
+    data,
+    json: JSON.stringify(data),
+  };
+  return publicSnapshotCache;
+}
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -217,25 +270,18 @@ function syncParentChildLinks(users: SchoolUser[]): SchoolUser[] {
   });
 }
 
-function createSeedStore(): PortalStoreData {
+function buildSeedStateSkeleton(): SchoolState {
   const seed = clone(INITIAL_SCHOOL_STATE);
-  const passwordHashes: Record<string, string> = {};
-
   const users = syncParentChildLinks(
-    seed.users.map((u) => {
-      const rawPwd = resolveServerSeedPassword(u.role);
-      passwordHashes[u.id] = hashPassword(rawPwd);
-      return {
-        ...u,
-        email: u.email.trim().toLowerCase(),
-        password: '',
-      };
-    })
+    seed.users.map((u) => ({
+      ...u,
+      email: u.email.trim().toLowerCase(),
+      password: '',
+    }))
   );
 
   // Ensure canonical director account exists
   const adminEmail = resolveServerSeedEmail('admin');
-  const defaultPassword = resolveServerSeedPassword('admin');
   const existingDirectorIdx = users.findIndex((u) => u.id === 'u_admin_1' || u.role === 'admin');
   const directorUser: SchoolUser = {
     id: 'u_admin_1',
@@ -246,7 +292,6 @@ function createSeedStore(): PortalStoreData {
     phone: '+994 12 490 14 70',
     archived: false,
   };
-  passwordHashes['u_admin_1'] = hashPassword(defaultPassword);
   if (existingDirectorIdx >= 0) {
     users[existingDirectorIdx] = directorUser;
   } else {
@@ -271,16 +316,36 @@ function createSeedStore(): PortalStoreData {
       h.requiresFileSubmission || ['hw_1', 'hw_2', 'hw_4'].includes(h.id),
   }));
 
+  return {
+    ...seed,
+    users,
+    rooms,
+    quizzes,
+    homeworks,
+  };
+}
+
+async function createSeedStore(): Promise<PortalStoreData> {
+  const state = buildSeedStateSkeleton();
+  const passwordHashes: Record<string, string> = {};
+
+  const hashEntries = await Promise.all(
+    state.users.map(async (u) => {
+      const rawPwd = resolveServerSeedPassword(u.role);
+      return [u.id, await hashPassword(rawPwd)] as const;
+    })
+  );
+  for (const [uid, hashed] of hashEntries) {
+    passwordHashes[uid] = hashed;
+  }
+
+  const defaultPassword = resolveServerSeedPassword('admin');
+  passwordHashes['u_admin_1'] = await hashPassword(defaultPassword);
+
   const sampleFile = buildSampleUploadedFile();
 
   return {
-    state: {
-      ...seed,
-      users,
-      rooms,
-      quizzes,
-      homeworks,
-    },
+    state,
     passwordHashes,
     authUsers: {},
     uploadedFiles: {
@@ -290,7 +355,7 @@ function createSeedStore(): PortalStoreData {
   };
 }
 
-function syncSeedAdminFromEnv(data: PortalStoreData): boolean {
+async function syncSeedAdminFromEnv(data: PortalStoreData): Promise<boolean> {
   const rawEnvEmail = process.env['SEED_ADMIN_EMAIL']?.trim().toLowerCase();
   const rawEnvPassword = process.env['SEED_ADMIN_PASSWORD']?.trim();
   const hasSeedEnv = Boolean(rawEnvEmail || rawEnvPassword);
@@ -341,8 +406,8 @@ function syncSeedAdminFromEnv(data: PortalStoreData): boolean {
   }
 
   const existingHash = data.passwordHashes[adminUser.id] || '';
-  if (!existingHash || !verifyPassword(targetPassword, existingHash)) {
-    data.passwordHashes[adminUser.id] = hashPassword(targetPassword);
+  if (!existingHash || !(await verifyPassword(targetPassword, existingHash))) {
+    data.passwordHashes[adminUser.id] = await hashPassword(targetPassword);
     changed = true;
   }
 
@@ -546,23 +611,24 @@ export function canUserAccessFile(
   return { allowed: true };
 }
 
-function hydrateLoadedStore(parsed: Partial<PortalStoreData>): {
+async function hydrateLoadedStore(parsed: Partial<PortalStoreData>): Promise<{
   loaded: PortalStoreData;
   needsPersist: boolean;
-} | null {
+} | null> {
   if (!parsed || !parsed.state || !Array.isArray(parsed.state.classes) || !Array.isArray(parsed.state.users)) {
     return null;
   }
-  const seededFallback = createSeedStore();
+  const fallbackState = buildSeedStateSkeleton();
+  const sampleFile = buildSampleUploadedFile();
   const hydratedUsers = syncParentChildLinks(
     parsed.state.users.map((u) => ({ ...u, password: '' }))
   );
-  const seedNewsMap = new Map(seededFallback.state.news.map((n) => [n.id, n]));
+  const seedNewsMap = new Map(fallbackState.news.map((n) => [n.id, n]));
   let newsTranslated = false;
   const hydratedNews = (
     Array.isArray(parsed.state.news) && parsed.state.news.length > 0
       ? parsed.state.news
-      : seededFallback.state.news
+      : fallbackState.news
   ).map((n) => {
     const seedMatch = seedNewsMap.get(n.id);
     if (!seedMatch) return n;
@@ -588,16 +654,26 @@ function hydrateLoadedStore(parsed: Partial<PortalStoreData>): {
     return n;
   });
 
+  // Only hash missing seed password entries to avoid redundant CPU work on startup
+  const mergedPasswordHashes: Record<string, string> = { ...(parsed.passwordHashes || {}) };
+  let hashesAdded = false;
+  for (const seedUser of fallbackState.users) {
+    if (!mergedPasswordHashes[seedUser.id]) {
+      mergedPasswordHashes[seedUser.id] = await hashPassword(resolveServerSeedPassword(seedUser.role));
+      hashesAdded = true;
+    }
+  }
+
   const loaded: PortalStoreData = {
     state: {
-      ...seededFallback.state,
+      ...fallbackState,
       ...parsed.state,
       users: hydratedUsers,
       news: hydratedNews,
       rooms:
         Array.isArray(parsed.state.rooms) && parsed.state.rooms.length > 0
           ? parsed.state.rooms
-          : seededFallback.state.rooms,
+          : fallbackState.rooms,
       proctoringRecordings: Array.isArray(parsed.state.proctoringRecordings)
         ? parsed.state.proctoringRecordings
         : [],
@@ -605,49 +681,93 @@ function hydrateLoadedStore(parsed: Partial<PortalStoreData>): {
         ? parsed.state.feedbacks
         : [],
     },
-    passwordHashes: {
-      ...seededFallback.passwordHashes,
-      ...(parsed.passwordHashes || {}),
-    },
+    passwordHashes: mergedPasswordHashes,
     authUsers: parsed.authUsers || {},
     uploadedFiles: {
-      ...seededFallback.uploadedFiles,
+      [sampleFile.id]: sampleFile,
       ...(parsed.uploadedFiles || {}),
     },
     activeAssessments: parsed.activeAssessments || {},
   };
 
-  const adminChanged = syncSeedAdminFromEnv(loaded);
-  return { loaded, needsPersist: adminChanged || newsTranslated };
+  const adminChanged = await syncSeedAdminFromEnv(loaded);
+  return { loaded, needsPersist: adminChanged || newsTranslated || hashesAdded };
 }
 
-function loadStoreFromDiskOrSeed(): PortalStoreData {
+function loadStoreFromDiskSyncFallback(): PortalStoreData {
   try {
     if (fs.existsSync(STORE_FILE_PATH)) {
       const raw = fs.readFileSync(STORE_FILE_PATH, 'utf8');
       const parsed = JSON.parse(raw) as Partial<PortalStoreData>;
-      const hydrated = hydrateLoadedStore(parsed);
+      if (parsed && parsed.state && Array.isArray(parsed.state.classes) && Array.isArray(parsed.state.users)) {
+        const fallbackState = buildSeedStateSkeleton();
+        const sampleFile = buildSampleUploadedFile();
+        return {
+          state: {
+            ...fallbackState,
+            ...parsed.state,
+            users: syncParentChildLinks(parsed.state.users.map((u) => ({ ...u, password: '' }))),
+            rooms:
+              Array.isArray(parsed.state.rooms) && parsed.state.rooms.length > 0
+                ? parsed.state.rooms
+                : fallbackState.rooms,
+            proctoringRecordings: Array.isArray(parsed.state.proctoringRecordings)
+              ? parsed.state.proctoringRecordings
+              : [],
+            feedbacks: Array.isArray(parsed.state.feedbacks) ? parsed.state.feedbacks : [],
+          },
+          passwordHashes: { ...(parsed.passwordHashes || {}) },
+          authUsers: parsed.authUsers || {},
+          uploadedFiles: {
+            [sampleFile.id]: sampleFile,
+            ...(parsed.uploadedFiles || {}),
+          },
+          activeAssessments: parsed.activeAssessments || {},
+        };
+      }
+    }
+  } catch {
+    // Fallback to skeleton seed on corrupted/unreadable file
+  }
+  const sampleFile = buildSampleUploadedFile();
+  return {
+    state: buildSeedStateSkeleton(),
+    passwordHashes: {},
+    authUsers: {},
+    uploadedFiles: { [sampleFile.id]: sampleFile },
+    activeAssessments: {},
+  };
+}
+
+async function loadStoreFromDiskOrSeed(): Promise<PortalStoreData> {
+  try {
+    if (fs.existsSync(STORE_FILE_PATH)) {
+      const raw = fs.readFileSync(STORE_FILE_PATH, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<PortalStoreData>;
+      const hydrated = await hydrateLoadedStore(parsed);
       if (hydrated) {
         if (hydrated.needsPersist) {
           store = hydrated.loaded;
           persistStoreToDisk();
         }
+        invalidatePublicSnapshotCache();
         return hydrated.loaded;
       }
     }
   } catch {
     // Fallback to clean seed on corrupted/unreadable file
   }
-  const seeded = createSeedStore();
-  syncSeedAdminFromEnv(seeded);
+  const seeded = await createSeedStore();
+  await syncSeedAdminFromEnv(seeded);
   store = seeded;
+  invalidatePublicSnapshotCache();
   persistStoreToDisk();
   return seeded;
 }
 
 function getStore(): PortalStoreData {
   if (!store) {
-    store = loadStoreFromDiskOrSeed();
+    store = loadStoreFromDiskSyncFallback();
   }
   return store;
 }
@@ -656,7 +776,8 @@ export async function ensureSeeded(): Promise<void> {
   const pbOk = await initPocketBase();
   if (pbOk && isPocketBaseReady()) {
     if (storeLoadedFromPocketBase && store) {
-      if (syncSeedAdminFromEnv(store)) {
+      if (await syncSeedAdminFromEnv(store)) {
+        invalidatePublicSnapshotCache();
         await writeStoreToPocketBase(store);
       }
       return;
@@ -664,10 +785,11 @@ export async function ensureSeeded(): Promise<void> {
     try {
       const rawData = await pbLoadMainState<Partial<PortalStoreData>>();
       if (rawData) {
-        const hydrated = hydrateLoadedStore(rawData);
+        const hydrated = await hydrateLoadedStore(rawData);
         if (hydrated) {
           store = hydrated.loaded;
           storeLoadedFromPocketBase = true;
+          invalidatePublicSnapshotCache();
           if (hydrated.needsPersist) {
             await writeStoreToPocketBase(store);
           } else {
@@ -682,16 +804,17 @@ export async function ensureSeeded(): Promise<void> {
       try {
         if (fs.existsSync(STORE_FILE_PATH)) {
           const raw = fs.readFileSync(STORE_FILE_PATH, 'utf8');
-          const hydrated = hydrateLoadedStore(JSON.parse(raw) as Partial<PortalStoreData>);
-          initialData = hydrated ? hydrated.loaded : createSeedStore();
+          const hydrated = await hydrateLoadedStore(JSON.parse(raw) as Partial<PortalStoreData>);
+          initialData = hydrated ? hydrated.loaded : await createSeedStore();
         } else {
-          initialData = createSeedStore();
+          initialData = await createSeedStore();
         }
       } catch {
-        initialData = createSeedStore();
+        initialData = await createSeedStore();
       }
-      syncSeedAdminFromEnv(initialData);
+      await syncSeedAdminFromEnv(initialData);
       store = initialData;
+      invalidatePublicSnapshotCache();
       await writeStoreToPocketBase(store);
       storeLoadedFromPocketBase = true;
       console.log('[STORE] Portal məlumatları PocketBase bazasına ilkin olaraq yazıldı.');
@@ -704,15 +827,20 @@ export async function ensureSeeded(): Promise<void> {
     }
   }
 
-  const s = getStore();
-  if (syncSeedAdminFromEnv(s)) {
+  if (!store) {
+    store = await loadStoreFromDiskOrSeed();
+    return;
+  }
+  if (await syncSeedAdminFromEnv(store)) {
+    invalidatePublicSnapshotCache();
     persistStore();
   }
 }
 
 export async function resetDatabaseToSeed(): Promise<SchoolState> {
-  store = createSeedStore();
-  syncSeedAdminFromEnv(store);
+  store = await createSeedStore();
+  await syncSeedAdminFromEnv(store);
+  invalidatePublicSnapshotCache();
   try {
     if (fs.existsSync(UPLOADS_DIR)) {
       for (const entry of fs.readdirSync(UPLOADS_DIR)) {
@@ -737,47 +865,53 @@ export async function resetDatabaseToSeed(): Promise<SchoolState> {
   return loadFullSchoolState();
 }
 
-export async function loadPublicSchoolSnapshot() {
-  const s = getStore().state;
-  return {
-    classes: clone(s.classes),
-    rooms: clone(s.rooms).sort((a, b) => a.name.localeCompare(b.name)),
-    bellSchedule: clone(s.bellSchedule).sort((a, b) => a.period - b.period),
-    timetables: clone(s.timetables),
-    news: clone(s.news).sort((a, b) => b.date.localeCompare(a.date)),
-    honors: clone(s.honors),
-    olympiads: clone(s.olympiads).sort((a, b) => b.date.localeCompare(a.date)),
-    stemProjects: clone(s.stemProjects).sort((a, b) => b.score - a.score),
-  };
+export async function loadPublicSchoolSnapshot(): Promise<PublicSchoolSnapshot> {
+  return getOrBuildPublicSnapshot().data;
+}
+
+export async function loadPublicSchoolSnapshotJson(): Promise<string> {
+  return getOrBuildPublicSnapshot().json;
 }
 
 export async function loadFullSchoolState(): Promise<SchoolState> {
   const s = getStore().state;
+  const pub = getOrBuildPublicSnapshot().data;
   return {
-    ...clone(s),
-    users: s.users.map((u) => ({ ...clone(u), password: '' })),
-    rooms: clone(s.rooms).sort((a, b) => a.name.localeCompare(b.name)),
-    bellSchedule: clone(s.bellSchedule).sort((a, b) => a.period - b.period),
-    homeworkSubmissions: clone(s.homeworkSubmissions).sort((a, b) =>
+    users: s.users.map((u) => ({ ...u, password: '' })),
+    classes: pub.classes,
+    rooms: pub.rooms,
+    bellSchedule: pub.bellSchedule,
+    timetables: pub.timetables,
+    grades: s.grades.slice(),
+    attendance: s.attendance.slice(),
+    homeworks: s.homeworks.slice(),
+    homeworkSubmissions: s.homeworkSubmissions.slice().sort((a, b) =>
       b.submittedAt.localeCompare(a.submittedAt)
     ),
-    news: clone(s.news).sort((a, b) => b.date.localeCompare(a.date)),
-    chatMessages: clone(s.chatMessages).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    exams: s.exams.slice(),
+    library: s.library.slice(),
+    news: pub.news,
+    honors: pub.honors,
+    notifications: s.notifications.slice(),
+    messages: s.messages.slice(),
+    chatMessages: s.chatMessages.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     quizzes: s.quizzes.map((q) => ({
-      ...clone(q),
+      ...q,
       hasAccessPin: Boolean(q.accessPin || q.hasAccessPin),
     })),
-    olympiads: clone(s.olympiads).sort((a, b) => b.date.localeCompare(a.date)),
-    stemProjects: clone(s.stemProjects).sort((a, b) => b.score - a.score),
-    approvalRequests: clone(s.approvalRequests).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    substitutions: clone(s.substitutions).sort((a, b) => b.date.localeCompare(a.date)),
-    roomBookings: clone(s.roomBookings).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    disciplineRecords: clone(s.disciplineRecords).sort((a, b) => b.date.localeCompare(a.date)),
-    directorAppointments: clone(s.directorAppointments).sort((a, b) =>
+    quizAttempts: s.quizAttempts.slice(),
+    olympiads: pub.olympiads,
+    stemProjects: pub.stemProjects,
+    approvalRequests: s.approvalRequests.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    substitutions: s.substitutions.slice().sort((a, b) => b.date.localeCompare(a.date)),
+    roomBookings: s.roomBookings.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    disciplineRecords: s.disciplineRecords.slice().sort((a, b) => b.date.localeCompare(a.date)),
+    directorAppointments: s.directorAppointments.slice().sort((a, b) =>
       b.createdAt.localeCompare(a.createdAt)
     ),
-    auditLogs: clone(s.auditLogs).sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
-    feedbacks: clone(s.feedbacks || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    auditLogs: s.auditLogs.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+    proctoringRecordings: (s.proctoringRecordings || []).slice(),
+    feedbacks: (s.feedbacks || []).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
 }
 
@@ -825,22 +959,24 @@ function isNotificationVisibleToUser(n: NotificationItem, user: SchoolUser): boo
 }
 
 export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<SchoolState> {
-  const full = await loadFullSchoolState();
-
   if (user.role === 'admin') {
-    return full;
+    return loadFullSchoolState();
   }
 
+  // Zero-full-clone path: read and filter directly from in-memory store arrays
+  const s = getStore().state;
+  const pub = getOrBuildPublicSnapshot().data;
+
   const basePublic = {
-    classes: full.classes,
-    rooms: full.rooms,
-    bellSchedule: full.bellSchedule,
-    timetables: full.timetables,
-    library: full.library,
-    news: full.news,
-    honors: full.honors,
-    olympiads: full.olympiads,
-    stemProjects: full.stemProjects,
+    classes: pub.classes,
+    rooms: pub.rooms,
+    bellSchedule: pub.bellSchedule,
+    timetables: pub.timetables,
+    library: s.library.slice(),
+    news: pub.news,
+    honors: pub.honors,
+    olympiads: pub.olympiads,
+    stemProjects: pub.stemProjects,
   };
 
   if (user.role === 'teacher') {
@@ -850,48 +986,54 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
     const isVisibleClass = (classId?: string) =>
       !hasScopedClasses || Boolean(classId && classSet.has(classId));
 
-    const visibleQuizzes = full.quizzes.filter(
-      (q) => q.createdByTeacherId === user.id || isVisibleClass(q.classId)
-    );
+    const visibleQuizzes = s.quizzes
+      .filter((q) => q.createdByTeacherId === user.id || isVisibleClass(q.classId))
+      .map((q) => ({ ...q, hasAccessPin: Boolean(q.accessPin || q.hasAccessPin) }));
     const visibleQuizIds = new Set(visibleQuizzes.map((q) => q.id));
 
     return {
       ...basePublic,
-      users: full.users
+      users: s.users
         .filter((u) => !u.archived || u.id === user.id)
         .map((u) => sanitizeDirectoryUser(u, user.id, 'teacher')),
-      grades: full.grades.filter((g) => isVisibleClass(g.classId)),
-      attendance: full.attendance.filter((a) => isVisibleClass(a.classId)),
-      homeworks: full.homeworks.filter((h) => isVisibleClass(h.classId)),
-      homeworkSubmissions: full.homeworkSubmissions.filter((s) => isVisibleClass(s.classId)),
-      exams: full.exams.filter((e) => isVisibleClass(e.classId)),
-      notifications: full.notifications.filter((n) => isNotificationVisibleToUser(n, user)),
-      messages: full.messages.filter(
+      grades: s.grades.filter((g) => isVisibleClass(g.classId)),
+      attendance: s.attendance.filter((a) => isVisibleClass(a.classId)),
+      homeworks: s.homeworks.filter((h) => isVisibleClass(h.classId)),
+      homeworkSubmissions: s.homeworkSubmissions
+        .filter((sub) => isVisibleClass(sub.classId))
+        .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)),
+      exams: s.exams.filter((e) => isVisibleClass(e.classId)),
+      notifications: s.notifications.filter((n) => isNotificationVisibleToUser(n, user)),
+      messages: s.messages.filter(
         (m) =>
           m.recipientTeacherId === user.id ||
           (user.homeroomClassId ? m.classId === user.homeroomClassId : false)
       ),
-      chatMessages: full.chatMessages.filter(
-        (c) => c.senderId === user.id || c.recipientId === user.id
-      ),
+      chatMessages: s.chatMessages
+        .filter((c) => c.senderId === user.id || c.recipientId === user.id)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
       quizzes: visibleQuizzes,
-      quizAttempts: full.quizAttempts.filter((a) => visibleQuizIds.has(a.quizId)),
-      approvalRequests: full.approvalRequests.filter(
-        (r) => r.requesterName === user.fullName || (r.classId && isVisibleClass(r.classId))
-      ),
-      substitutions: full.substitutions.filter(
-        (s) =>
-          s.absentTeacherId === user.id ||
-          s.substituteTeacherId === user.id ||
-          isVisibleClass(s.classId)
-      ),
-      roomBookings: full.roomBookings.filter(
-        (b) => b.teacherId === user.id || b.status === 'Təsdiqləndi'
-      ),
-      disciplineRecords: full.disciplineRecords.filter((d) => isVisibleClass(d.classId)),
+      quizAttempts: s.quizAttempts.filter((a) => visibleQuizIds.has(a.quizId)),
+      approvalRequests: s.approvalRequests
+        .filter((r) => r.requesterName === user.fullName || (r.classId && isVisibleClass(r.classId)))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      substitutions: s.substitutions
+        .filter(
+          (sub) =>
+            sub.absentTeacherId === user.id ||
+            sub.substituteTeacherId === user.id ||
+            isVisibleClass(sub.classId)
+        )
+        .sort((a, b) => b.date.localeCompare(a.date)),
+      roomBookings: s.roomBookings
+        .filter((b) => b.teacherId === user.id || b.status === 'Təsdiqləndi')
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      disciplineRecords: s.disciplineRecords
+        .filter((d) => isVisibleClass(d.classId))
+        .sort((a, b) => b.date.localeCompare(a.date)),
       directorAppointments: [],
       auditLogs: [],
-      proctoringRecordings: (full.proctoringRecordings || []).filter(
+      proctoringRecordings: (s.proctoringRecordings || []).filter(
         (r) => visibleQuizIds.has(r.quizId) || isVisibleClass(r.classId)
       ),
       feedbacks: [],
@@ -900,37 +1042,42 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
 
   if (user.role === 'student') {
     const myClassId = user.classId || '';
-    const myAttemptQuizIds = new Set(
-      full.quizAttempts.filter((a) => a.studentId === user.id).map((a) => a.quizId)
-    );
+    const myAttempts = s.quizAttempts.filter((a) => a.studentId === user.id);
+    const myAttemptQuizIds = new Set(myAttempts.map((a) => a.quizId));
 
     return {
       ...basePublic,
-      users: full.users
+      users: s.users
         .filter(
           (u) =>
             u.id === user.id ||
             (!u.archived && (u.role === 'teacher' || u.role === 'admin'))
         )
         .map((u) => sanitizeDirectoryUser(u, user.id, 'student')),
-      grades: full.grades.filter((g) => g.studentId === user.id),
-      attendance: full.attendance.filter((a) => a.studentId === user.id),
-      homeworks: full.homeworks.filter((h) => h.classId === myClassId),
-      homeworkSubmissions: full.homeworkSubmissions.filter((s) => s.studentId === user.id),
-      exams: full.exams.filter((e) => e.classId === myClassId),
-      notifications: full.notifications.filter((n) => isNotificationVisibleToUser(n, user)),
+      grades: s.grades.filter((g) => g.studentId === user.id),
+      attendance: s.attendance.filter((a) => a.studentId === user.id),
+      homeworks: s.homeworks.filter((h) => h.classId === myClassId),
+      homeworkSubmissions: s.homeworkSubmissions
+        .filter((sub) => sub.studentId === user.id)
+        .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)),
+      exams: s.exams.filter((e) => e.classId === myClassId),
+      notifications: s.notifications.filter((n) => isNotificationVisibleToUser(n, user)),
       messages: [],
-      chatMessages: full.chatMessages.filter(
-        (c) => c.senderId === user.id || c.recipientId === user.id
-      ),
-      quizzes: full.quizzes
+      chatMessages: s.chatMessages
+        .filter((c) => c.senderId === user.id || c.recipientId === user.id)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      quizzes: s.quizzes
         .filter((q) => q.classId === myClassId)
         .map((q) => sanitizeQuizForStudent(q, myAttemptQuizIds.has(q.id))),
-      quizAttempts: full.quizAttempts.filter((a) => a.studentId === user.id),
+      quizAttempts: myAttempts,
       approvalRequests: [],
-      substitutions: full.substitutions.filter((s) => s.classId === myClassId),
+      substitutions: s.substitutions
+        .filter((sub) => sub.classId === myClassId)
+        .sort((a, b) => b.date.localeCompare(a.date)),
       roomBookings: [],
-      disciplineRecords: full.disciplineRecords.filter((d) => d.studentId === user.id),
+      disciplineRecords: s.disciplineRecords
+        .filter((d) => d.studentId === user.id)
+        .sort((a, b) => b.date.localeCompare(a.date)),
       directorAppointments: [],
       auditLogs: [],
       proctoringRecordings: [],
@@ -940,21 +1087,23 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
 
   // Parent role (derive children from both childIds and student.parentId)
   const childIdSet = new Set(user.childIds || []);
-  full.users.forEach((u) => {
+  for (const u of s.users) {
     if (u.role === 'student' && u.parentId === user.id) {
       childIdSet.add(u.id);
     }
-  });
-  const children = full.users.filter((u) => childIdSet.has(u.id));
-  const childClassSet = new Set(
-    children.map((c) => c.classId).filter((cid): cid is string => Boolean(cid))
-  );
-  const childAttempts = full.quizAttempts.filter((a) => childIdSet.has(a.studentId));
+  }
+  const childClassSet = new Set<string>();
+  for (const u of s.users) {
+    if (childIdSet.has(u.id) && u.classId) {
+      childClassSet.add(u.classId);
+    }
+  }
+  const childAttempts = s.quizAttempts.filter((a) => childIdSet.has(a.studentId));
   const childAttemptQuizIds = new Set(childAttempts.map((a) => a.quizId));
 
   return {
     ...basePublic,
-    users: full.users
+    users: s.users
       .filter(
         (u) =>
           u.id === user.id ||
@@ -962,17 +1111,19 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
           (!u.archived && (u.role === 'teacher' || u.role === 'admin'))
       )
       .map((u) => sanitizeDirectoryUser(u, user.id, 'parent')),
-    grades: full.grades.filter((g) => childIdSet.has(g.studentId)),
-    attendance: full.attendance.filter((a) => childIdSet.has(a.studentId)),
-    homeworks: full.homeworks.filter((h) => childClassSet.has(h.classId)),
-    homeworkSubmissions: full.homeworkSubmissions.filter((s) => childIdSet.has(s.studentId)),
-    exams: full.exams.filter((e) => childClassSet.has(e.classId)),
-    notifications: full.notifications.filter((n) => isNotificationVisibleToUser(n, user)),
-    messages: full.messages.filter((m) => m.parentId === user.id),
-    chatMessages: full.chatMessages.filter(
-      (c) => c.senderId === user.id || c.recipientId === user.id
-    ),
-    quizzes: full.quizzes
+    grades: s.grades.filter((g) => childIdSet.has(g.studentId)),
+    attendance: s.attendance.filter((a) => childIdSet.has(a.studentId)),
+    homeworks: s.homeworks.filter((h) => childClassSet.has(h.classId)),
+    homeworkSubmissions: s.homeworkSubmissions
+      .filter((sub) => childIdSet.has(sub.studentId))
+      .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)),
+    exams: s.exams.filter((e) => childClassSet.has(e.classId)),
+    notifications: s.notifications.filter((n) => isNotificationVisibleToUser(n, user)),
+    messages: s.messages.filter((m) => m.parentId === user.id),
+    chatMessages: s.chatMessages
+      .filter((c) => c.senderId === user.id || c.recipientId === user.id)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    quizzes: s.quizzes
       .filter((q) => childClassSet.has(q.classId) || childAttemptQuizIds.has(q.id))
       .map((q) => ({
         ...q,
@@ -981,11 +1132,19 @@ export async function loadScopedSchoolStateForUser(user: SchoolUser): Promise<Sc
         questions: [],
       })),
     quizAttempts: childAttempts,
-    approvalRequests: full.approvalRequests.filter((r) => r.requesterName === user.fullName),
-    substitutions: full.substitutions.filter((s) => childClassSet.has(s.classId)),
+    approvalRequests: s.approvalRequests
+      .filter((r) => r.requesterName === user.fullName)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    substitutions: s.substitutions
+      .filter((sub) => childClassSet.has(sub.classId))
+      .sort((a, b) => b.date.localeCompare(a.date)),
     roomBookings: [],
-    disciplineRecords: full.disciplineRecords.filter((d) => childIdSet.has(d.studentId)),
-    directorAppointments: full.directorAppointments.filter((a) => a.parentId === user.id),
+    disciplineRecords: s.disciplineRecords
+      .filter((d) => childIdSet.has(d.studentId))
+      .sort((a, b) => b.date.localeCompare(a.date)),
+    directorAppointments: s.directorAppointments
+      .filter((a) => a.parentId === user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     auditLogs: [],
     proctoringRecordings: [],
     feedbacks: [],
@@ -1049,7 +1208,8 @@ export async function authenticatePortalUserDetailed(
   const storedHash = data.passwordHashes[user.id] || '';
   let passMatches =
     Boolean(storedHash) &&
-    (verifyPassword(password, storedHash) || verifyPassword(password.trim(), storedHash));
+    ((await verifyPassword(password, storedHash)) ||
+      (password.trim() !== password && (await verifyPassword(password.trim(), storedHash))));
 
   if (!passMatches && (user.role === 'admin' || user.id === 'u_admin_1')) {
     const configuredSeedPass = process.env['SEED_ADMIN_PASSWORD']?.trim();
@@ -1066,7 +1226,7 @@ export async function authenticatePortalUserDetailed(
 
     if (isAcceptedSeedPass) {
       passMatches = true;
-      data.passwordHashes[user.id] = hashPassword(expectedSeedPass);
+      data.passwordHashes[user.id] = await hashPassword(expectedSeedPass);
       persistStore();
     }
   }
@@ -1275,7 +1435,7 @@ export async function dbCreateUser(user: SchoolUser): Promise<void> {
       ? user.password
       : crypto.randomBytes(18).toString('base64url');
 
-  data.passwordHashes[user.id] = hashPassword(rawPassword);
+  data.passwordHashes[user.id] = await hashPassword(rawPassword);
   const storedUser: SchoolUser = {
     ...clone(user),
     email: user.email.trim().toLowerCase(),
@@ -1331,7 +1491,7 @@ export async function dbBulkCreateUsers(users: SchoolUser[]): Promise<void> {
       u.password && u.password.trim().length >= 8
         ? u.password
         : crypto.randomBytes(18).toString('base64url');
-    data.passwordHashes[u.id] = hashPassword(rawPassword);
+    data.passwordHashes[u.id] = await hashPassword(rawPassword);
     data.state.users.unshift({
       ...clone(u),
       email: normalizedEmail,
@@ -1347,7 +1507,7 @@ export async function dbResetUserPassword(
   newPassword: string
 ): Promise<void> {
   const data = getStore();
-  data.passwordHashes[userId] = hashPassword(newPassword);
+  data.passwordHashes[userId] = await hashPassword(newPassword);
   persistStore();
 }
 
@@ -1364,12 +1524,13 @@ export async function dbChangeOwnPassword(
   const storedHash = data.passwordHashes[userId] || '';
   const currentMatches =
     Boolean(storedHash) &&
-    (verifyPassword(currentPassword, storedHash) ||
-      verifyPassword(currentPassword.trim(), storedHash));
+    ((await verifyPassword(currentPassword, storedHash)) ||
+      (currentPassword.trim() !== currentPassword &&
+        (await verifyPassword(currentPassword.trim(), storedHash))));
   if (!currentMatches) {
     return { ok: false, error: 'Cari şifrə yanlışdır.' };
   }
-  data.passwordHashes[userId] = hashPassword(newPassword.trim());
+  data.passwordHashes[userId] = await hashPassword(newPassword.trim());
   persistStore();
   return { ok: true };
 }
@@ -1377,6 +1538,7 @@ export async function dbChangeOwnPassword(
 export async function dbInsertClass(cls: SchoolClass): Promise<void> {
   const data = getStore();
   data.state.classes.push(clone(cls));
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
@@ -1405,12 +1567,14 @@ export async function dbUpsertTimetableSlot(slot: TimetableSlot): Promise<void> 
   } else {
     data.state.timetables.push(clone(slot));
   }
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
 export async function dbReplaceBellSchedule(slots: BellSlot[]): Promise<void> {
   const data = getStore();
   data.state.bellSchedule = clone(slots).sort((a, b) => a.period - b.period);
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
@@ -1422,12 +1586,14 @@ export async function dbUpsertNewsItem(item: NewsItem): Promise<void> {
   } else {
     data.state.news.unshift(clone(item));
   }
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
 export async function dbDeleteNewsItem(id: string): Promise<void> {
   const data = getStore();
   data.state.news = data.state.news.filter((n) => n.id !== id);
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
@@ -1604,12 +1770,14 @@ export async function dbInsertQuizAttempt(attempt: QuizAttempt): Promise<void> {
 export async function dbInsertOlympiadEntry(entry: OlympiadEntry): Promise<void> {
   const data = getStore();
   data.state.olympiads.unshift(clone(entry));
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
 export async function dbInsertStemProject(project: StemProject): Promise<void> {
   const data = getStore();
   data.state.stemProjects.unshift(clone(project));
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
@@ -2153,6 +2321,7 @@ export async function dbPublishDisciplineToHonors(
   if (disc) {
     disc.publishedToHonors = true;
   }
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
@@ -2293,6 +2462,7 @@ export async function dbInsertSchoolRoom(room: SchoolRoom): Promise<void> {
   } else {
     data.state.rooms.push(clone(room));
   }
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 
@@ -2301,6 +2471,7 @@ export async function dbDeleteSchoolRoom(id: string): Promise<SchoolRoom | null>
   const existing = data.state.rooms.find((r) => r.id === id);
   if (!existing) return null;
   data.state.rooms = data.state.rooms.filter((r) => r.id !== id);
+  invalidatePublicSnapshotCache();
   persistStore();
   return clone(existing);
 }

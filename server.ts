@@ -1,6 +1,7 @@
 import './src/loadEnv.ts';
 import crypto from 'crypto';
 import express from 'express';
+import compression from 'compression';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
@@ -94,7 +95,7 @@ import {
   getSchoolUserByRoleOrEmail,
   getSensitiveTermsForUser,
   loadFullSchoolState,
-  loadPublicSchoolSnapshot,
+  loadPublicSchoolSnapshotJson,
   loadScopedSchoolStateForUser,
   resetDatabaseToSeed,
   sanitizeQuizForStudent,
@@ -473,6 +474,7 @@ export async function createConfiguredApp() {
     })
   );
 
+  app.use(compression({ level: 3, threshold: 2048 }));
   app.use(express.json({ limit: '10mb' }));
 
   const loginRateLimiter = createRateLimiter(20, 5 * 60 * 1000);
@@ -488,8 +490,9 @@ export async function createConfiguredApp() {
   // Public bootstrap (classes, timetable, bells, news, honors, olympiad & STEM showcase)
   app.get('/api/public/bootstrap', async (_req, res) => {
     try {
-      const snapshot = await loadPublicSchoolSnapshot();
-      res.json(snapshot);
+      const json = await loadPublicSchoolSnapshotJson();
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.send(json);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed loading public data.';
       res.status(500).json({ error: message });
@@ -4624,13 +4627,33 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
     return canTeacherAccessClass(user, classId || '');
   };
 
+  const PROCTOR_FRAME_THROTTLE_MS = 2000;
+  const pendingProctorFrameUpdates = new Map<string, ActiveProctoringStudentSnapshot>();
+  let proctorFrameFlushTimer: ReturnType<typeof setTimeout> | null = null;
+
   const emitToProctorMonitors = (payload: unknown, classId?: string) => {
+    if (proctorMonitors.size === 0) return;
     const encoded = JSON.stringify(payload);
     for (const [monitorWs, monitorUser] of proctorMonitors.entries()) {
       if (monitorWs.readyState !== WebSocket.OPEN) continue;
       if (classId && !canMonitorClass(monitorUser, classId)) continue;
       monitorWs.send(encoded);
     }
+  };
+
+  const scheduleProctorFrameFlush = () => {
+    if (proctorFrameFlushTimer || proctorMonitors.size === 0) return;
+    proctorFrameFlushTimer = setTimeout(() => {
+      proctorFrameFlushTimer = null;
+      if (pendingProctorFrameUpdates.size === 0) return;
+      const batch = Array.from(pendingProctorFrameUpdates.values());
+      pendingProctorFrameUpdates.clear();
+      if (proctorMonitors.size === 0) return;
+      for (const session of batch) {
+        emitToProctorMonitors({ type: 'proctor:student_update', session }, session.classId);
+      }
+    }, PROCTOR_FRAME_THROTTLE_MS);
+    proctorFrameFlushTimer.unref();
   };
 
   const getVisibleProctoringSnapshots = (user: SchoolUser): ActiveProctoringStudentSnapshot[] => {
@@ -4850,8 +4873,28 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
       res.sendFile(swPath);
     });
 
-    app.use(express.static(distDir));
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        maxAge: '1y',
+        etag: true,
+        immutable: true,
+      })
+    );
+    app.use(
+      express.static(distDir, {
+        maxAge: '7d',
+        etag: true,
+        immutable: true,
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
@@ -4897,13 +4940,15 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
       if (entry.socket === ws) {
         const classId = entry.snapshot.classId;
         proctoringSessions.delete(key);
+        pendingProctorFrameUpdates.delete(key);
         emitToProctorMonitors({ type: 'proctor:student_left', sessionKey: key }, classId);
       }
     }
   };
 
   const emitToUsers = (userIds: string[], payload: unknown) => {
-    const encoded = JSON.stringify(payload);
+    if (userIds.length === 0) return;
+    let encoded: string | null = null;
     const seen = new Set<WebSocket>();
     for (const uid of userIds) {
       const sockets = userSockets.get(uid);
@@ -4911,6 +4956,9 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
       for (const client of sockets) {
         if (!seen.has(client) && client.readyState === WebSocket.OPEN) {
           seen.add(client);
+          if (encoded === null) {
+            encoded = JSON.stringify(payload);
+          }
           client.send(encoded);
         }
       }
@@ -5104,7 +5152,10 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
           ) {
             s.screenFrame = data.screenFrame;
           }
-          emitToProctorMonitors({ type: 'proctor:student_update', session: s }, s.classId);
+          if (proctorMonitors.size > 0) {
+            pendingProctorFrameUpdates.set(sessionKey, s);
+            scheduleProctorFrameFlush();
+          }
         } else if (data.type === 'proctor:violation' && isValidId(data.quizId) && data.violation?.type) {
           if (!VALID_VIOLATION_TYPES.has(data.violation.type)) return;
           const sessionKey = `${data.quizId}:${authedUser.id}`;
@@ -5135,6 +5186,7 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
           const entry = proctoringSessions.get(sessionKey);
           if (entry && entry.socket === ws) {
             proctoringSessions.delete(sessionKey);
+            pendingProctorFrameUpdates.delete(sessionKey);
             emitToProctorMonitors({ type: 'proctor:student_left', sessionKey }, entry.snapshot.classId);
           }
         } else if (data.type === 'proctor:warn_student') {
