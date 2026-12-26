@@ -10,7 +10,11 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { getPocketBaseUrl } from './src/db/pocketbase.ts';
-import { getB2ObjectStream, startProctoringCleanupScheduler } from './src/services/b2Storage.ts';
+import {
+  getB2ObjectStream,
+  getB2PresignedDownloadUrl,
+  startProctoringCleanupScheduler,
+} from './src/services/b2Storage.ts';
 import {
   authenticatePortalUserDetailed,
   buildAnonymizedMindAiContext,
@@ -381,7 +385,7 @@ export async function createConfiguredApp() {
     const scriptEval = !isProd ? " 'unsafe-eval'" : '';
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: ws:; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://huggingface.co https://*.hf.space;`
+      `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob: https:; connect-src 'self' https: wss: ws:; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://huggingface.co https://*.hf.space;`
     );
     if (isProd) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -3730,12 +3734,16 @@ export async function createConfiguredApp() {
         PUBLIC_IMAGE_MIMES.has(file.mimeType) || HOMEWORK_FILE_MIMES.has(file.mimeType)
           ? file.mimeType
           : 'application/octet-stream';
+      const isInlineRequested = req.query.inline === '1' || req.query.inline === 'true';
+      const isMediaMime = safeMime.startsWith('video/') || safeMime.startsWith('audio/');
+      const dispositionType = isInlineRequested || isMediaMime ? 'inline' : 'attachment';
+      const safeHeaderFileName = file.fileName.replace(/[\r\n"\\]/g, '_');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Content-Type', safeMime);
       res.setHeader(
         'Content-Disposition',
-        `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`
+        `${dispositionType}; filename*=UTF-8''${encodeURIComponent(safeHeaderFileName)}`
       );
 
       // Stream from Backblaze B2 if stored there (preserves HTTP 206 Range for video seeking)
@@ -3799,6 +3807,62 @@ export async function createConfiguredApp() {
       res.send(payload.buffer);
     } catch {
       res.status(500).json({ error: 'Fayl yüklənərkən xəta baş verdi.' });
+    }
+  });
+
+  app.get('/api/school/files/:id/stream-url', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.schoolUser || !isValidId(req.params.id)) {
+        res.status(400).json({ error: 'Fayl identifikatoru düzgün deyil.' });
+        return;
+      }
+      const file = await dbGetUploadedFileById(req.params.id);
+      if (!file) {
+        res.status(404).json({ error: 'Fayl tapılmadı.' });
+        return;
+      }
+      const acl = canUserAccessFile(req.schoolUser, file);
+      if (!acl.allowed) {
+        res.status(403).json({
+          error: acl.reason || 'Bu faylı izləmək icazəniz yoxdur.',
+        });
+        return;
+      }
+
+      const safeMime =
+        PUBLIC_IMAGE_MIMES.has(file.mimeType) || HOMEWORK_FILE_MIMES.has(file.mimeType)
+          ? file.mimeType
+          : 'application/octet-stream';
+      const isInline = req.query.inline !== '0' && req.query.inline !== 'false';
+
+      if (file.b2Key) {
+        const presignedUrl = await getB2PresignedDownloadUrl(file.b2Key, {
+          fileName: file.fileName,
+          contentType: safeMime,
+          inline: isInline,
+          expiresInSec: 900,
+        });
+        if (presignedUrl) {
+          res.json({
+            ok: true,
+            mode: 'direct',
+            url: presignedUrl,
+            mimeType: safeMime,
+            fileName: file.fileName,
+          });
+          return;
+        }
+      }
+
+      res.json({
+        ok: true,
+        mode: 'proxy',
+        url: `/api/school/files/${encodeURIComponent(file.id)}?inline=1`,
+        mimeType: safeMime,
+        fileName: file.fileName,
+      });
+    } catch {
+      res.status(500).json({ error: 'Video axını URL-i hazırlanarkən xəta baş verdi.' });
     }
   });
 

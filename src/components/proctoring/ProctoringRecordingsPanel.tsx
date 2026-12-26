@@ -137,13 +137,24 @@ export const ProctoringRecordingsPanel: React.FC = () => {
     [recordings]
   );
 
-  // Load protected WebM blob for playback and revoke object URL cleanly
+  const [videoMode, setVideoMode] = useState<'direct' | 'blob' | null>(null);
+  const activeBlobUrlRef = React.useRef<string | null>(null);
+  const activeRecIdRef = React.useRef<string | null>(null);
+  activeRecIdRef.current = activeRec?.id ?? null;
+
+  // Load protected video stream (?inline=1) — direct B2 presigned URL when available, fallback to authenticated Blob stream
   useEffect(() => {
+    const revokeTrackedBlob = () => {
+      if (activeBlobUrlRef.current) {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+        activeBlobUrlRef.current = null;
+      }
+    };
+
     if (!activeRec || activeRec.videoExpired) {
-      setVideoUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return null;
-      });
+      revokeTrackedBlob();
+      setVideoUrl(null);
+      setVideoMode(null);
       setVideoLoading(false);
       setVideoError(
         activeRec?.videoExpired
@@ -159,19 +170,87 @@ export const ProctoringRecordingsPanel: React.FC = () => {
     }
 
     let cancelled = false;
-    let createdUrl: string | null = null;
+    revokeTrackedBlob();
     setVideoLoading(true);
     setVideoError('');
     setVideoUrl(null);
+    setVideoMode(null);
 
-    void fetchProtectedFileBlobUrl(activeRec.fileId).then((res) => {
+    const loadBlobFallback = async () => {
+      const res = await fetchProtectedFileBlobUrl(activeRec.fileId, { inline: true });
       if (cancelled) {
-        if (res.url) URL.revokeObjectURL(res.url);
+        if (res.url && res.url.startsWith('blob:')) URL.revokeObjectURL(res.url);
         return;
       }
       setVideoLoading(false);
       if (res.ok && res.url) {
-        createdUrl = res.url;
+        if (res.url.startsWith('blob:')) activeBlobUrlRef.current = res.url;
+        setVideoMode('blob');
+        setVideoUrl(res.url);
+      } else {
+        setVideoError(
+          res.error ||
+            tr(lang, 'Video qeyd açılmadı.', 'Не удалось загрузить видео.', 'Failed to load recording.')
+        );
+      }
+    };
+
+    const loadVideo = async () => {
+      try {
+        const token = await getBearerToken();
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const streamRes = await fetch(
+          `/api/school/files/${encodeURIComponent(activeRec.fileId)}/stream-url?inline=1`,
+          { headers }
+        );
+        if (streamRes.ok) {
+          const data = (await streamRes.json()) as {
+            ok?: boolean;
+            mode?: 'direct' | 'proxy';
+            url?: string;
+          };
+          if (!cancelled && data.ok && data.mode === 'direct' && data.url) {
+            setVideoMode('direct');
+            setVideoUrl(data.url);
+            setVideoLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // Fall through to authenticated blob stream
+      }
+      if (!cancelled) {
+        await loadBlobFallback();
+      }
+    };
+
+    void loadVideo();
+
+    return () => {
+      cancelled = true;
+      revokeTrackedBlob();
+    };
+  }, [activeRec, fetchProtectedFileBlobUrl, getBearerToken, lang]);
+
+  const handleVideoPlaybackError = () => {
+    if (!activeRec || videoMode !== 'direct') return;
+    setVideoMode('blob');
+    setVideoLoading(true);
+    setVideoError('');
+    const currentId = activeRec.id;
+    void fetchProtectedFileBlobUrl(activeRec.fileId, { inline: true }).then((res) => {
+      if (activeRecIdRef.current !== currentId) {
+        if (res.url && res.url.startsWith('blob:')) URL.revokeObjectURL(res.url);
+        return;
+      }
+      if (activeBlobUrlRef.current) {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+        activeBlobUrlRef.current = null;
+      }
+      setVideoLoading(false);
+      if (res.ok && res.url) {
+        if (res.url.startsWith('blob:')) activeBlobUrlRef.current = res.url;
         setVideoUrl(res.url);
       } else {
         setVideoError(
@@ -180,12 +259,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
         );
       }
     });
-
-    return () => {
-      cancelled = true;
-      if (createdUrl) URL.revokeObjectURL(createdUrl);
-    };
-  }, [activeRec, fetchProtectedFileBlobUrl, lang]);
+  };
 
   const handleDelete = async (id: string) => {
     const res = await deleteProctoringRecording(id);
@@ -463,6 +537,8 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                   controls
                   autoPlay
                   playsInline
+                  preload="metadata"
+                  onError={handleVideoPlaybackError}
                   className="w-full h-full object-contain bg-black"
                 />
               ) : null}
@@ -481,7 +557,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>{tr(lang, 'Video faylı endir', 'Скачать видео', 'Download video')}</span>
+                <span>{tr(lang, 'Yüklə', 'Скачать', 'Download')}</span>
               </button>
             </div>
 

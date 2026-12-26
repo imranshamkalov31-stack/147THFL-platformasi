@@ -335,8 +335,15 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '_')
             .slice(0, 30);
-          const fileName = `proctor_${safeStudent}_${Date.now()}.webm`;
-          const recFile = new File([recordedBlob], fileName, { type: 'video/webm' });
+          const rawMime = (recorderMimeRef.current || recordedBlob.type || 'video/webm')
+            .split(';')[0]
+            .trim()
+            .toLowerCase();
+          const isMp4 = rawMime.includes('mp4');
+          const fileExt = isMp4 ? 'mp4' : 'webm';
+          const fileMime = isMp4 ? 'video/mp4' : 'video/webm';
+          const fileName = `proctor_${safeStudent}_${Date.now()}.${fileExt}`;
+          const recFile = new File([recordedBlob], fileName, { type: fileMime });
           const uploadRes = await uploadSchoolFile(recFile, 'proctoring_recording');
           if (uploadRes.ok && uploadRes.file) {
             const saved = await saveProctoringRecording({
@@ -523,10 +530,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       // ignore if blocked
     }
 
-    // Composite recording canvas (Screen Share + Camera PiP)
+    // Composite recording canvas (Screen Share + Camera PiP at 720p)
     const recCanvas = document.createElement('canvas');
-    recCanvas.width = 960;
-    recCanvas.height = 540;
+    recCanvas.width = 1280;
+    recCanvas.height = 720;
     const recCtx = recCanvas.getContext('2d');
 
     const drawComposite = () => {
@@ -537,36 +544,52 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         recCtx.drawImage(screenEl, 0, 0, recCanvas.width, recCanvas.height);
       }
       if (camEl.readyState >= 2) {
-        const pipW = 200;
-        const pipH = 112;
-        const pipX = recCanvas.width - pipW - 14;
-        const pipY = recCanvas.height - pipH - 14;
+        const pipW = 264;
+        const pipH = 148;
+        const pipX = recCanvas.width - pipW - 18;
+        const pipY = recCanvas.height - pipH - 18;
         recCtx.fillStyle = '#020617';
         recCtx.fillRect(pipX - 2, pipY - 2, pipW + 4, pipH + 4);
         recCtx.drawImage(camEl, pipX, pipY, pipW, pipH);
       }
     };
     drawComposite();
-    recordIntervalRef.current = setInterval(drawComposite, 125); // ~8 fps keeps recording compact (<200 MB)
+    recordIntervalRef.current = setInterval(drawComposite, 100); // 10 fps keeps 720p sharp and ~75-80 MB per 10 min
 
-    // Start MediaRecorder
+    // Start MediaRecorder (prefer MP4 H.264/AAC, fallback to WebM VP9/Opus, then WebM)
     try {
-      const canvasStream = recCanvas.captureStream(8);
+      const canvasStream = recCanvas.captureStream(10);
       const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
       camStream.getAudioTracks().forEach((t) => tracks.push(t));
       const combined = new MediaStream(tracks);
-      const preferredMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-        ? 'video/webm;codecs=vp8,opus'
-        : MediaRecorder.isTypeSupported('video/webm')
-        ? 'video/webm'
-        : '';
+      const preferredCandidates = [
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/mp4',
+        'video/webm;codecs=vp9,opus',
+        'video/webm',
+      ];
+      const preferredMime =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? preferredCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || ''
+          : '';
       recorderMimeRef.current = preferredMime || 'video/webm';
-      const recorder = new MediaRecorder(
-        combined,
-        preferredMime
-          ? { mimeType: preferredMime, videoBitsPerSecond: 600_000, audioBitsPerSecond: 48_000 }
-          : undefined
-      );
+      const recorderOptions: MediaRecorderOptions = preferredMime
+        ? {
+            mimeType: preferredMime,
+            videoBitsPerSecond: 1_100_000,
+            audioBitsPerSecond: 64_000,
+          }
+        : {
+            videoBitsPerSecond: 1_100_000,
+            audioBitsPerSecond: 64_000,
+          };
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(combined, recorderOptions);
+      } catch {
+        recorder = new MediaRecorder(combined);
+      }
+      recorderMimeRef.current = recorder.mimeType || preferredMime || 'video/webm';
       recordedChunksRef.current = [];
       recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) {

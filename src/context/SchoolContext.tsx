@@ -313,7 +313,10 @@ interface SchoolContextValue {
     error?: string;
   }>;
   downloadProtectedFile: (fileId: string, fileName: string) => Promise<void>;
-  fetchProtectedFileBlobUrl: (fileId: string) => Promise<{ ok: boolean; url?: string; error?: string }>;
+  fetchProtectedFileBlobUrl: (
+    fileId: string,
+    options?: { inline?: boolean }
+  ) => Promise<{ ok: boolean; url?: string; error?: string }>;
   saveProctoringRecording: (payload: {
     quizId: string;
     fileId: string;
@@ -3111,15 +3114,20 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const fetchProtectedFileBlobUrl = useCallback(
-    async (fileId: string): Promise<{ ok: boolean; url?: string; error?: string }> => {
+    async (
+      fileId: string,
+      options?: { inline?: boolean }
+    ): Promise<{ ok: boolean; url?: string; error?: string }> => {
       try {
+        const useInline = options?.inline !== false;
+        const fileUrl = `/api/school/files/${encodeURIComponent(fileId)}${useInline ? '?inline=1' : ''}`;
         const chunkBytes = 16 * 1024 * 1024;
         const token = await getBearerToken();
         const headers: Record<string, string> = {
           Range: `bytes=0-${chunkBytes - 1}`,
         };
         if (token) headers.Authorization = `Bearer ${token}`;
-        const firstRes = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
+        const firstRes = await fetch(fileUrl, {
           headers,
         });
         if (!firstRes.ok) {
@@ -3144,7 +3152,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   Range: `bytes=${offset}-${nextEnd}`,
                 };
                 if (nextToken) nextHeaders.Authorization = `Bearer ${nextToken}`;
-                const nextRes = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
+                const nextRes = await fetch(fileUrl, {
                   headers: nextHeaders,
                 });
                 if (!nextRes.ok) {

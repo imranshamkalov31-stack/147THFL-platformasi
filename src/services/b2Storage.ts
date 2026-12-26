@@ -9,6 +9,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const PROCTORING_PREFIX = 'proctoring/';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -308,6 +309,37 @@ export async function getB2ObjectStream(
     }
     throw err;
   }
+}
+
+export async function getB2PresignedDownloadUrl(
+  key: string,
+  options?: {
+    fileName?: string;
+    contentType?: string;
+    inline?: boolean;
+    expiresInSec?: number;
+  }
+): Promise<string | null> {
+  const ctx = getS3Client();
+  if (!ctx || !key) return null;
+
+  const normalizedType = (options?.contentType || '').split(';')[0].trim().toLowerCase();
+  const isMedia = normalizedType.startsWith('video/') || normalizedType.startsWith('audio/');
+  const useInline = Boolean(options?.inline || isMedia);
+  const safeFileName = (options?.fileName || 'file').replace(/[\r\n"\\]/g, '_');
+  const disposition = useInline
+    ? `inline; filename*=UTF-8''${encodeURIComponent(safeFileName)}`
+    : `attachment; filename*=UTF-8''${encodeURIComponent(safeFileName)}`;
+
+  const command = new GetObjectCommand({
+    Bucket: ctx.config.bucket,
+    Key: key,
+    ResponseContentDisposition: disposition,
+    ...(normalizedType ? { ResponseContentType: normalizedType } : {}),
+  });
+
+  const expiresIn = Math.max(60, Math.min(3600, Math.round(options?.expiresInSec ?? 900)));
+  return getSignedUrl(ctx.client, command, { expiresIn });
 }
 
 export async function headB2Object(key: string): Promise<{ sizeBytes: number; contentType?: string } | null> {
