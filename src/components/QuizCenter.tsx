@@ -2,11 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeft,
+  Award,
+  BookOpen,
   Camera,
   CheckCircle2,
   Clock,
   Download,
   Eye,
+  FileCheck,
   FileCheck2,
   FileText,
   FileUp,
@@ -722,6 +725,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   }, [activeQuiz, isProctoringActive, reportProctorViolation, sendWsMessage, subscribeProctoringWs]);
 
   const isQuizProctored = (quiz: OnlineQuiz) => {
+    if (quiz.kioskRequired === false) return false;
     if (quiz.proctoringMode === 'video') return true;
     if (quiz.proctoringMode === 'light') return false;
     return quiz.proctoringRequired === true;
@@ -729,9 +733,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
   const launchExamSession = (quiz: OnlineQuiz, media?: ProctoringMediaBundle) => {
     const useKiosk =
-      Boolean(quiz.kioskRequired) ||
-      quiz.assessmentType === 'KSQ' ||
-      quiz.assessmentType === 'BSQ';
+      quiz.kioskRequired !== false &&
+      (Boolean(quiz.kioskRequired) ||
+        quiz.assessmentType === 'KSQ' ||
+        quiz.assessmentType === 'BSQ');
 
     if (media) {
       camMicStreamRef.current = media.camMicStream;
@@ -846,8 +851,9 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     if (res.uploadedFile) {
       setAttachedDocx(res.uploadedFile);
     }
+    const isPdf = file.name.toLowerCase().endsWith('.pdf');
     if (!title.trim()) {
-      const baseName = file.name.replace(/\.docx$/i, '').replace(/[_-]+/g, ' ').trim();
+      const baseName = file.name.replace(/\.(docx|pdf)$/i, '').replace(/[_-]+/g, ' ').trim();
       if (baseName) setTitle(baseName.slice(0, 120));
     }
 
@@ -855,19 +861,26 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       setQuestionsDraft(
         res.questions.map((q, idx) => ({
           ...q,
-          id: q.id || `qd_docx_${Date.now()}_${idx}`,
+          id: q.id || `qd_doc_${Date.now()}_${idx}`,
           type: q.type === 'open' ? 'open' : 'mcq',
           options: q.type === 'open' ? [] : q.options,
           points: q.points ?? 1,
         }))
       );
       showToast(
-        tr(
-          lang,
-          `${res.questions.length} sual Word (.docx) faylından avtomatik çıxarıldı`,
-          `Из файла Word (.docx) автоматически извлечено вопросов: ${res.questions.length}`,
-          `${res.questions.length} questions automatically extracted from Word (.docx)`
-        ),
+        isPdf
+          ? tr(
+              lang,
+              `${res.questions.length} sual PDF faylından avtomatik çıxarıldı`,
+              `Из файла PDF автоматически извлечено вопросов: ${res.questions.length}`,
+              `${res.questions.length} questions automatically extracted from PDF`
+            )
+          : tr(
+              lang,
+              `${res.questions.length} sual Word (.docx) faylından avtomatik çıxarıldı`,
+              `Из файла Word (.docx) автоматически извлечено вопросов: ${res.questions.length}`,
+              `${res.questions.length} questions automatically extracted from Word (.docx)`
+            ),
         'success'
       );
     } else {
@@ -967,12 +980,12 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       classId,
       durationMinutes: duration,
       assessmentType,
-      kioskRequired: kioskRequired || assessmentType !== 'Practice',
-      proctoringMode,
-      proctoringRequired: proctoringMode === 'video',
-      accessPin: cleanPin || undefined,
-      hasAccessPin: Boolean(cleanPin),
-      syncToJournal: assessmentType !== 'Practice' && syncToJournal,
+      kioskRequired: Boolean(kioskRequired),
+      proctoringMode: kioskRequired ? proctoringMode : 'light',
+      proctoringRequired: Boolean(kioskRequired && proctoringMode === 'video'),
+      accessPin: kioskRequired && cleanPin ? cleanPin : undefined,
+      hasAccessPin: Boolean(kioskRequired && cleanPin),
+      syncToJournal: Boolean(kioskRequired && assessmentType !== 'Practice' && syncToJournal),
       attachmentFileId: attachedDocx?.id,
       attachmentFileName: attachedDocx?.fileName,
       attachmentMimeType: attachedDocx?.mimeType,
@@ -1953,7 +1966,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 <input
                   ref={docxInputRef}
                   type="file"
-                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
                   onChange={handleDocxFileUpload}
                   className="hidden"
                 />
@@ -1966,12 +1979,12 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   <FileUp className="w-4 h-4 text-[#2563EB]" />
                   <span>
                     {docxUploading
-                      ? tr(lang, 'DOCX oxunur...', 'Чтение DOCX...', 'Reading DOCX...')
+                      ? tr(lang, 'Fayl oxunur...', 'Чтение файла...', 'Reading file...')
                       : tr(
                           lang,
-                          'Word (.docx) yüklə (Test / KSQ / BSQ)',
-                          'Загрузить Word (.docx)',
-                          'Import Word (.docx)'
+                          'Word / PDF yüklə (Test / KSQ / BSQ)',
+                          'Загрузить Word / PDF',
+                          'Import Word / PDF'
                         )}
                   </span>
                 </button>
@@ -2014,38 +2027,104 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             )}
 
             {/* Assessment Type Selector */}
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-[#0F172A] dark:text-white">
                 {t('kioskAssessmentTypeLabel')}
               </label>
-              <div className="grid grid-cols-3 gap-2">
-                {(['Practice', 'KSQ', 'BSQ'] as const).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => {
-                      setAssessmentType(type);
-                      if (type === 'BSQ') {
-                        setKioskRequired(true);
-                        setProctoringMode('video');
-                        setSyncToJournal(true);
-                      } else if (type === 'KSQ') {
-                        setKioskRequired(true);
-                        setProctoringMode('light');
-                        setSyncToJournal(true);
-                      } else {
-                        setProctoringMode('light');
-                      }
-                    }}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-colors ${
-                      assessmentType === type
-                        ? 'bg-[#1E3A8A] dark:bg-[#2563EB] border-transparent text-white'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    {type === 'Practice' ? t('kioskPracticeLabel') : `${type} (${t('kioskModeBadge')})`}
-                  </button>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {(
+                  [
+                    {
+                      type: 'Practice' as const,
+                      label: tr(
+                        lang,
+                        'Özünüqiymətləndirmə (Məşq testi)',
+                        'Самооценивание (Тренировочный тест)',
+                        'Self-assessment (Practice test)'
+                      ),
+                      Icon: BookOpen,
+                      activeClass:
+                        'bg-[#1E3A8A] dark:bg-[#2563EB] border-[#1E3A8A] dark:border-[#2563EB] text-white shadow-sm',
+                      iconActiveClass: 'bg-white/15 text-white',
+                      iconIdleClass: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+                    },
+                    {
+                      type: 'KSQ' as const,
+                      label: tr(
+                        lang,
+                        'KSQ (Kiçik Summativ Qiymətləndirmə)',
+                        'KSQ (Малое суммативное оценивание)',
+                        'KSQ (Minor Summative Assessment)'
+                      ),
+                      Icon: FileCheck,
+                      activeClass:
+                        'bg-[#1E3A8A] dark:bg-[#2563EB] border-[#1E3A8A] dark:border-[#2563EB] text-white shadow-sm',
+                      iconActiveClass: 'bg-white/15 text-white',
+                      iconIdleClass: 'bg-blue-50 dark:bg-blue-950/50 text-[#1E3A8A] dark:text-blue-300',
+                    },
+                    {
+                      type: 'BSQ' as const,
+                      label: tr(
+                        lang,
+                        'BSQ (Böyük Summativ Qiymətləndirmə)',
+                        'BSQ (Большое суммативное оценивание)',
+                        'BSQ (Major Summative Assessment)'
+                      ),
+                      Icon: Award,
+                      activeClass:
+                        'bg-[#1E3A8A] dark:bg-[#2563EB] border-[#1E3A8A] dark:border-[#2563EB] text-white shadow-sm',
+                      iconActiveClass: 'bg-white/15 text-white',
+                      iconIdleClass: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300',
+                    },
+                  ]
+                ).map(({ type, label, Icon, activeClass, iconActiveClass, iconIdleClass }) => {
+                  const isActive = assessmentType === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => {
+                        setAssessmentType(type);
+                        if (type === 'BSQ') {
+                          setKioskRequired(true);
+                          setProctoringMode('video');
+                          setSyncToJournal(true);
+                        } else if (type === 'KSQ') {
+                          setKioskRequired(true);
+                          setProctoringMode('light');
+                          setSyncToJournal(true);
+                        } else {
+                          setProctoringMode('light');
+                        }
+                      }}
+                      className={`group flex flex-col items-start gap-2.5 p-3.5 rounded-2xl border text-left transition-all ${
+                        isActive
+                          ? activeClass
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:border-[#2563EB]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/60'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span
+                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                            isActive ? iconActiveClass : iconIdleClass
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <span
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                            isActive
+                              ? 'border-white/80 bg-white text-[#1E3A8A]'
+                              : 'border-slate-300 dark:border-slate-600'
+                          }`}
+                        >
+                          {isActive && <CheckCircle2 className="w-3.5 h-3.5" />}
+                        </span>
+                      </div>
+                      <span className="text-xs font-bold leading-snug">{label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -2109,125 +2188,185 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               </div>
             </div>
 
-            {/* Classroom Kiosk Controls */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    {t('kioskPinLabel')}
-                  </label>
+            {/* Secure Exam Controls */}
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/70 p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="flex items-start gap-3 cursor-pointer select-none">
                   <input
-                    type="text"
-                    maxLength={8}
-                    value={accessPin}
-                    onChange={(e) => setAccessPin(e.target.value)}
-                    placeholder="••••"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
+                    type="checkbox"
+                    checked={kioskRequired}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setKioskRequired(next);
+                      if (!next) {
+                        setProctoringMode('light');
+                      }
+                    }}
+                    className="w-4 h-4 mt-0.5 rounded border-slate-300 dark:border-slate-600 text-[#1E3A8A] focus:ring-[#2563EB] accent-[#1E3A8A]"
                   />
-                </div>
-                <div className="space-y-2 pt-2 sm:pt-4">
-                  <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={kioskRequired}
-                      onChange={(e) => setKioskRequired(e.target.checked)}
-                    />
-                    <span>{t('kioskRequireToggle')}</span>
-                  </label>
-                  {assessmentType !== 'Practice' && (
-                    <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-emerald-700 dark:text-emerald-300">
-                      <input
-                        type="checkbox"
-                        checked={syncToJournal}
-                        onChange={(e) => setSyncToJournal(e.target.checked)}
-                      />
-                      <span>{t('kioskSyncJournalLabel')}</span>
-                    </label>
-                  )}
-                </div>
+                  <div>
+                    <span className="text-xs font-bold text-[#0F172A] dark:text-white flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-[#1E3A8A] dark:text-blue-400" />
+                      {t('kioskRequireToggle')}
+                    </span>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {tr(
+                        lang,
+                        'İmtahan pəncərədən çıxışın qeydə alınması və tam ekran nəzarəti ilə təhlükəsiz aparılır.',
+                        'Экзамен проходит в защищённой среде с контролем выхода из окна и полного экрана.',
+                        'Exam runs in a secure environment with window exit tracking and fullscreen monitoring.'
+                      )}
+                    </p>
+                  </div>
+                </label>
+                <span
+                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${
+                    kioskRequired
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {kioskRequired
+                    ? tr(lang, 'Aktivdir', 'Активен', 'Active')
+                    : tr(lang, 'Bağlıdır', 'Отключён', 'Disabled')}
+                </span>
               </div>
 
-              {/* Smart KSQ / BSQ Proctoring Mode Selector */}
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="text-xs font-bold text-[#0F172A] dark:text-white">
-                  {tr(
-                    lang,
-                    'Proktorinq rejimi (yaddaşa qənaət)',
-                    'Режим прокторинга (экономия памяти)',
-                    'Proctoring mode (storage saving)'
-                  )}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <label
-                    className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
-                      proctoringMode === 'light'
-                        ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="proctoringMode"
-                      value="light"
-                      checked={proctoringMode === 'light'}
-                      onChange={() => setProctoringMode('light')}
-                      className="mt-0.5"
-                    />
-                    <div className="text-xs">
-                      <div className="font-bold text-emerald-800 dark:text-emerald-300">
-                        {tr(
-                          lang,
-                          'Yüngül rejim (Adi KSQ — Defolt)',
-                          'Лёгкий режим (Обычный МСО)',
-                          'Light mode (Standard KSQ — Default)'
-                        )}
-                      </div>
-                      <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                        {tr(
-                          lang,
-                          'Video/ekran yazısı yoxdur (sıfır yaddaş). Yalnız vaxt limiti və səhifədən çıxma xəbərdarlığı.',
-                          'Без видео и экрана (0 МБ). Только таймер и контроль вкладок.',
-                          'No video/screen recording (zero storage). Timer and tab-switch warnings only.'
-                        )}
-                      </div>
+              {/* Sub-controls open ONLY when secure exam mode is active */}
+              {kioskRequired && (
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        {t('kioskPinLabel')}
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={8}
+                        value={accessPin}
+                        onChange={(e) => setAccessPin(e.target.value)}
+                        placeholder="••••"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs tracking-widest focus:outline-none focus:border-[#2563EB]"
+                      />
                     </div>
-                  </label>
-                  <label
-                    className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
-                      proctoringMode === 'video'
-                        ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/30'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="proctoringMode"
-                      value="video"
-                      checked={proctoringMode === 'video'}
-                      onChange={() => setProctoringMode('video')}
-                      className="mt-0.5"
-                    />
-                    <div className="text-xs">
-                      <div className="font-bold text-[#1E3A8A] dark:text-blue-300">
+                    {assessmentType !== 'Practice' && (
+                      <div className="sm:pt-5">
+                        <label className="flex items-start gap-2.5 text-xs font-medium cursor-pointer text-emerald-700 dark:text-emerald-300 leading-snug">
+                          <input
+                            type="checkbox"
+                            checked={syncToJournal}
+                            onChange={(e) => setSyncToJournal(e.target.checked)}
+                            className="mt-0.5 accent-emerald-600"
+                          />
+                          <span>{t('kioskSyncJournalLabel')}</span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Exam Supervision Mode Selector */}
+                  <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800/70 space-y-2.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-white">
+                      <span>
                         {tr(
                           lang,
-                          'Video proktorinq (Nəzarətli BSQ)',
-                          'Видео-прокторинг (Контроль БСО)',
-                          'Video proctoring (Monitored BSQ)'
+                          'İmtahan nəzarət rejimi',
+                          'Режим контроля экзамена',
+                          'Exam supervision mode'
                         )}
-                      </div>
-                      <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                        {tr(
-                          lang,
-                          'Kamera, səs və ekran paylaşımı aktiv olur; qeyd Backblaze B2-yə yüklənir (30 gün sonra silinir).',
-                          'Камера, звук и экран записываются в Backblaze B2 (хранение 30 дней).',
-                          'Camera, mic, and screen recorded to Backblaze B2 (auto-deleted after 30 days).'
-                        )}
-                      </div>
+                      </span>
                     </div>
-                  </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label
+                        className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                          proctoringMode === 'light'
+                            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 ring-1 ring-emerald-500/20'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="proctoringMode"
+                          value="light"
+                          checked={proctoringMode === 'light'}
+                          onChange={() => setProctoringMode('light')}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                            proctoringMode === 'light'
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          <ShieldCheck className="w-4 h-4" />
+                        </span>
+                        <div className="text-xs min-w-0">
+                          <div className="font-bold text-[#0F172A] dark:text-white">
+                            {tr(
+                              lang,
+                              'Standart nəzarət',
+                              'Стандартный контроль',
+                              'Standard monitoring'
+                            )}
+                          </div>
+                          <div className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 mt-1">
+                            {tr(
+                              lang,
+                              'Vaxt limiti və səhifədən çıxışa avtomatik nəzarət aktivdir. Kamera və səs qeydi aparılmır.',
+                              'Активны ограничение времени и автоматический контроль выхода из окна. Запись камеры и звука не ведётся.',
+                              'Time limit and automatic window-exit monitoring are active. No camera or audio recording is taken.'
+                            )}
+                          </div>
+                        </div>
+                      </label>
+                      <label
+                        className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                          proctoringMode === 'video'
+                            ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/30 ring-1 ring-[#2563EB]/20'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="proctoringMode"
+                          value="video"
+                          checked={proctoringMode === 'video'}
+                          onChange={() => setProctoringMode('video')}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                            proctoringMode === 'video'
+                              ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                              : 'bg-blue-50 dark:bg-blue-950/50 text-[#1E3A8A] dark:text-blue-400'
+                          }`}
+                        >
+                          <Video className="w-4 h-4" />
+                        </span>
+                        <div className="text-xs min-w-0">
+                          <div className="font-bold text-[#0F172A] dark:text-white">
+                            {tr(
+                              lang,
+                              'Kamera və ekran nəzarəti',
+                              'Контроль камеры и экрана',
+                              'Camera & screen monitoring'
+                            )}
+                          </div>
+                          <div className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 mt-1">
+                            {tr(
+                              lang,
+                              'İmtahan müddətində kamera, mikrofon və ekran paylaşımı aktiv olur; qeydlər təhlükəsiz arxivdə 30 gün saxlanılır.',
+                              'Во время экзамена активны камера, микрофон и демонстрация экрана; записи хранятся в защищённом архиве 30 дней.',
+                              'Camera, microphone, and screen sharing are active during the exam; recordings are kept in the secure archive for 30 days.'
+                            )}
+                          </div>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="space-y-4">
@@ -2621,9 +2760,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               (a) => a.quizId === qz.id && a.studentId === currentUser?.id
             );
             const isKiosk =
-              Boolean(qz.kioskRequired) ||
-              qz.assessmentType === 'KSQ' ||
-              qz.assessmentType === 'BSQ';
+              qz.kioskRequired !== false &&
+              (Boolean(qz.kioskRequired) ||
+                qz.assessmentType === 'KSQ' ||
+                qz.assessmentType === 'BSQ');
             const openCount = qz.questions.filter((q) => q.type === 'open').length;
             return (
               <div

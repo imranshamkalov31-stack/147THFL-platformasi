@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import { Readable } from 'stream';
 import {
@@ -114,15 +115,44 @@ function normalizeEndpoint(raw: string, bucket: string, explicitRegion: string):
   return `${parsed.protocol}//${host}`;
 }
 
+function cleanEnvValue(raw: string | undefined, varName: string): string {
+  const trimmed = (raw || '').trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    warnOnce(
+      `quotes:${varName}`,
+      `[B2] ${varName} ətrafındakı dırnaq işarələri avtomatik təmizləndi. Env dəyişənini dırnaqsız daxil etməyiniz tövsiyə olunur.`
+    );
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 function getB2Config(): B2Config | null {
-  const bucket = (process.env['B2_BUCKET_NAME'] || '').trim();
-  const endpointRaw = (process.env['B2_ENDPOINT'] || '').trim();
-  const explicitRegion = (process.env['B2_REGION'] || '').trim();
-  const keyId = (process.env['B2_KEY_ID'] || '').trim();
-  const applicationKey = (process.env['B2_APPLICATION_KEY'] || '').trim();
+  const bucket = cleanEnvValue(process.env['B2_BUCKET_NAME'], 'B2_BUCKET_NAME');
+  const endpointRaw = cleanEnvValue(process.env['B2_ENDPOINT'], 'B2_ENDPOINT');
+  const explicitRegion = cleanEnvValue(process.env['B2_REGION'], 'B2_REGION');
+  const keyId = cleanEnvValue(process.env['B2_KEY_ID'], 'B2_KEY_ID');
+  const applicationKey = cleanEnvValue(process.env['B2_APPLICATION_KEY'], 'B2_APPLICATION_KEY');
 
   if (!bucket || !endpointRaw || !keyId || !applicationKey) {
     return null;
+  }
+
+  if (/^K00\d/i.test(keyId) && /^00\d/i.test(applicationKey)) {
+    warnOnce(
+      'swapped-keys',
+      '[B2] B2_KEY_ID və B2_APPLICATION_KEY yerləri dəyişik görünür (keyID adətən "00...", applicationKey isə "K00..." ilə başlayır).'
+    );
+  }
+  if (/\s/.test(keyId) || /\s/.test(applicationKey)) {
+    warnOnce(
+      'ws-in-keys',
+      '[B2] B2_KEY_ID və ya B2_APPLICATION_KEY daxilində boşluq/sətir sonu simvolu aşkarlandı.'
+    );
   }
 
   const endpoint = normalizeEndpoint(endpointRaw, bucket, explicitRegion);
@@ -155,9 +185,17 @@ function formatB2Error(err: unknown, config?: B2Config | null): string {
 
   const isXmlParseErr =
     message.includes('XML parse error') || message.includes('Deserialization error');
-  const hint = isXmlParseErr
-    ? ' (B2_ENDPOINT dəyərini "https://s3.<region>.backblazeb2.com" formatında, bucket adı və əlavə yol olmadan təyin edin; B2_KEY_ID və B2_APPLICATION_KEY isə S3 uyğun Application Key olmalıdır.)'
-    : '';
+  const isSignatureErr =
+    /signature/i.test(message) || message.includes('SignatureDoesNotMatch') || statusCode === 403;
+
+  let hint = '';
+  if (isXmlParseErr) {
+    hint =
+      ' (B2_ENDPOINT dəyərini "https://s3.<region>.backblazeb2.com" formatında, bucket adı və əlavə yol olmadan təyin edin; B2_KEY_ID və B2_APPLICATION_KEY isə S3 uyğun Application Key olmalıdır.)';
+  } else if (isSignatureErr) {
+    hint =
+      ' (B2_KEY_ID və B2_APPLICATION_KEY dəyərlərini yoxlayın: Master Key deyil, bu bucket üçün yaradılmış eyni Application Key cütü olmalıdır, yerləri dəyişik olmamalıdır, ətrafında dırnaq/boşluq qalmamalıdır və "listFiles / readFiles / writeFiles / deleteFiles" icazələri aktiv olmalıdır. Əgər açar köhnəlibsə Backblaze-də yeni Application Key yaradıb env dəyişənlərini yeniləyin.)';
+  }
 
   return `${message}${metaParts.length ? ` [${metaParts.join(', ')}]` : ''}${hint}`;
 }
@@ -174,7 +212,8 @@ function getS3Client(): { client: S3Client; config: B2Config } | null {
   const config = getB2Config();
   if (!config) return null;
 
-  const sig = `${config.bucket}|${config.endpoint}|${config.region}|${config.keyId}`;
+  const secretHash = crypto.createHash('sha256').update(config.applicationKey).digest('hex').slice(0, 12);
+  const sig = `${config.bucket}|${config.endpoint}|${config.region}|${config.keyId}|${secretHash}`;
   if (s3Client && cachedSignature === sig) {
     return { client: s3Client, config };
   }

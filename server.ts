@@ -119,7 +119,7 @@ import {
   signPortalSessionToken,
 } from './src/middleware/auth.ts';
 import { scoreToFivePointGrade } from './src/utils/grading.ts';
-import { parseDocxQuizBuffer } from './src/utils/docxQuizParser.ts';
+import { parseQuizDocumentBuffer } from './src/utils/docxQuizParser.ts';
 import {
   isValidEmail,
   isValidId,
@@ -2242,7 +2242,7 @@ export async function createConfiguredApp() {
     }
   );
 
-  // Quizzes, Word (.docx) import, PIN verification, Review, Kiosk Attempts & Manual Grading
+  // Quizzes, Word (.docx) & PDF (.pdf) import, PIN verification, Review, Kiosk Attempts & Manual Grading
   app.post(
     '/api/school/quizzes/parse-docx',
     requireAuth,
@@ -2251,6 +2251,7 @@ export async function createConfiguredApp() {
       try {
         const body = (req.body || {}) as { fileId?: string; fileName?: string; dataBase64?: string };
         let buf: Buffer;
+        let resolvedFileName = '';
 
         if (typeof body.fileId === 'string' && body.fileId.trim()) {
           if (!isValidId(body.fileId.trim())) {
@@ -2259,7 +2260,7 @@ export async function createConfiguredApp() {
           }
           const payload = await dbGetUploadedFilePayload(body.fileId.trim());
           if (!payload) {
-            res.status(404).json({ error: 'Yüklənmiş .docx faylı tapılmadı.' });
+            res.status(404).json({ error: 'Yüklənmiş fayl tapılmadı.' });
             return;
           }
           if (
@@ -2269,15 +2270,22 @@ export async function createConfiguredApp() {
             res.status(403).json({ error: 'Bu faylı oxumaq icazəniz yoxdur.' });
             return;
           }
-          if (!payload.file.fileName.toLowerCase().endsWith('.docx')) {
-            res.status(400).json({ error: 'Zəhmət olmasa yalnız .docx (Word) faylı seçin.' });
+          resolvedFileName = payload.file.fileName;
+          const lowerName = resolvedFileName.toLowerCase();
+          if (!lowerName.endsWith('.docx') && !lowerName.endsWith('.pdf')) {
+            res
+              .status(400)
+              .json({ error: 'Zəhmət olmasa yalnız .docx (Word) və ya .pdf faylı seçin.' });
             return;
           }
           buf = payload.buffer;
         } else {
-          const fileName = sanitizePlainText(body.fileName, { maxLength: 160 });
-          if (!fileName.toLowerCase().endsWith('.docx')) {
-            res.status(400).json({ error: 'Zəhmət olmasa yalnız .docx (Word) faylı seçin.' });
+          resolvedFileName = sanitizePlainText(body.fileName, { maxLength: 160 });
+          const lowerName = resolvedFileName.toLowerCase();
+          if (!lowerName.endsWith('.docx') && !lowerName.endsWith('.pdf')) {
+            res
+              .status(400)
+              .json({ error: 'Zəhmət olmasa yalnız .docx (Word) və ya .pdf faylı seçin.' });
             return;
           }
           if (typeof body.dataBase64 !== 'string' || !body.dataBase64.trim()) {
@@ -2294,14 +2302,20 @@ export async function createConfiguredApp() {
           buf = Buffer.from(strippedBase64.replace(/\s+/g, ''), 'base64');
         }
 
-        if (buf.length === 0 || buf.length > 200 * 1024 * 1024) {
+        if (buf.length === 0) {
+          res.status(400).json({
+            error: 'Fayl məzmunu boşdur və ya yaddaşdan oxuna bilmədi. Zəhmət olmasa yenidən yükləyin.',
+          });
+          return;
+        }
+        if (buf.length > 200 * 1024 * 1024) {
           res.status(400).json({ error: 'Fayl ölçüsü maksimum 200 MB ola bilər.' });
           return;
         }
-        const parsed = await parseDocxQuizBuffer(buf);
+        const parsed = await parseQuizDocumentBuffer(buf, resolvedFileName);
         res.json({ ok: true, ...parsed });
       } catch (err) {
-        const message = err instanceof Error ? err.message : '.docx faylı oxunmadı.';
+        const message = err instanceof Error ? err.message : 'Fayl oxunmadı.';
         res.status(400).json({ error: message });
       }
     }

@@ -60,10 +60,21 @@ import { sanitizePlainText } from '../utils/sanitize';
 
 const THEME_KEY = 'thfl147_theme_v1';
 const LANG_KEY = 'thfl147_lang_v1';
+const AUTH_TOKEN_KEY = 'thfl147_auth_token';
+
+function readStoredAuthToken(): string | null {
+  try {
+    const raw = localStorage.getItem(AUTH_TOKEN_KEY);
+    return raw && raw.trim() ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
 
 interface SchoolContextValue {
   state: SchoolState;
   currentUser: SchoolUser | null;
+  isAuthChecking: boolean;
   theme: 'light' | 'dark';
   lang: AppLanguage;
   setLang: (lang: AppLanguage) => void;
@@ -382,8 +393,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [state, setState] = useState<SchoolState>(INITIAL_PUBLIC_SCHOOL_STATE);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
-  // Auth bearer token stays strictly in React memory (never persisted to localStorage)
-  const authTokenRef = useRef<string | null>(null);
+  const initialStoredToken = readStoredAuthToken();
+  const authTokenRef = useRef<string | null>(initialStoredToken);
+  const [isAuthChecking, setIsAuthChecking] = useState<boolean>(() => Boolean(initialStoredToken));
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -543,14 +555,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [apiRequest, showToast]
   );
 
-  // Hydrate public homepage data, cabinets, and news from backend on mount
+  // Hydrate public homepage data and restore persistent authenticated session on mount
   useEffect(() => {
     let cancelled = false;
+    let sessionRestored = false;
+
     (async () => {
       try {
         const res = await fetch('/api/public/bootstrap');
         const snapshot = res.ok ? ((await res.json()) as Partial<SchoolState>) : null;
-        if (!cancelled && snapshot) {
+        if (!cancelled && !sessionRestored && snapshot) {
           setState((prev) => ({
             ...prev,
             classes: snapshot.classes || prev.classes,
@@ -571,6 +585,66 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         // Fallback smoothly to initial seed if server warming up
       }
     })();
+
+    const storedToken = authTokenRef.current;
+    if (storedToken) {
+      (async () => {
+        const maxAttempts = 3;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (cancelled) return;
+          try {
+            const res = await fetch('/api/school/state', {
+              method: 'GET',
+              headers: {
+                Authorization: `Bearer ${storedToken}`,
+              },
+            });
+            if (cancelled) return;
+
+            if (res.status === 401 || res.status === 403) {
+              authTokenRef.current = null;
+              try {
+                localStorage.removeItem(AUTH_TOKEN_KEY);
+              } catch {
+                // ignore
+              }
+              setCurrentUserId(null);
+              setIsAuthChecking(false);
+              return;
+            }
+
+            if (res.ok) {
+              const data = (await res.json().catch(() => ({}))) as {
+                user?: SchoolUser;
+                state?: SchoolState;
+              };
+              if (!cancelled && data.user && data.state) {
+                sessionRestored = true;
+                setState(data.state);
+                setCurrentUserId(data.user.id);
+                setIsAuthChecking(false);
+                return;
+              }
+            }
+
+            if (attempt < maxAttempts) {
+              await new Promise((r) => setTimeout(r, attempt * 1200));
+            }
+          } catch {
+            // Network or cold-start error: preserve token in localStorage and retry
+            if (attempt < maxAttempts) {
+              await new Promise((r) => setTimeout(r, attempt * 1200));
+            }
+          }
+        }
+        if (!cancelled) {
+          setIsAuthChecking(false);
+        }
+      })();
+    } else {
+      setIsAuthChecking(false);
+    }
+
     return () => {
       cancelled = true;
     };
@@ -770,8 +844,14 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           };
         }
         authTokenRef.current = data.token;
+        try {
+          localStorage.setItem(AUTH_TOKEN_KEY, data.token);
+        } catch {
+          // ignore
+        }
         setState(data.state);
         setCurrentUserId(data.user.id);
+        setIsAuthChecking(false);
         showToast(`Xoş gəldiniz, ${data.user.fullName}`, 'success');
         return { ok: true };
       } catch {
@@ -804,8 +884,14 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           return false;
         }
         authTokenRef.current = data.token;
+        try {
+          localStorage.setItem(AUTH_TOKEN_KEY, data.token);
+        } catch {
+          // ignore
+        }
         setState(data.state);
         setCurrentUserId(data.user.id);
+        setIsAuthChecking(false);
         showToast(`${data.user.fullName} hesabına daxil olundu`, 'success');
         return true;
       } catch {
@@ -818,7 +904,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const logout = useCallback(() => {
     authTokenRef.current = null;
+    try {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    } catch {
+      // ignore
+    }
     setCurrentUserId(null);
+    setIsAuthChecking(false);
 
     // Close active WebSocket connection immediately
     if (wsRef.current) {
@@ -2980,8 +3072,14 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
       error?: string;
     }> => {
-      if (!file.name.toLowerCase().endsWith('.docx')) {
-        const msg = 'Zəhmət olmasa yalnız .docx (Word) faylı seçin.';
+      const lowerName = file.name.toLowerCase();
+      if (!lowerName.endsWith('.docx') && !lowerName.endsWith('.pdf')) {
+        const msg = 'Zəhmət olmasa yalnız .docx (Word) və ya .pdf faylı seçin.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+      if (file.size <= 0) {
+        const msg = 'Fayl məzmunu boşdur.';
         showToast(msg, 'error');
         return { ok: false, error: msg };
       }
@@ -3015,7 +3113,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         };
 
         if (!parseRes.ok || !parsedData.ok) {
-          const msg = parsedData.error || '.docx faylı oxunmadı.';
+          const msg = parsedData.error || 'Fayl oxunmadı.';
           showToast(msg, 'error');
           return { ok: false, error: msg };
         }
@@ -3033,7 +3131,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
         };
       } catch {
-        const msg = '.docx faylı emal edilərkən xəta baş verdi.';
+        const msg = 'Fayl emal edilərkən xəta baş verdi.';
         showToast(msg, 'error');
         return { ok: false, error: msg };
       }
@@ -3392,6 +3490,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     () => ({
       state,
       currentUser,
+      isAuthChecking,
       theme,
       lang,
       setLang,
@@ -3477,6 +3576,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [
       state,
       currentUser,
+      isAuthChecking,
       theme,
       lang,
       setLang,

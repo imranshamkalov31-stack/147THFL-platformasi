@@ -160,9 +160,9 @@ export const ProctoringRecordingsPanel: React.FC = () => {
         activeRec?.videoExpired
           ? tr(
               lang,
-              'Bu video fayl 30 gün tamam olduğu üçün Backblaze B2 yaddaşından avtomatik silinib.',
-              'Это видео было автоматически удалено из Backblaze B2 через 30 дней.',
-              'This video was automatically deleted from Backblaze B2 after 30 days.'
+              'Bu video fayl 30 gün tamam olduğu üçün təhlükəsiz arxivdən avtomatik silinib.',
+              'Эта видеозапись была автоматически удалена из защищённого архива по истечении 30 дней.',
+              'This video recording was automatically removed from the secure archive after 30 days.'
             )
           : ''
       );

@@ -7,7 +7,7 @@ if (process.env.SEED_ADMIN_PASSWORD && legacyAdminPlaceholders.has(process.env.S
 dotenv.config();
 
 // server.ts
-import crypto3 from "crypto";
+import crypto4 from "crypto";
 import express from "express";
 import compression from "compression";
 import fs3 from "fs";
@@ -364,6 +364,7 @@ async function pbSyncCollectionRecords(collectionName, items, mapExtraFields) {
 }
 
 // src/services/b2Storage.ts
+import crypto from "crypto";
 import fs from "fs";
 import { Readable } from "stream";
 import {
@@ -375,14 +376,27 @@ import {
   PutObjectCommand,
   S3Client
 } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 var PROCTORING_PREFIX = "proctoring/";
 var THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1e3;
 var CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1e3;
 var s3Client = null;
 var cachedSignature = "";
 var cleanupTimer = null;
-function extractRegionFromEndpoint(endpoint) {
-  const explicit = (process.env["B2_REGION"] || "").trim();
+var loggedEndpointWarnings = /* @__PURE__ */ new Set();
+function warnOnce(key, message) {
+  if (loggedEndpointWarnings.has(key)) return;
+  loggedEndpointWarnings.add(key);
+  console.warn(message);
+}
+function sanitizeRegion(raw) {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return "";
+  const match = trimmed.match(/([a-z]{2}-[a-z0-9-]+-\d+)/);
+  return match?.[1] || "";
+}
+function extractRegionFromEndpoint(endpoint, explicitRegion) {
+  const explicit = sanitizeRegion(explicitRegion);
   if (explicit) return explicit;
   const match = endpoint.match(/s3\.([a-z0-9-]+)\.backblazeb2\.com/i);
   if (match?.[1]) return match[1].toLowerCase();
@@ -396,52 +410,86 @@ function normalizeEndpoint(raw, bucket, explicitRegion) {
   try {
     parsed = new URL(withScheme);
   } catch {
-    console.warn(`[B2] B2_ENDPOINT d\xFCzg\xFCn URL deyil: "${trimmed}".`);
+    warnOnce(`invalid:${trimmed}`, `[B2] B2_ENDPOINT d\xFCzg\xFCn URL deyil: "${trimmed}".`);
     return "";
   }
   let host = parsed.host.toLowerCase();
   const bucketLower = bucket.trim().toLowerCase();
+  const cleanRegion = sanitizeRegion(explicitRegion);
   if (bucketLower && host.startsWith(`${bucketLower}.s3.`)) {
     host = host.slice(bucketLower.length + 1);
-    console.info(`[B2] B2_ENDPOINT virtual-host prefiksind\u0259n t\u0259mizl\u0259ndi: ${parsed.protocol}//${host}`);
+    warnOnce(
+      `vhost:${host}`,
+      `[B2] B2_ENDPOINT virtual-host prefiksind\u0259n t\u0259mizl\u0259ndi: ${parsed.protocol}//${host}`
+    );
   } else if (/^[^.]+\.s3\.[a-z0-9-]+\.backblazeb2\.com$/i.test(host) && !host.startsWith("s3.")) {
     host = host.replace(/^[^.]+\.(s3\.)/i, "$1");
-    console.info(`[B2] B2_ENDPOINT S3 host format\u0131na \xE7evrildi: ${parsed.protocol}//${host}`);
+    warnOnce(
+      `vhost-generic:${host}`,
+      `[B2] B2_ENDPOINT S3 host format\u0131na \xE7evrildi: ${parsed.protocol}//${host}`
+    );
   }
-  if (/^(api\d*|f\d+)\.backblazeb2\.com$/i.test(host)) {
-    if (explicitRegion) {
-      const derived = `${parsed.protocol}//s3.${explicitRegion.toLowerCase()}.backblazeb2.com`;
-      console.warn(
-        `[B2] B2_ENDPOINT olaraq native Backblaze \xFCnvan\u0131 (${host}) verilib. B2_REGION \u0259sas\u0131nda S3 endpoint istifad\u0259 olunur: ${derived}`
+  const isNonS3BackblazeHost = /^(?:www\.|s3\.|api\d*\.|f\d+\.)?backblazeb2\.com$/i.test(host);
+  if (isNonS3BackblazeHost) {
+    if (cleanRegion) {
+      const derived = `https://s3.${cleanRegion}.backblazeb2.com`;
+      warnOnce(
+        `derived:${host}:${derived}`,
+        `[B2] B2_ENDPOINT olaraq S3 olmayan Backblaze \xFCnvan\u0131 (${host}) verilib. B2_REGION \u0259sas\u0131nda S3 endpoint avtomatik istifad\u0259 olunur: ${derived}`
       );
       return derived;
     }
-    console.warn(
-      `[B2] B2_ENDPOINT olaraq native Backblaze \xFCnvan\u0131 (${host}) verilib. Z\u0259hm\u0259t olmasa S3 uy\u011Fun endpoint t\u0259yin edin (m\u0259s: https://s3.us-east-005.backblazeb2.com).`
+    warnOnce(
+      `missing-region:${host}`,
+      `[B2] B2_ENDPOINT olaraq S3 olmayan Backblaze \xFCnvan\u0131 (${host}) verilib v\u0259 B2_REGION t\u0259yin edilm\u0259yib. Z\u0259hm\u0259t olmasa S3 endpoint t\u0259yin edin (m\u0259s: https://s3.eu-central-003.backblazeb2.com).`
     );
     return "";
   }
   if (parsed.pathname && parsed.pathname !== "/") {
-    console.info(
+    warnOnce(
+      `path:${host}:${parsed.pathname}`,
       `[B2] B2_ENDPOINT i\xE7ind\u0259ki \u0259lav\u0259 yol (${parsed.pathname}) \xE7\u0131xar\u0131ld\u0131: ${parsed.protocol}//${host}`
     );
   }
   return `${parsed.protocol}//${host}`;
 }
+function cleanEnvValue(raw, varName) {
+  const trimmed = (raw || "").trim();
+  if (trimmed.length >= 2 && (trimmed.startsWith('"') && trimmed.endsWith('"') || trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    warnOnce(
+      `quotes:${varName}`,
+      `[B2] ${varName} \u0259traf\u0131ndak\u0131 d\u0131rnaq i\u015Far\u0259l\u0259ri avtomatik t\u0259mizl\u0259ndi. Env d\u0259yi\u015F\u0259nini d\u0131rnaqs\u0131z daxil etm\u0259yiniz t\xF6vsiy\u0259 olunur.`
+    );
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
 function getB2Config() {
-  const bucket = (process.env["B2_BUCKET_NAME"] || "").trim();
-  const endpointRaw = (process.env["B2_ENDPOINT"] || "").trim();
-  const explicitRegion = (process.env["B2_REGION"] || "").trim();
-  const keyId = (process.env["B2_KEY_ID"] || "").trim();
-  const applicationKey = (process.env["B2_APPLICATION_KEY"] || "").trim();
+  const bucket = cleanEnvValue(process.env["B2_BUCKET_NAME"], "B2_BUCKET_NAME");
+  const endpointRaw = cleanEnvValue(process.env["B2_ENDPOINT"], "B2_ENDPOINT");
+  const explicitRegion = cleanEnvValue(process.env["B2_REGION"], "B2_REGION");
+  const keyId = cleanEnvValue(process.env["B2_KEY_ID"], "B2_KEY_ID");
+  const applicationKey = cleanEnvValue(process.env["B2_APPLICATION_KEY"], "B2_APPLICATION_KEY");
   if (!bucket || !endpointRaw || !keyId || !applicationKey) {
     return null;
+  }
+  if (/^K00\d/i.test(keyId) && /^00\d/i.test(applicationKey)) {
+    warnOnce(
+      "swapped-keys",
+      '[B2] B2_KEY_ID v\u0259 B2_APPLICATION_KEY yerl\u0259ri d\u0259yi\u015Fik g\xF6r\xFCn\xFCr (keyID ad\u0259t\u0259n "00...", applicationKey is\u0259 "K00..." il\u0259 ba\u015Flay\u0131r).'
+    );
+  }
+  if (/\s/.test(keyId) || /\s/.test(applicationKey)) {
+    warnOnce(
+      "ws-in-keys",
+      "[B2] B2_KEY_ID v\u0259 ya B2_APPLICATION_KEY daxilind\u0259 bo\u015Fluq/s\u0259tir sonu simvolu a\u015Fkarland\u0131."
+    );
   }
   const endpoint = normalizeEndpoint(endpointRaw, bucket, explicitRegion);
   if (!endpoint) {
     return null;
   }
-  const region = extractRegionFromEndpoint(endpoint);
+  const region = extractRegionFromEndpoint(endpoint, explicitRegion);
   return { bucket, endpoint, region, keyId, applicationKey };
 }
 function formatB2Error(err, config) {
@@ -455,7 +503,13 @@ function formatB2Error(err, config) {
   if (statusCode) metaParts.push(`HTTP ${statusCode}`);
   if (contentType) metaParts.push(`content-type=${contentType}`);
   const isXmlParseErr = message.includes("XML parse error") || message.includes("Deserialization error");
-  const hint = isXmlParseErr ? ' (B2_ENDPOINT d\u0259y\u0259rini "https://s3.<region>.backblazeb2.com" format\u0131nda, bucket ad\u0131 v\u0259 \u0259lav\u0259 yol olmadan t\u0259yin edin; B2_KEY_ID v\u0259 B2_APPLICATION_KEY is\u0259 S3 uy\u011Fun Application Key olmal\u0131d\u0131r.)' : "";
+  const isSignatureErr = /signature/i.test(message) || message.includes("SignatureDoesNotMatch") || statusCode === 403;
+  let hint = "";
+  if (isXmlParseErr) {
+    hint = ' (B2_ENDPOINT d\u0259y\u0259rini "https://s3.<region>.backblazeb2.com" format\u0131nda, bucket ad\u0131 v\u0259 \u0259lav\u0259 yol olmadan t\u0259yin edin; B2_KEY_ID v\u0259 B2_APPLICATION_KEY is\u0259 S3 uy\u011Fun Application Key olmal\u0131d\u0131r.)';
+  } else if (isSignatureErr) {
+    hint = ' (B2_KEY_ID v\u0259 B2_APPLICATION_KEY d\u0259y\u0259rl\u0259rini yoxlay\u0131n: Master Key deyil, bu bucket \xFC\xE7\xFCn yarad\u0131lm\u0131\u015F eyni Application Key c\xFCt\xFC olmal\u0131d\u0131r, yerl\u0259ri d\u0259yi\u015Fik olmamal\u0131d\u0131r, \u0259traf\u0131nda d\u0131rnaq/bo\u015Fluq qalmamal\u0131d\u0131r v\u0259 "listFiles / readFiles / writeFiles / deleteFiles" icaz\u0259l\u0259ri aktiv olmal\u0131d\u0131r. \u018Fg\u0259r a\xE7ar k\xF6hn\u0259libs\u0259 Backblaze-d\u0259 yeni Application Key yarad\u0131b env d\u0259yi\u015F\u0259nl\u0259rini yenil\u0259yin.)';
+  }
   return `${message}${metaParts.length ? ` [${metaParts.join(", ")}]` : ""}${hint}`;
 }
 function isB2Configured() {
@@ -464,7 +518,8 @@ function isB2Configured() {
 function getS3Client() {
   const config = getB2Config();
   if (!config) return null;
-  const sig = `${config.bucket}|${config.endpoint}|${config.region}|${config.keyId}`;
+  const secretHash = crypto.createHash("sha256").update(config.applicationKey).digest("hex").slice(0, 12);
+  const sig = `${config.bucket}|${config.endpoint}|${config.region}|${config.keyId}|${secretHash}`;
   if (s3Client && cachedSignature === sig) {
     return { client: s3Client, config };
   }
@@ -559,6 +614,23 @@ async function getB2ObjectStream(key, rangeHeader) {
     }
     throw err;
   }
+}
+async function getB2PresignedDownloadUrl(key, options) {
+  const ctx = getS3Client();
+  if (!ctx || !key) return null;
+  const normalizedType = (options?.contentType || "").split(";")[0].trim().toLowerCase();
+  const isMedia = normalizedType.startsWith("video/") || normalizedType.startsWith("audio/");
+  const useInline = Boolean(options?.inline || isMedia);
+  const safeFileName = (options?.fileName || "file").replace(/[\r\n"\\]/g, "_");
+  const disposition = useInline ? `inline; filename*=UTF-8''${encodeURIComponent(safeFileName)}` : `attachment; filename*=UTF-8''${encodeURIComponent(safeFileName)}`;
+  const command = new GetObjectCommand({
+    Bucket: ctx.config.bucket,
+    Key: key,
+    ResponseContentDisposition: disposition,
+    ...normalizedType ? { ResponseContentType: normalizedType } : {}
+  });
+  const expiresIn = Math.max(60, Math.min(3600, Math.round(options?.expiresInSec ?? 900)));
+  return getSignedUrl(ctx.client, command, { expiresIn });
 }
 async function deleteB2Object(key) {
   const ctx = getS3Client();
@@ -664,7 +736,7 @@ function startProctoringCleanupScheduler(onDeletedKeys) {
 }
 
 // src/db/schoolStore.ts
-import crypto from "crypto";
+import crypto2 from "crypto";
 import fs2 from "fs";
 import path from "path";
 
@@ -1919,7 +1991,7 @@ var INITIAL_SCHOOL_STATE = {
     },
     {
       id: "quiz_bsq_10a",
-      title: "I Yar\u0131mil BSQ \u2014 \u0130nformatika v\u0259 Alqoritml\u0259r (Kiosk)",
+      title: "I Yar\u0131mil BSQ \u2014 \u0130nformatika v\u0259 Alqoritml\u0259r",
       subject: "\u0130nformatika",
       classId: "10A_Az",
       durationMinutes: 20,
@@ -2179,7 +2251,7 @@ var INITIAL_SCHOOL_STATE = {
       requesterRole: "teacher",
       classId: "10A_Az",
       date: "2026-12-19",
-      details: "I v\u0259 IV qrup blok proqram\u0131 \xFCzr\u0259 25 suall\u0131q s\u0131naq imtahan\u0131 v\u0259 sinif Kiosk n\u0259zar\u0259ti \xFC\xE7\xFCn icaz\u0259.",
+      details: "I v\u0259 IV qrup blok proqram\u0131 \xFCzr\u0259 25 suall\u0131q s\u0131naq imtahan\u0131 v\u0259 t\u0259hl\xFCk\u0259siz imtahan n\u0259zar\u0259ti \xFC\xE7\xFCn icaz\u0259.",
       status: "G\xF6zl\u0259m\u0259d\u0259",
       createdAt: "2026-12-09 11:20"
     },
@@ -2245,7 +2317,7 @@ var INITIAL_SCHOOL_STATE = {
       period: 2,
       teacherId: "u_teacher_1",
       teacherName: "Quliyeva Sevinc",
-      purpose: "10A Az \xB7 Onlayn Riyaziyyat KSQ Kiosk s\u0131na\u011F\u0131",
+      purpose: "10A Az \xB7 Onlayn Riyaziyyat KSQ s\u0131naq imtahan\u0131",
       status: "T\u0259sdiql\u0259ndi",
       createdAt: "2026-12-08 12:00"
     },
@@ -2412,14 +2484,14 @@ function resolveServerQuizPin(quizId) {
 // src/db/schoolStore.ts
 function scryptAsync(password, salt, keylen) {
   return new Promise((resolve, reject) => {
-    crypto.scrypt(password, salt, keylen, (err, derivedKey) => {
+    crypto2.scrypt(password, salt, keylen, (err, derivedKey) => {
       if (err) reject(err);
       else resolve(derivedKey);
     });
   });
 }
 async function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString("hex");
+  const salt = crypto2.randomBytes(16).toString("hex");
   const hash = (await scryptAsync(password, salt, 64)).toString("hex");
   return `${salt}:${hash}`;
 }
@@ -2429,7 +2501,7 @@ async function verifyPassword(password, stored) {
   const computed = await scryptAsync(password, salt, 64);
   const expected = Buffer.from(expectedHex, "hex");
   if (computed.length !== expected.length) return false;
-  return crypto.timingSafeEqual(computed, expected);
+  return crypto2.timingSafeEqual(computed, expected);
 }
 var DEFAULT_DIRECTOR_NAME = "K\u0259mal\u0259 \u015Eahmirova";
 var STORE_FILE_PATH = path.resolve(process.cwd(), ".data", "portal-store.json");
@@ -3412,7 +3484,7 @@ async function dbGetParentMessageById(id) {
 }
 async function dbCreateUser(user) {
   const data = getStore();
-  const rawPassword = user.password && user.password.trim().length >= 8 ? user.password : crypto.randomBytes(18).toString("base64url");
+  const rawPassword = user.password && user.password.trim().length >= 8 ? user.password : crypto2.randomBytes(18).toString("base64url");
   data.passwordHashes[user.id] = await hashPassword(rawPassword);
   const storedUser = {
     ...clone(user),
@@ -3461,7 +3533,7 @@ async function dbBulkCreateUsers(users) {
     const normalizedEmail = u.email.trim().toLowerCase();
     if (existingEmails.has(normalizedEmail)) continue;
     existingEmails.add(normalizedEmail);
-    const rawPassword = u.password && u.password.trim().length >= 8 ? u.password : crypto.randomBytes(18).toString("base64url");
+    const rawPassword = u.password && u.password.trim().length >= 8 ? u.password : crypto2.randomBytes(18).toString("base64url");
     data.passwordHashes[u.id] = await hashPassword(rawPassword);
     data.state.users.unshift({
       ...clone(u),
@@ -4316,6 +4388,37 @@ async function dbGetUploadedFilePayload(id) {
       buffer: Buffer.from(found.dataBase64, "base64")
     };
   }
+  if (found.b2Key) {
+    const MAX_PAYLOAD_BUFFER_BYTES = 200 * 1024 * 1024;
+    try {
+      const b2Res = await getB2ObjectStream(found.b2Key);
+      if (b2Res) {
+        const chunks = [];
+        let totalBytes = 0;
+        for await (const chunk of b2Res.stream) {
+          const bufChunk = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          totalBytes += bufChunk.length;
+          if (totalBytes > MAX_PAYLOAD_BUFFER_BYTES) {
+            b2Res.stream.destroy();
+            throw new Error("Fayl \xF6l\xE7\xFCs\xFC maksimum 200 MB ola bil\u0259r.");
+          }
+          chunks.push(bufChunk);
+        }
+        return {
+          file: clone(found),
+          buffer: Buffer.concat(chunks)
+        };
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes("maksimum")) {
+        throw err;
+      }
+      console.warn(
+        "[B2] Fayl m\u0259zmunu Backblaze B2-d\u0259n oxunmad\u0131:",
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }
   return {
     file: clone(found),
     buffer: Buffer.alloc(0)
@@ -4480,8 +4583,8 @@ async function getSensitiveTermsForUser(user) {
 }
 
 // src/middleware/auth.ts
-import crypto2 from "crypto";
-var EPHEMERAL_SECRET = crypto2.randomBytes(32).toString("hex");
+import crypto3 from "crypto";
+var EPHEMERAL_SECRET = crypto3.randomBytes(32).toString("hex");
 var configuredSessionSecret = (process.env["SESSION_SECRET"] || "").trim();
 if (!configuredSessionSecret || configuredSessionSecret.length < 32) {
   console.warn(
@@ -4490,9 +4593,9 @@ if (!configuredSessionSecret || configuredSessionSecret.length < 32) {
 }
 var getSessionSecret = () => configuredSessionSecret.length >= 32 ? configuredSessionSecret : EPHEMERAL_SECRET;
 function signPortalSessionToken(payload) {
-  const exp = Date.now() + 1e3 * 60 * 60 * 24;
+  const exp = Date.now() + 1e3 * 60 * 60 * 24 * 7;
   const data = Buffer.from(JSON.stringify({ ...payload, exp }), "utf8").toString("base64url");
-  const sig = crypto2.createHmac("sha256", getSessionSecret()).update(data).digest("base64url");
+  const sig = crypto3.createHmac("sha256", getSessionSecret()).update(data).digest("base64url");
   return `thfl.${data}.${sig}`;
 }
 function verifyPortalSessionToken(token) {
@@ -4500,10 +4603,10 @@ function verifyPortalSessionToken(token) {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [, data, sig] = parts;
-  const expectedSig = crypto2.createHmac("sha256", getSessionSecret()).update(data).digest("base64url");
+  const expectedSig = crypto3.createHmac("sha256", getSessionSecret()).update(data).digest("base64url");
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expBuf.length || !crypto2.timingSafeEqual(sigBuf, expBuf)) {
+  if (sigBuf.length !== expBuf.length || !crypto3.timingSafeEqual(sigBuf, expBuf)) {
     return null;
   }
   try {
@@ -4667,6 +4770,7 @@ function scoreToFivePointGrade(score) {
 
 // src/utils/docxQuizParser.ts
 import mammoth from "mammoth";
+import { extractTextItems } from "unpdf";
 var LETTER_TO_INDEX = {
   A: 0,
   \u0410: 0,
@@ -4685,7 +4789,7 @@ function normalizeOptionLetter(raw) {
   return upper in LETTER_TO_INDEX ? LETTER_TO_INDEX[upper] : null;
 }
 function splitInlineOptions(line) {
-  const regex = /(\*?\s*[A-Ea-eАВС]\s*[).])\s*/g;
+  const regex = /(?:^|\s)(\*?[A-Ea-eАВС]\s*[).])\s*/g;
   const matches = Array.from(line.matchAll(regex));
   if (matches.length < 2) return null;
   const items = [];
@@ -4723,15 +4827,71 @@ function parseAnswerKeyBlock(lines) {
   }
   return keyMap;
 }
-async function parseDocxQuizBuffer(buffer) {
-  if (buffer.length < 4 || buffer[0] !== 80 || buffer[1] !== 75) {
-    throw new Error("Fayl d\xFCzg\xFCn Word (.docx) format\u0131nda deyil.");
+async function extractTextFromPdfBuffer(buffer) {
+  const data = Uint8Array.from(buffer);
+  const { items: pages } = await extractTextItems(data);
+  const pageTexts = [];
+  for (const pageItems of pages) {
+    if (!pageItems || pageItems.length === 0) continue;
+    const sorted = [...pageItems].filter((it) => typeof it.str === "string").sort((a, b) => {
+      if (Math.abs(b.y - a.y) > 3.5) return b.y - a.y;
+      return a.x - b.x;
+    });
+    const lines = [];
+    let currentLine = [];
+    let currentY = null;
+    const flushLine = () => {
+      if (currentLine.length === 0) return;
+      currentLine.sort((a, b) => a.x - b.x);
+      let lineStr = "";
+      let prevRight = -Infinity;
+      for (const item of currentLine) {
+        const text = item.str;
+        if (!text) continue;
+        if (lineStr.length > 0 && item.x - prevRight > Math.max(1.5, (item.fontSize || 10) * 0.18)) {
+          lineStr += " ";
+        }
+        lineStr += text;
+        prevRight = Math.max(prevRight, item.x + (item.width || 0));
+      }
+      const trimmed = lineStr.replace(/\s+/g, " ").trim();
+      if (trimmed) lines.push(trimmed);
+      currentLine = [];
+    };
+    for (const item of sorted) {
+      if (!item.str.trim() && !item.hasEOL) continue;
+      if (currentY === null || Math.abs(item.y - currentY) > 3.5) {
+        flushLine();
+        currentY = item.y;
+      }
+      if (item.str) currentLine.push(item);
+      if (item.hasEOL) {
+        flushLine();
+        currentY = null;
+      }
+    }
+    flushLine();
+    if (lines.length > 0) {
+      pageTexts.push(lines.join("\n"));
+    }
   }
-  const extracted = await mammoth.extractRawText({ buffer });
-  const rawText = (extracted.value || "").replace(/\r\n/g, "\n");
+  return pageTexts.join("\n");
+}
+function parseQuizTextToQuestions(rawTextInput, sourceType) {
+  const rawText = rawTextInput.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const lines = rawText.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
   const answerKeyByNumber = parseAnswerKeyBlock(lines);
   const warnings = [];
+  if (sourceType === "pdf" && lines.length === 0) {
+    warnings.push(
+      "PDF fayl\u0131nda se\xE7il\u0259 bil\u0259n m\u0259tn tap\u0131lmad\u0131 (skan olunmu\u015F \u015F\u0259kil PDF ola bil\u0259r). Fayl test\u0259 \u0259lav\u0259 olundu \u2014 suallar\u0131 a\u015Fa\u011F\u0131da \u0259l il\u0259 \u0259lav\u0259 ed\u0259 bil\u0259rsiniz."
+    );
+    return {
+      questions: [],
+      rawTextPreview: "",
+      warnings
+    };
+  }
   const drafts = [];
   let current = null;
   const flushCurrent = () => {
@@ -4834,13 +4994,14 @@ async function parseDocxQuizBuffer(buffer) {
     }
   }
   flushCurrent();
+  const idPrefix = sourceType === "pdf" ? "q_pdf" : "q_docx";
   const questions = drafts.slice(0, 60).map((d, idx) => {
     const cleanText = sanitizePlainText(d.text, { maxLength: 1e3, multiline: true });
     const cleanOpts = d.options.slice(0, 6).map((o) => sanitizePlainText(o, { maxLength: 300 })).filter(Boolean);
     const isOpen = d.isExplicitOpen || cleanOpts.length < 2;
     if (isOpen) {
       return {
-        id: `q_docx_${Date.now()}_${idx}`,
+        id: `${idPrefix}_${Date.now()}_${idx}`,
         type: "open",
         text: cleanText,
         options: [],
@@ -4859,7 +5020,7 @@ async function parseDocxQuizBuffer(buffer) {
       resolvedCorrect = 0;
     }
     return {
-      id: `q_docx_${Date.now()}_${idx}`,
+      id: `${idPrefix}_${Date.now()}_${idx}`,
       type: "mcq",
       text: cleanText,
       options: cleanOpts,
@@ -4878,6 +5039,28 @@ async function parseDocxQuizBuffer(buffer) {
     rawTextPreview: sanitizePlainText(rawText, { maxLength: 4e3, multiline: true }),
     warnings
   };
+}
+async function parseDocxQuizBuffer(buffer) {
+  if (buffer.length < 4 || buffer[0] !== 80 || buffer[1] !== 75) {
+    throw new Error("Fayl d\xFCzg\xFCn Word (.docx) format\u0131nda deyil.");
+  }
+  const extracted = await mammoth.extractRawText({ buffer });
+  return parseQuizTextToQuestions(extracted.value || "", "docx");
+}
+async function parsePdfQuizBuffer(buffer) {
+  const headerSlice = buffer.subarray(0, Math.min(buffer.length, 1024));
+  if (buffer.length < 5 || !headerSlice.includes(Buffer.from("%PDF-"))) {
+    throw new Error("Fayl d\xFCzg\xFCn PDF (.pdf) format\u0131nda deyil.");
+  }
+  const rawText = await extractTextFromPdfBuffer(buffer);
+  return parseQuizTextToQuestions(rawText, "pdf");
+}
+async function parseQuizDocumentBuffer(buffer, fileName) {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith(".pdf")) {
+    return parsePdfQuizBuffer(buffer);
+  }
+  return parseDocxQuizBuffer(buffer);
 }
 
 // server.ts
@@ -4945,9 +5128,9 @@ function isOriginAllowed(origin, hostHeader, allowedOrigins, forwardedHostHeader
   return false;
 }
 function safePinEqual(submitted, expected) {
-  const a = crypto3.createHash("sha256").update(submitted.trim()).digest();
-  const b = crypto3.createHash("sha256").update(expected.trim()).digest();
-  return crypto3.timingSafeEqual(a, b);
+  const a = crypto4.createHash("sha256").update(submitted.trim()).digest();
+  const b = crypto4.createHash("sha256").update(expected.trim()).digest();
+  return crypto4.timingSafeEqual(a, b);
 }
 function canTeacherAccessClass(user, classId) {
   if (!user) return false;
@@ -5045,7 +5228,7 @@ async function createConfiguredApp() {
     const scriptEval = !isProd ? " 'unsafe-eval'" : "";
     res.setHeader(
       "Content-Security-Policy",
-      `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: ws:; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://huggingface.co https://*.hf.space;`
+      `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob: https:; connect-src 'self' https: wss: ws:; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://huggingface.co https://*.hf.space;`
     );
     if (isProd) {
       res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
@@ -5979,7 +6162,7 @@ async function createConfiguredApp() {
             id: `u_student_bulk_${Date.now()}_${idx}`,
             fullName,
             email,
-            password: row.password?.trim() && row.password.trim().length >= 8 ? row.password.trim() : crypto3.randomBytes(18).toString("base64url"),
+            password: row.password?.trim() && row.password.trim().length >= 8 ? row.password.trim() : crypto4.randomBytes(18).toString("base64url"),
             role: "student",
             classId: matchedClass?.id
           });
@@ -6563,6 +6746,7 @@ async function createConfiguredApp() {
       try {
         const body = req.body || {};
         let buf;
+        let resolvedFileName = "";
         if (typeof body.fileId === "string" && body.fileId.trim()) {
           if (!isValidId(body.fileId.trim())) {
             res.status(400).json({ error: "Fayl identifikatoru d\xFCzg\xFCn deyil." });
@@ -6570,22 +6754,25 @@ async function createConfiguredApp() {
           }
           const payload = await dbGetUploadedFilePayload(body.fileId.trim());
           if (!payload) {
-            res.status(404).json({ error: "Y\xFCkl\u0259nmi\u015F .docx fayl\u0131 tap\u0131lmad\u0131." });
+            res.status(404).json({ error: "Y\xFCkl\u0259nmi\u015F fayl tap\u0131lmad\u0131." });
             return;
           }
           if (req.schoolUser?.role !== "admin" && payload.file.uploadedByUserId !== req.schoolUser?.id) {
             res.status(403).json({ error: "Bu fayl\u0131 oxumaq icaz\u0259niz yoxdur." });
             return;
           }
-          if (!payload.file.fileName.toLowerCase().endsWith(".docx")) {
-            res.status(400).json({ error: "Z\u0259hm\u0259t olmasa yaln\u0131z .docx (Word) fayl\u0131 se\xE7in." });
+          resolvedFileName = payload.file.fileName;
+          const lowerName = resolvedFileName.toLowerCase();
+          if (!lowerName.endsWith(".docx") && !lowerName.endsWith(".pdf")) {
+            res.status(400).json({ error: "Z\u0259hm\u0259t olmasa yaln\u0131z .docx (Word) v\u0259 ya .pdf fayl\u0131 se\xE7in." });
             return;
           }
           buf = payload.buffer;
         } else {
-          const fileName = sanitizePlainText(body.fileName, { maxLength: 160 });
-          if (!fileName.toLowerCase().endsWith(".docx")) {
-            res.status(400).json({ error: "Z\u0259hm\u0259t olmasa yaln\u0131z .docx (Word) fayl\u0131 se\xE7in." });
+          resolvedFileName = sanitizePlainText(body.fileName, { maxLength: 160 });
+          const lowerName = resolvedFileName.toLowerCase();
+          if (!lowerName.endsWith(".docx") && !lowerName.endsWith(".pdf")) {
+            res.status(400).json({ error: "Z\u0259hm\u0259t olmasa yaln\u0131z .docx (Word) v\u0259 ya .pdf fayl\u0131 se\xE7in." });
             return;
           }
           if (typeof body.dataBase64 !== "string" || !body.dataBase64.trim()) {
@@ -6599,14 +6786,20 @@ async function createConfiguredApp() {
           }
           buf = Buffer.from(strippedBase64.replace(/\s+/g, ""), "base64");
         }
-        if (buf.length === 0 || buf.length > 200 * 1024 * 1024) {
+        if (buf.length === 0) {
+          res.status(400).json({
+            error: "Fayl m\u0259zmunu bo\u015Fdur v\u0259 ya yadda\u015Fdan oxuna bilm\u0259di. Z\u0259hm\u0259t olmasa yenid\u0259n y\xFCkl\u0259yin."
+          });
+          return;
+        }
+        if (buf.length > 200 * 1024 * 1024) {
           res.status(400).json({ error: "Fayl \xF6l\xE7\xFCs\xFC maksimum 200 MB ola bil\u0259r." });
           return;
         }
-        const parsed = await parseDocxQuizBuffer(buf);
+        const parsed = await parseQuizDocumentBuffer(buf, resolvedFileName);
         res.json({ ok: true, ...parsed });
       } catch (err) {
-        const message = err instanceof Error ? err.message : ".docx fayl\u0131 oxunmad\u0131.";
+        const message = err instanceof Error ? err.message : "Fayl oxunmad\u0131.";
         res.status(400).json({ error: message });
       }
     }
@@ -7408,7 +7601,7 @@ async function createConfiguredApp() {
         res.status(400).json({ error: "Fayl hiss\u0259l\u0259rinin say\u0131 d\xFCzg\xFCn deyil." });
         return;
       }
-      const uploadId = `upl_${Date.now()}_${crypto3.randomBytes(8).toString("hex")}`;
+      const uploadId = `upl_${Date.now()}_${crypto4.randomBytes(8).toString("hex")}`;
       const fileId = `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const tempPath = dbGetTempUploadDiskPath(uploadId);
       const finalPath = dbGetUploadDiskPath(fileId);
@@ -7713,12 +7906,16 @@ async function createConfiguredApp() {
         return;
       }
       const safeMime = PUBLIC_IMAGE_MIMES.has(file.mimeType) || HOMEWORK_FILE_MIMES.has(file.mimeType) ? file.mimeType : "application/octet-stream";
+      const isInlineRequested = req.query.inline === "1" || req.query.inline === "true";
+      const isMediaMime = safeMime.startsWith("video/") || safeMime.startsWith("audio/");
+      const dispositionType = isInlineRequested || isMediaMime ? "inline" : "attachment";
+      const safeHeaderFileName = file.fileName.replace(/[\r\n"\\]/g, "_");
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Accept-Ranges", "bytes");
       res.setHeader("Content-Type", safeMime);
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`
+        `${dispositionType}; filename*=UTF-8''${encodeURIComponent(safeHeaderFileName)}`
       );
       if (file.b2Key) {
         const b2Res = await getB2ObjectStream(file.b2Key, req.headers.range);
@@ -7775,6 +7972,55 @@ async function createConfiguredApp() {
       res.send(payload.buffer);
     } catch {
       res.status(500).json({ error: "Fayl y\xFCkl\u0259n\u0259rk\u0259n x\u0259ta ba\u015F verdi." });
+    }
+  });
+  app.get("/api/school/files/:id/stream-url", requireAuth, async (req, res) => {
+    try {
+      if (!req.schoolUser || !isValidId(req.params.id)) {
+        res.status(400).json({ error: "Fayl identifikatoru d\xFCzg\xFCn deyil." });
+        return;
+      }
+      const file = await dbGetUploadedFileById(req.params.id);
+      if (!file) {
+        res.status(404).json({ error: "Fayl tap\u0131lmad\u0131." });
+        return;
+      }
+      const acl = canUserAccessFile(req.schoolUser, file);
+      if (!acl.allowed) {
+        res.status(403).json({
+          error: acl.reason || "Bu fayl\u0131 izl\u0259m\u0259k icaz\u0259niz yoxdur."
+        });
+        return;
+      }
+      const safeMime = PUBLIC_IMAGE_MIMES.has(file.mimeType) || HOMEWORK_FILE_MIMES.has(file.mimeType) ? file.mimeType : "application/octet-stream";
+      const isInline = req.query.inline !== "0" && req.query.inline !== "false";
+      if (file.b2Key) {
+        const presignedUrl = await getB2PresignedDownloadUrl(file.b2Key, {
+          fileName: file.fileName,
+          contentType: safeMime,
+          inline: isInline,
+          expiresInSec: 900
+        });
+        if (presignedUrl) {
+          res.json({
+            ok: true,
+            mode: "direct",
+            url: presignedUrl,
+            mimeType: safeMime,
+            fileName: file.fileName
+          });
+          return;
+        }
+      }
+      res.json({
+        ok: true,
+        mode: "proxy",
+        url: `/api/school/files/${encodeURIComponent(file.id)}?inline=1`,
+        mimeType: safeMime,
+        fileName: file.fileName
+      });
+    } catch {
+      res.status(500).json({ error: "Video ax\u0131n\u0131 URL-i haz\u0131rlanark\u0259n x\u0259ta ba\u015F verdi." });
     }
   });
   app.post(
@@ -8111,7 +8357,7 @@ async function createConfiguredApp() {
       const senderNameClean = sanitizePlainText(body.senderName, { maxLength: 100 }) || "Qonaq";
       const senderClassClean = sanitizePlainText(body.senderClass, { maxLength: 40 });
       const item = {
-        id: `fb_${Date.now()}_${crypto3.randomBytes(3).toString("hex")}`,
+        id: `fb_${Date.now()}_${crypto4.randomBytes(3).toString("hex")}`,
         senderName: senderNameClean,
         senderRole: "guest",
         senderClass: senderClassClean || void 0,
@@ -8149,7 +8395,7 @@ async function createConfiguredApp() {
       }
       const senderClass = dbGetClassNameById(req.schoolUser.classId) || dbGetClassNameById(req.schoolUser.homeroomClassId);
       const item = {
-        id: `fb_${Date.now()}_${crypto3.randomBytes(3).toString("hex")}`,
+        id: `fb_${Date.now()}_${crypto4.randomBytes(3).toString("hex")}`,
         senderName: req.schoolUser.fullName,
         senderRole: req.schoolUser.role,
         senderClass,
@@ -8558,7 +8804,7 @@ ${contextSummary || "\u018Flav\u0259 kontekst t\u0259qdim edilm\u0259yib."}`;
           detail: v.detail ? sanitizePlainText(v.detail, { maxLength: 160 }) : void 0
         })) : [];
         const recording = {
-          id: `prec_${Date.now()}_${crypto3.randomBytes(3).toString("hex")}`,
+          id: `prec_${Date.now()}_${crypto4.randomBytes(3).toString("hex")}`,
           quizId: quiz.id,
           quizTitle: quiz.title,
           subject: quiz.subject,

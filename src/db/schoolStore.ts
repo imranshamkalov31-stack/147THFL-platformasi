@@ -11,6 +11,7 @@ import {
 import {
   buildB2ObjectKey,
   deleteB2Object,
+  getB2ObjectStream,
   isB2Configured,
   uploadBufferToB2,
   uploadFileToB2,
@@ -2634,6 +2635,37 @@ export async function dbGetUploadedFilePayload(
       file: clone(found),
       buffer: Buffer.from(found.dataBase64, 'base64'),
     };
+  }
+  if (found.b2Key) {
+    const MAX_PAYLOAD_BUFFER_BYTES = 200 * 1024 * 1024;
+    try {
+      const b2Res = await getB2ObjectStream(found.b2Key);
+      if (b2Res) {
+        const chunks: Buffer[] = [];
+        let totalBytes = 0;
+        for await (const chunk of b2Res.stream) {
+          const bufChunk = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          totalBytes += bufChunk.length;
+          if (totalBytes > MAX_PAYLOAD_BUFFER_BYTES) {
+            b2Res.stream.destroy();
+            throw new Error('Fayl ölçüsü maksimum 200 MB ola bilər.');
+          }
+          chunks.push(bufChunk);
+        }
+        return {
+          file: clone(found),
+          buffer: Buffer.concat(chunks),
+        };
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('maksimum')) {
+        throw err;
+      }
+      console.warn(
+        '[B2] Fayl məzmunu Backblaze B2-dən oxunmadı:',
+        err instanceof Error ? err.message : String(err)
+      );
+    }
   }
   return {
     file: clone(found),

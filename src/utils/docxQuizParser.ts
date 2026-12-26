@@ -1,4 +1,5 @@
 import mammoth from 'mammoth';
+import { extractTextItems } from 'unpdf';
 import type { QuizQuestion } from '../types/school.ts';
 import { sanitizePlainText } from './sanitize.ts';
 
@@ -26,7 +27,8 @@ function normalizeOptionLetter(raw: string): number | null {
 
 function splitInlineOptions(line: string): { letter: string; body: string; starred: boolean }[] | null {
   // Match lines that contain multiple options like "A) 12  B) 24  C) 36  D) 48"
-  const regex = /(\*?\s*[A-Ea-eАВС]\s*[).])\s*/g;
+  // Require start/whitespace before optional "*" so "B) 4* C) 5" marks B rather than C.
+  const regex = /(?:^|\s)(\*?[A-Ea-eАВС]\s*[).])\s*/g;
   const matches = Array.from(line.matchAll(regex));
   if (matches.length < 2) return null;
 
@@ -68,13 +70,74 @@ function parseAnswerKeyBlock(lines: string[]): Map<number, string> {
   return keyMap;
 }
 
-export async function parseDocxQuizBuffer(buffer: Buffer): Promise<DocxParseResult> {
-  if (buffer.length < 4 || buffer[0] !== 0x50 || buffer[1] !== 0x4b) {
-    throw new Error('Fayl düzgün Word (.docx) formatında deyil.');
+async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> {
+  const data = Uint8Array.from(buffer);
+  const { items: pages } = await extractTextItems(data);
+  const pageTexts: string[] = [];
+
+  for (const pageItems of pages) {
+    if (!pageItems || pageItems.length === 0) continue;
+
+    const sorted = [...pageItems]
+      .filter((it) => typeof it.str === 'string')
+      .sort((a, b) => {
+        if (Math.abs(b.y - a.y) > 3.5) return b.y - a.y;
+        return a.x - b.x;
+      });
+
+    const lines: string[] = [];
+    let currentLine: typeof sorted = [];
+    let currentY: number | null = null;
+
+    const flushLine = () => {
+      if (currentLine.length === 0) return;
+      currentLine.sort((a, b) => a.x - b.x);
+      let lineStr = '';
+      let prevRight = -Infinity;
+      for (const item of currentLine) {
+        const text = item.str;
+        if (!text) continue;
+        if (
+          lineStr.length > 0 &&
+          item.x - prevRight > Math.max(1.5, (item.fontSize || 10) * 0.18)
+        ) {
+          lineStr += ' ';
+        }
+        lineStr += text;
+        prevRight = Math.max(prevRight, item.x + (item.width || 0));
+      }
+      const trimmed = lineStr.replace(/\s+/g, ' ').trim();
+      if (trimmed) lines.push(trimmed);
+      currentLine = [];
+    };
+
+    for (const item of sorted) {
+      if (!item.str.trim() && !item.hasEOL) continue;
+      if (currentY === null || Math.abs(item.y - currentY) > 3.5) {
+        flushLine();
+        currentY = item.y;
+      }
+      if (item.str) currentLine.push(item);
+      if (item.hasEOL) {
+        flushLine();
+        currentY = null;
+      }
+    }
+    flushLine();
+
+    if (lines.length > 0) {
+      pageTexts.push(lines.join('\n'));
+    }
   }
 
-  const extracted = await mammoth.extractRawText({ buffer });
-  const rawText = (extracted.value || '').replace(/\r\n/g, '\n');
+  return pageTexts.join('\n');
+}
+
+function parseQuizTextToQuestions(
+  rawTextInput: string,
+  sourceType: 'docx' | 'pdf'
+): DocxParseResult {
+  const rawText = rawTextInput.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   const lines = rawText
     .split('\n')
     .map((l) => l.trim())
@@ -82,6 +145,17 @@ export async function parseDocxQuizBuffer(buffer: Buffer): Promise<DocxParseResu
 
   const answerKeyByNumber = parseAnswerKeyBlock(lines);
   const warnings: string[] = [];
+
+  if (sourceType === 'pdf' && lines.length === 0) {
+    warnings.push(
+      'PDF faylında seçilə bilən mətn tapılmadı (skan olunmuş şəkil PDF ola bilər). Fayl testə əlavə olundu — sualları aşağıda əl ilə əlavə edə bilərsiniz.'
+    );
+    return {
+      questions: [],
+      rawTextPreview: '',
+      warnings,
+    };
+  }
 
   interface DraftQ {
     qNum: number | null;
@@ -223,6 +297,7 @@ export async function parseDocxQuizBuffer(buffer: Buffer): Promise<DocxParseResu
   }
   flushCurrent();
 
+  const idPrefix = sourceType === 'pdf' ? 'q_pdf' : 'q_docx';
   const questions: QuizQuestion[] = drafts.slice(0, 60).map((d, idx) => {
     const cleanText = sanitizePlainText(d.text, { maxLength: 1000, multiline: true });
     const cleanOpts = d.options
@@ -233,7 +308,7 @@ export async function parseDocxQuizBuffer(buffer: Buffer): Promise<DocxParseResu
     const isOpen = d.isExplicitOpen || cleanOpts.length < 2;
     if (isOpen) {
       return {
-        id: `q_docx_${Date.now()}_${idx}`,
+        id: `${idPrefix}_${Date.now()}_${idx}`,
         type: 'open',
         text: cleanText,
         options: [],
@@ -254,7 +329,7 @@ export async function parseDocxQuizBuffer(buffer: Buffer): Promise<DocxParseResu
     }
 
     return {
-      id: `q_docx_${Date.now()}_${idx}`,
+      id: `${idPrefix}_${Date.now()}_${idx}`,
       type: 'mcq',
       text: cleanText,
       options: cleanOpts,
@@ -275,4 +350,34 @@ export async function parseDocxQuizBuffer(buffer: Buffer): Promise<DocxParseResu
     rawTextPreview: sanitizePlainText(rawText, { maxLength: 4000, multiline: true }),
     warnings,
   };
+}
+
+export async function parseDocxQuizBuffer(buffer: Buffer): Promise<DocxParseResult> {
+  if (buffer.length < 4 || buffer[0] !== 0x50 || buffer[1] !== 0x4b) {
+    throw new Error('Fayl düzgün Word (.docx) formatında deyil.');
+  }
+
+  const extracted = await mammoth.extractRawText({ buffer });
+  return parseQuizTextToQuestions(extracted.value || '', 'docx');
+}
+
+export async function parsePdfQuizBuffer(buffer: Buffer): Promise<DocxParseResult> {
+  const headerSlice = buffer.subarray(0, Math.min(buffer.length, 1024));
+  if (buffer.length < 5 || !headerSlice.includes(Buffer.from('%PDF-'))) {
+    throw new Error('Fayl düzgün PDF (.pdf) formatında deyil.');
+  }
+
+  const rawText = await extractTextFromPdfBuffer(buffer);
+  return parseQuizTextToQuestions(rawText, 'pdf');
+}
+
+export async function parseQuizDocumentBuffer(
+  buffer: Buffer,
+  fileName: string
+): Promise<DocxParseResult> {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith('.pdf')) {
+    return parsePdfQuizBuffer(buffer);
+  }
+  return parseDocxQuizBuffer(buffer);
 }

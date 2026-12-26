@@ -33,7 +33,7 @@ export function signPortalSessionToken(payload: {
   email: string;
   role: UserRole;
 }): string {
-  const exp = Date.now() + 1000 * 60 * 60 * 24; // 24h
+  const exp = Date.now() + 1000 * 60 * 60 * 24 * 7; // 7 gün
   const data = Buffer.from(JSON.stringify({ ...payload, exp }), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('base64url');
   return `thfl.${data}.${sig}`;

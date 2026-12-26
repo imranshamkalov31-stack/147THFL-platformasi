@@ -180,8 +180,12 @@ interface LoginRouteViewProps {
 }
 
 const LoginRouteView: React.FC<LoginRouteViewProps> = ({ onBackHome }) => {
-  const { currentUser } = useSchool();
+  const { currentUser, isAuthChecking } = useSchool();
   const location = useLocation();
+
+  if (isAuthChecking) {
+    return <CabinetLoadingFallback />;
+  }
 
   if (currentUser) {
     const state = location.state as { from?: string } | null;
@@ -201,9 +205,13 @@ interface CabinetRouteViewProps {
 }
 
 const CabinetRouteView: React.FC<CabinetRouteViewProps> = ({ onBackHome }) => {
-  const { currentUser } = useSchool();
+  const { currentUser, isAuthChecking } = useSchool();
   const location = useLocation();
   const { roleSlug, tab } = useParams<{ roleSlug?: string; tab?: string }>();
+
+  if (isAuthChecking) {
+    return <CabinetLoadingFallback />;
+  }
 
   if (!currentUser) {
     return (
