@@ -23,6 +23,10 @@ if [ -n "${B2_BUCKET_NAME:-}" ] && [ "$HAS_B2" -eq 1 ]; then
       echo "[start.sh] B2_REGION təyin edilməyib, standart dəyər istifadə olunur: $B2_REGION"
     fi
   fi
+  if printf '%s' "$B2_ENDPOINT" | grep -Eiq '^https?://(www\.|s3\.|api[0-9]*\.|f[0-9]+\.)?backblazeb2\.com(/.*)?$|^backblazeb2\.com(/.*)?$'; then
+    export B2_ENDPOINT="https://s3.${B2_REGION}.backblazeb2.com"
+    echo "[start.sh] B2_ENDPOINT S3 formatına düzəldildi: $B2_ENDPOINT"
+  fi
   echo "[start.sh] Backblaze B2 replikasından baza yoxlanılır..."
   litestream restore -config "$LITESTREAM_CONFIG" -if-db-not-exists -if-replica-exists "$PB_DB" || true
 fi

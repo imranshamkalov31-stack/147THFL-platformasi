@@ -582,13 +582,13 @@ export const TRANSLATIONS = {
     securityNoticeBody:
       'Публичная регистрация отключена. Новые учётные записи создаются только администратором школы.',
     demoLoginTitle: 'Быстрый демо-вход в 1 клик',
-    demoAdmin: 'Войти как Админ',
-    demoAdminHint: 'Директор / Администратор',
-    demoTeacher: 'Войти как Учитель',
+    demoAdmin: 'Войти как админ',
+    demoAdminHint: 'Директор / администратор',
+    demoTeacher: 'Войти как учитель',
     demoTeacherHint: 'Классный руководитель 10A Az',
-    demoStudent: 'Войти как Ученик',
+    demoStudent: 'Войти как ученик',
     demoStudentHint: 'Алиев Мурад · 10A',
-    demoParent: 'Войти как Родитель',
+    demoParent: 'Войти как родитель',
     demoParentHint: 'Гасанов Рашад · 2 детей',
     orDivider: 'или',
 

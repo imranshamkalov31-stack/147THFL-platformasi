@@ -17,6 +17,13 @@ const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 let s3Client: S3Client | null = null;
 let cachedSignature = '';
 let cleanupTimer: ReturnType<typeof setInterval> | null = null;
+const loggedEndpointWarnings = new Set<string>();
+
+function warnOnce(key: string, message: string): void {
+  if (loggedEndpointWarnings.has(key)) return;
+  loggedEndpointWarnings.add(key);
+  console.warn(message);
+}
 
 interface B2Config {
   bucket: string;
@@ -26,8 +33,15 @@ interface B2Config {
   applicationKey: string;
 }
 
-function extractRegionFromEndpoint(endpoint: string): string {
-  const explicit = (process.env['B2_REGION'] || '').trim();
+function sanitizeRegion(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return '';
+  const match = trimmed.match(/([a-z]{2}-[a-z0-9-]+-\d+)/);
+  return match?.[1] || '';
+}
+
+function extractRegionFromEndpoint(endpoint: string, explicitRegion: string): string {
+  const explicit = sanitizeRegion(explicitRegion);
   if (explicit) return explicit;
   const match = endpoint.match(/s3\.([a-z0-9-]+)\.backblazeb2\.com/i);
   if (match?.[1]) return match[1].toLowerCase();
@@ -46,39 +60,51 @@ function normalizeEndpoint(raw: string, bucket: string, explicitRegion: string):
   try {
     parsed = new URL(withScheme);
   } catch {
-    console.warn(`[B2] B2_ENDPOINT düzgün URL deyil: "${trimmed}".`);
+    warnOnce(`invalid:${trimmed}`, `[B2] B2_ENDPOINT düzgün URL deyil: "${trimmed}".`);
     return '';
   }
 
   let host = parsed.host.toLowerCase();
   const bucketLower = bucket.trim().toLowerCase();
+  const cleanRegion = sanitizeRegion(explicitRegion);
 
   // Strip accidental virtual-host bucket prefix: <bucket>.s3.<region>.backblazeb2.com -> s3.<region>.backblazeb2.com
   if (bucketLower && host.startsWith(`${bucketLower}.s3.`)) {
     host = host.slice(bucketLower.length + 1);
-    console.info(`[B2] B2_ENDPOINT virtual-host prefiksindən təmizləndi: ${parsed.protocol}//${host}`);
+    warnOnce(
+      `vhost:${host}`,
+      `[B2] B2_ENDPOINT virtual-host prefiksindən təmizləndi: ${parsed.protocol}//${host}`
+    );
   } else if (/^[^.]+\.s3\.[a-z0-9-]+\.backblazeb2\.com$/i.test(host) && !host.startsWith('s3.')) {
     host = host.replace(/^[^.]+\.(s3\.)/i, '$1');
-    console.info(`[B2] B2_ENDPOINT S3 host formatına çevrildi: ${parsed.protocol}//${host}`);
+    warnOnce(
+      `vhost-generic:${host}`,
+      `[B2] B2_ENDPOINT S3 host formatına çevrildi: ${parsed.protocol}//${host}`
+    );
   }
 
-  // Handle accidental non-S3 Backblaze native hosts (api*.backblazeb2.com / f00*.backblazeb2.com)
-  if (/^(api\d*|f\d+)\.backblazeb2\.com$/i.test(host)) {
-    if (explicitRegion) {
-      const derived = `${parsed.protocol}//s3.${explicitRegion.toLowerCase()}.backblazeb2.com`;
-      console.warn(
-        `[B2] B2_ENDPOINT olaraq native Backblaze ünvanı (${host}) verilib. B2_REGION əsasında S3 endpoint istifadə olunur: ${derived}`
+  // Handle non-S3 or incomplete Backblaze hosts (backblazeb2.com, www.backblazeb2.com, s3.backblazeb2.com, api*.backblazeb2.com, f00*.backblazeb2.com)
+  const isNonS3BackblazeHost =
+    /^(?:www\.|s3\.|api\d*\.|f\d+\.)?backblazeb2\.com$/i.test(host);
+  if (isNonS3BackblazeHost) {
+    if (cleanRegion) {
+      const derived = `https://s3.${cleanRegion}.backblazeb2.com`;
+      warnOnce(
+        `derived:${host}:${derived}`,
+        `[B2] B2_ENDPOINT olaraq S3 olmayan Backblaze ünvanı (${host}) verilib. B2_REGION əsasında S3 endpoint avtomatik istifadə olunur: ${derived}`
       );
       return derived;
     }
-    console.warn(
-      `[B2] B2_ENDPOINT olaraq native Backblaze ünvanı (${host}) verilib. Zəhmət olmasa S3 uyğun endpoint təyin edin (məs: https://s3.us-east-005.backblazeb2.com).`
+    warnOnce(
+      `missing-region:${host}`,
+      `[B2] B2_ENDPOINT olaraq S3 olmayan Backblaze ünvanı (${host}) verilib və B2_REGION təyin edilməyib. Zəhmət olmasa S3 endpoint təyin edin (məs: https://s3.eu-central-003.backblazeb2.com).`
     );
     return '';
   }
 
   if (parsed.pathname && parsed.pathname !== '/') {
-    console.info(
+    warnOnce(
+      `path:${host}:${parsed.pathname}`,
       `[B2] B2_ENDPOINT içindəki əlavə yol (${parsed.pathname}) çıxarıldı: ${parsed.protocol}//${host}`
     );
   }
@@ -102,7 +128,7 @@ function getB2Config(): B2Config | null {
   if (!endpoint) {
     return null;
   }
-  const region = extractRegionFromEndpoint(endpoint);
+  const region = extractRegionFromEndpoint(endpoint, explicitRegion);
   return { bucket, endpoint, region, keyId, applicationKey };
 }
 
