@@ -564,7 +564,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
 
       {/* RIGHT SIDE: Full Top-to-Bottom Rotating Showcase (4 Cabinets Only) */}
       <aside
-        className="lg:col-span-7 xl:col-span-8 relative min-h-[580px] lg:min-h-screen lg:sticky lg:top-0 lg:h-screen overflow-hidden bg-[#060C1A] text-white flex flex-col justify-between"
+        className="lg:col-span-7 xl:col-span-8 relative min-h-[540px] lg:sticky lg:top-0 lg:h-screen lg:h-dvh overflow-hidden bg-[#060C1A] text-white flex flex-col"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >
@@ -584,10 +584,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
 
         {/* Layered gradient scrim for crisp readability while letting photos shine */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#060C1A]/90 via-[#0F2147]/65 to-[#060C1A]/55 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#060C1A]/85 via-transparent to-[#060C1A]/60 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#060C1A]/90 via-transparent to-[#060C1A]/65 pointer-events-none" />
 
         {/* Top Bar inside Showcase */}
-        <div className="relative z-10 flex items-center justify-between gap-4 px-6 sm:px-10 lg:px-14 pt-8 lg:pt-10">
+        <div className="relative z-10 shrink-0 flex items-center justify-between gap-4 px-6 sm:px-10 lg:px-12 xl:px-14 pt-5 lg:pt-7 pb-2">
           <div className="inline-flex items-center gap-2.5 text-xs font-mono tracking-wide text-blue-200/90">
             <span className="w-2 h-2 rounded-full bg-blue-400" />
             <span>
@@ -601,11 +601,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <span className="hidden sm:inline text-[11px] font-mono text-slate-300/80 mr-1.5">
+              {isPaused
+                ? tr(lang, 'Dayandırılıb', 'Пауза', 'Paused')
+                : tr(lang, 'Avto-keçid', 'Авто-смена', 'Auto-play')}
+            </span>
             <button
               type="button"
               onClick={goPrev}
               aria-label={tr(lang, 'Əvvəlki slayd', 'Предыдущий слайд', 'Previous slide')}
-              className="w-9 h-9 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
+              className="w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -613,7 +618,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
               type="button"
               onClick={() => setIsPaused((p) => !p)}
               aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'}
-              className="w-9 h-9 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
+              className="w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
             >
               {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
             </button>
@@ -621,7 +626,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
               type="button"
               onClick={goNext}
               aria-label={tr(lang, 'Növbəti slayd', 'Следующий слайд', 'Next slide')}
-              className="w-9 h-9 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
+              className="w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -629,40 +634,38 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
         </div>
 
         {/* Center Rotating Editorial Content */}
-        <div className="relative z-10 flex-1 flex items-center px-6 sm:px-10 lg:px-14 py-10">
-          <div className="max-w-2xl w-full">
+        <div className="relative z-10 flex-1 min-h-0 overflow-y-auto flex items-center px-6 sm:px-10 lg:px-12 xl:px-14 py-4 lg:py-6">
+          <div className="max-w-2xl w-full my-auto">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentSlide.id}
-                initial={{ opacity: 0, y: 18 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -14 }}
-                transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                className="space-y-6"
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4 lg:space-y-5"
               >
                 <div className="flex flex-wrap items-center gap-3">
                   <div
-                    className={`w-11 h-11 rounded-xl border flex items-center justify-center ${currentSlide.accentClass}`}
+                    className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${currentSlide.accentClass}`}
                   >
                     <SlideIcon className="w-5 h-5" />
                   </div>
-                  <div className="space-y-0.5">
-                    <div className="font-mono text-xs font-semibold tracking-wide text-blue-300">
-                      {currentSlide.index} / 0{slides.length} · {currentSlide.eyebrow}
-                    </div>
+                  <div className="font-mono text-xs font-semibold tracking-wide text-blue-300">
+                    {currentSlide.index} / 0{slides.length} · {currentSlide.eyebrow}
                   </div>
                 </div>
 
-                <h2 className="font-display text-3xl sm:text-4xl xl:text-5xl font-bold leading-[1.12] tracking-tight text-white">
+                <h2 className="font-display text-2xl sm:text-3xl xl:text-[2.65rem] font-bold leading-[1.12] tracking-tight text-white">
                   {currentSlide.title}
                 </h2>
 
-                <p className="text-sm sm:text-base text-slate-200/90 leading-relaxed max-w-xl">
+                <p className="text-sm sm:text-[15px] text-slate-200/90 leading-relaxed max-w-xl">
                   {currentSlide.subtitle}
                 </p>
 
                 {/* Bullet Highlights */}
-                <ul className="space-y-2.5 pt-1">
+                <ul className="space-y-2 pt-0.5">
                   {currentSlide.highlights.map((item) => (
                     <li
                       key={item}
@@ -675,16 +678,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                 </ul>
 
                 {/* Key Metrics Row */}
-                <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-3 max-w-xl">
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 pt-2 max-w-xl">
                   {currentSlide.metrics.map((metric) => (
                     <div
                       key={metric.label}
-                      className="rounded-xl border border-white/15 bg-white/[0.06] backdrop-blur-xs px-3.5 py-3"
+                      className="rounded-xl border border-white/15 bg-white/[0.07] backdrop-blur-xs px-3 py-2.5"
                     >
-                      <div className="font-display text-lg sm:text-xl font-bold text-white tracking-tight">
+                      <div className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
                         {metric.value}
                       </div>
-                      <div className="text-[11px] font-medium text-blue-200/80 mt-0.5">
+                      <div className="text-[11px] font-medium text-blue-200/80 mt-0.5 truncate">
                         {metric.label}
                       </div>
                     </div>
@@ -695,8 +698,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
           </div>
         </div>
 
-        {/* Bottom Interactive Slide Selector Bar */}
-        <div className="relative z-10 px-6 sm:px-10 lg:px-14 pb-8 lg:pb-10 space-y-4">
+        {/* Bottom Interactive Slide Selector Bar — always pinned at the bottom */}
+        <div className="relative z-10 shrink-0 px-6 sm:px-10 lg:px-12 xl:px-14 pt-3 pb-4 lg:pb-6 bg-gradient-to-t from-[#060C1A]/90 via-[#060C1A]/55 to-transparent">
           <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
             {slides.map((slide, idx) => {
               const isActive = idx === activeSlide;
@@ -705,9 +708,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                   key={slide.id}
                   type="button"
                   onClick={() => setActiveSlide(idx)}
-                  className="group text-left focus:outline-none"
+                  className="group text-left focus:outline-none min-w-0"
                 >
-                  <div className="h-1 w-full rounded-full bg-white/20 overflow-hidden mb-2">
+                  <div className="h-1 w-full rounded-full bg-white/25 overflow-hidden mb-1.5">
                     {isActive ? (
                       <motion.div
                         key={`${slide.id}-${activeSlide}-${isPaused ? 'p' : 'r'}`}
@@ -720,19 +723,19 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                         className="h-full bg-blue-400 rounded-full"
                       />
                     ) : (
-                      <div className="h-full w-0 bg-white/40 group-hover:w-1/2 transition-all duration-300 rounded-full" />
+                      <div className="h-full w-0 bg-white/45 group-hover:w-1/2 transition-all duration-300 rounded-full" />
                     )}
                   </div>
                   <div
                     className={`font-mono text-[11px] font-semibold transition-colors ${
-                      isActive ? 'text-white' : 'text-white/50 group-hover:text-white/80'
+                      isActive ? 'text-white' : 'text-white/55 group-hover:text-white/85'
                     }`}
                   >
                     {slide.index}
                   </div>
                   <div
-                    className={`hidden sm:block text-[11px] truncate transition-colors ${
-                      isActive ? 'text-blue-200 font-medium' : 'text-white/45 group-hover:text-white/75'
+                    className={`text-[11px] truncate transition-colors ${
+                      isActive ? 'text-blue-200 font-medium' : 'text-white/50 group-hover:text-white/80'
                     }`}
                   >
                     {slide.id === 'admin'
@@ -746,22 +749,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                 </button>
               );
             })}
-          </div>
-
-          <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300/75 font-mono">
-            <span>
-              {tr(
-                lang,
-                'Bakı, Azərbaycan · Az və Rus bölmələri',
-                'Баку, Азербайджан · Аз. и Рус. сектора',
-                'Baku, Azerbaijan · Az & Rus sections'
-              )}
-            </span>
-            <span>
-              {isPaused
-                ? tr(lang, 'Dayandırılıb', 'Пауза', 'Paused')
-                : tr(lang, 'Avto-keçid', 'Авто-смена', 'Auto-play')}
-            </span>
           </div>
         </div>
       </aside>
