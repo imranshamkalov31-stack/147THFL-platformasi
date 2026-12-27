@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   BookOpenCheck,
@@ -22,7 +22,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
 import { AppLanguage } from '../i18n/translations';
 import { localizeSubject } from '../i18n/localize';
-import { MindAiAssistant } from './MindAiAssistant';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+
+const MindAiAssistant = lazyWithRetry(() =>
+  import('./MindAiAssistant').then((m) => ({ default: m.MindAiAssistant }))
+);
 
 export interface SidebarItem {
   id: string;
@@ -578,11 +582,15 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </main>
       </div>
 
-      {/* Global Role-Aware Mind AI Drawer */}
-      <MindAiAssistant
-        open={mindAiOpen && !isAssessmentLockActive}
-        onClose={() => setMindAiOpen(false)}
-      />
+      {/* Global Role-Aware Mind AI Drawer (Lazy-loaded on demand) */}
+      {mindAiOpen && !isAssessmentLockActive && (
+        <Suspense fallback={null}>
+          <MindAiAssistant
+            open={mindAiOpen && !isAssessmentLockActive}
+            onClose={() => setMindAiOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

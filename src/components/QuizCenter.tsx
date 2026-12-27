@@ -557,19 +557,20 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       }
     };
     drawComposite();
-    recordIntervalRef.current = setInterval(drawComposite, 100); // 10 fps keeps 720p sharp and ~75-80 MB per 10 min
+    recordIntervalRef.current = setInterval(drawComposite, 125); // 8 fps keeps screen text crisp with low bitrate
 
-    // Start MediaRecorder (prefer MP4 H.264/AAC, fallback to WebM VP9/Opus, then WebM)
+    // Start MediaRecorder (prioritize efficient WebM VP8/Opus ~280 kbps so 45-min exam stays ~40-70 MB)
     try {
-      const canvasStream = recCanvas.captureStream(10);
+      const canvasStream = recCanvas.captureStream(8);
       const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
       camStream.getAudioTracks().forEach((t) => tracks.push(t));
       const combined = new MediaStream(tracks);
       const preferredCandidates = [
-        'video/mp4;codecs=avc1,mp4a.40.2',
-        'video/mp4',
+        'video/webm;codecs=vp8,opus',
         'video/webm;codecs=vp9,opus',
         'video/webm',
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/mp4',
       ];
       const preferredMime =
         typeof MediaRecorder.isTypeSupported === 'function'
@@ -579,12 +580,12 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       const recorderOptions: MediaRecorderOptions = preferredMime
         ? {
             mimeType: preferredMime,
-            videoBitsPerSecond: 1_100_000,
-            audioBitsPerSecond: 64_000,
+            videoBitsPerSecond: 280_000,
+            audioBitsPerSecond: 32_000,
           }
         : {
-            videoBitsPerSecond: 1_100_000,
-            audioBitsPerSecond: 64_000,
+            videoBitsPerSecond: 280_000,
+            audioBitsPerSecond: 32_000,
           };
       let recorder: MediaRecorder;
       try {
@@ -605,7 +606,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       // Recording unavailable in browser
     }
 
-    // Thumbnail canvases for live WebSocket relay
+    // Thumbnail canvases for live WebSocket relay (dynamically scaled on weak networks)
     const camThumb = document.createElement('canvas');
     camThumb.width = 320;
     camThumb.height = 180;
@@ -634,6 +635,45 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
     let spikeStreak = 0;
     let lastSpikeReportMs = 0;
+    let qualityTier: 0 | 1 | 2 = 0; // 0 = standard, 1 = reduced, 2 = low-bandwidth
+    let healthyStreak = 0;
+
+    const QUALITY_PRESETS = [
+      { camW: 320, camH: 180, camQ: 0.48, scrW: 480, scrH: 270, scrQ: 0.44 },
+      { camW: 240, camH: 135, camQ: 0.34, scrW: 360, scrH: 202, scrQ: 0.32 },
+      { camW: 192, camH: 108, camQ: 0.24, scrW: 288, scrH: 162, scrQ: 0.22 },
+    ] as const;
+
+    const resolveNetworkTierCap = (): 0 | 1 | 2 => {
+      const conn = (
+        navigator as Navigator & {
+          connection?: {
+            effectiveType?: string;
+            saveData?: boolean;
+            downlink?: number;
+            rtt?: number;
+          };
+        }
+      ).connection;
+      if (!conn) return 0;
+      if (
+        conn.saveData ||
+        conn.effectiveType === 'slow-2g' ||
+        conn.effectiveType === '2g' ||
+        (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 0.7) ||
+        (typeof conn.rtt === 'number' && conn.rtt > 600)
+      ) {
+        return 2;
+      }
+      if (
+        conn.effectiveType === '3g' ||
+        (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 1.8) ||
+        (typeof conn.rtt === 'number' && conn.rtt > 300)
+      ) {
+        return 1;
+      }
+      return 0;
+    };
 
     const pushFrame = () => {
       let audioLevel = 0;
@@ -658,19 +698,33 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       const micLive = camStream.getAudioTracks().some((t) => t.readyState === 'live');
       const scrLive = screenStream.getVideoTracks().some((t) => t.readyState === 'live');
 
+      const minTierFromNet = resolveNetworkTierCap();
+      if (qualityTier < minTierFromNet) {
+        qualityTier = minTierFromNet;
+      }
+      const preset = QUALITY_PRESETS[qualityTier];
+      if (camThumb.width !== preset.camW) {
+        camThumb.width = preset.camW;
+        camThumb.height = preset.camH;
+      }
+      if (scrThumb.width !== preset.scrW) {
+        scrThumb.width = preset.scrW;
+        scrThumb.height = preset.scrH;
+      }
+
       let cameraFrame: string | undefined;
       if (camLive && camThumbCtx && camEl.readyState >= 2) {
-        camThumbCtx.drawImage(camEl, 0, 0, camThumb.width, camThumb.height);
-        cameraFrame = camThumb.toDataURL('image/jpeg', 0.52);
+        camThumbCtx.drawImage(camEl, 0, 0, preset.camW, preset.camH);
+        cameraFrame = camThumb.toDataURL('image/jpeg', preset.camQ);
       }
 
       let screenFrame: string | undefined;
       if (scrLive && scrThumbCtx && screenEl.readyState >= 2) {
-        scrThumbCtx.drawImage(screenEl, 0, 0, scrThumb.width, scrThumb.height);
-        screenFrame = scrThumb.toDataURL('image/jpeg', 0.48);
+        scrThumbCtx.drawImage(screenEl, 0, 0, preset.scrW, preset.scrH);
+        screenFrame = scrThumb.toDataURL('image/jpeg', preset.scrQ);
       }
 
-      sendWsMessage({
+      const sent = sendWsMessage({
         type: 'proctor:frame',
         quizId: activeQuiz.id,
         cameraOn: camLive,
@@ -684,6 +738,34 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         cameraFrame,
         screenFrame,
       });
+
+      if (!sent) {
+        healthyStreak = 0;
+        if (qualityTier < 2) {
+          qualityTier = (qualityTier + 1) as 1 | 2;
+        }
+        // Send lightweight telemetry-only update when socket was backpressured on images
+        sendWsMessage({
+          type: 'proctor:frame',
+          quizId: activeQuiz.id,
+          cameraOn: camLive,
+          micOn: micLive,
+          screenOn: scrLive,
+          recordingActive: Boolean(recorderRef.current && recorderRef.current.state === 'recording'),
+          audioLevel,
+          questionIndex: questionIdxRef.current,
+          totalQuestions: activeQuiz.questions.length,
+          tabSwitchCount: tabSwitchRef.current,
+        });
+      } else if (qualityTier > minTierFromNet) {
+        healthyStreak += 1;
+        if (healthyStreak >= 4) {
+          healthyStreak = 0;
+          qualityTier = Math.max(minTierFromNet, qualityTier - 1) as 0 | 1 | 2;
+        }
+      } else {
+        healthyStreak = 0;
+      }
     };
 
     const firstFrameTimer = setTimeout(pushFrame, 400);

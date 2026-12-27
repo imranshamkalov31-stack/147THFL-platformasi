@@ -355,6 +355,7 @@ export async function getB2PresignedDownloadUrl(
   options?: {
     fileName?: string;
     contentType?: string;
+    download?: boolean;
     inline?: boolean;
     expiresInSec?: number;
   }
@@ -363,12 +364,12 @@ export async function getB2PresignedDownloadUrl(
   if (!ctx || !key) return null;
 
   const normalizedType = (options?.contentType || '').split(';')[0].trim().toLowerCase();
-  const isMedia = normalizedType.startsWith('video/') || normalizedType.startsWith('audio/');
-  const useInline = Boolean(options?.inline || isMedia);
+  const isDownload =
+    options?.download === true || (options?.download !== false && options?.inline === false);
   const safeFileName = (options?.fileName || 'file').replace(/[\r\n"\\]/g, '_');
-  const disposition = useInline
-    ? `inline; filename*=UTF-8''${encodeURIComponent(safeFileName)}`
-    : `attachment; filename*=UTF-8''${encodeURIComponent(safeFileName)}`;
+  const disposition = isDownload
+    ? `attachment; filename*=UTF-8''${encodeURIComponent(safeFileName)}`
+    : 'inline';
 
   const command = new GetObjectCommand({
     Bucket: ctx.config.bucket,

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -32,22 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
-import { MessagingCenter } from '../MessagingCenter';
-import { OlympiadStemLeague } from '../OlympiadStemLeague';
-import { RiskRadarPanel } from '../RiskRadarPanel';
-import { AdminAcademicCalendar } from '../admin/AdminAcademicCalendar';
-import { AdminAnalyticsDashboard } from '../admin/AdminAnalyticsDashboard';
-import { AdminAppealsAndBroadcast } from '../admin/AdminAppealsAndBroadcast';
-import { AdminApprovalsCenter } from '../admin/AdminApprovalsCenter';
-import { AdminDisciplineHonors } from '../admin/AdminDisciplineHonors';
-import { AdminFeedbackPanel } from '../admin/AdminFeedbackPanel';
-import { AdminReportsAndAudit } from '../admin/AdminReportsAndAudit';
-import { AdminResourcesPanel } from '../admin/AdminResourcesPanel';
-import { AdminTeachersWorkload } from '../admin/AdminTeachersWorkload';
-import { AdminTransfersArchive } from '../admin/AdminTransfersArchive';
-import { LibraryManagementPanel } from '../library/LibraryManagementPanel';
-import { ProctoringLiveMonitor } from '../proctoring/ProctoringLiveMonitor';
-import { ProctoringRecordingsPanel } from '../proctoring/ProctoringRecordingsPanel';
+import { lazyWithRetry, PanelLoaderFallback } from '../../utils/lazyWithRetry';
 import {
   DayOfWeek,
   NewsCategory,
@@ -63,6 +48,23 @@ import {
   sanitizeSafeImageUrl,
 } from '../../utils/sanitize';
 import { useCabinetTab } from '../../utils/routes';
+
+const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
+const OlympiadStemLeague = lazyWithRetry(() => import('../OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague })));
+const RiskRadarPanel = lazyWithRetry(() => import('../RiskRadarPanel').then((m) => ({ default: m.RiskRadarPanel })));
+const AdminAcademicCalendar = lazyWithRetry(() => import('../admin/AdminAcademicCalendar').then((m) => ({ default: m.AdminAcademicCalendar })));
+const AdminAnalyticsDashboard = lazyWithRetry(() => import('../admin/AdminAnalyticsDashboard').then((m) => ({ default: m.AdminAnalyticsDashboard })));
+const AdminAppealsAndBroadcast = lazyWithRetry(() => import('../admin/AdminAppealsAndBroadcast').then((m) => ({ default: m.AdminAppealsAndBroadcast })));
+const AdminApprovalsCenter = lazyWithRetry(() => import('../admin/AdminApprovalsCenter').then((m) => ({ default: m.AdminApprovalsCenter })));
+const AdminDisciplineHonors = lazyWithRetry(() => import('../admin/AdminDisciplineHonors').then((m) => ({ default: m.AdminDisciplineHonors })));
+const AdminFeedbackPanel = lazyWithRetry(() => import('../admin/AdminFeedbackPanel').then((m) => ({ default: m.AdminFeedbackPanel })));
+const AdminReportsAndAudit = lazyWithRetry(() => import('../admin/AdminReportsAndAudit').then((m) => ({ default: m.AdminReportsAndAudit })));
+const AdminResourcesPanel = lazyWithRetry(() => import('../admin/AdminResourcesPanel').then((m) => ({ default: m.AdminResourcesPanel })));
+const AdminTeachersWorkload = lazyWithRetry(() => import('../admin/AdminTeachersWorkload').then((m) => ({ default: m.AdminTeachersWorkload })));
+const AdminTransfersArchive = lazyWithRetry(() => import('../admin/AdminTransfersArchive').then((m) => ({ default: m.AdminTransfersArchive })));
+const LibraryManagementPanel = lazyWithRetry(() => import('../library/LibraryManagementPanel').then((m) => ({ default: m.LibraryManagementPanel })));
+const ProctoringLiveMonitor = lazyWithRetry(() => import('../proctoring/ProctoringLiveMonitor').then((m) => ({ default: m.ProctoringLiveMonitor })));
+const ProctoringRecordingsPanel = lazyWithRetry(() => import('../proctoring/ProctoringRecordingsPanel').then((m) => ({ default: m.ProctoringRecordingsPanel })));
 import {
   localizeDay,
   localizeNews,
@@ -606,17 +608,19 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       onOpenMessagesTab={() => setActiveTab('chat')}
     >
 
-      {/* NEW DIRECTOR SECTIONS */}
-      {activeTab === 'dashboard' && <AdminAnalyticsDashboard />}
-      {activeTab === 'approvals' && <AdminApprovalsCenter />}
-      {activeTab === 'calendar' && <AdminAcademicCalendar />}
-      {activeTab === 'teachers' && <AdminTeachersWorkload />}
-      {activeTab === 'resources' && <AdminResourcesPanel />}
-      {activeTab === 'transfers' && <AdminTransfersArchive />}
-      {activeTab === 'discipline' && <AdminDisciplineHonors />}
-      {activeTab === 'appeals' && <AdminAppealsAndBroadcast />}
-      {activeTab === 'feedbacks' && <AdminFeedbackPanel />}
-      {activeTab === 'reports' && <AdminReportsAndAudit />}
+      {/* NEW DIRECTOR SECTIONS (Code-split) */}
+      <Suspense fallback={<PanelLoaderFallback />}>
+        {activeTab === 'dashboard' && <AdminAnalyticsDashboard />}
+        {activeTab === 'approvals' && <AdminApprovalsCenter />}
+        {activeTab === 'calendar' && <AdminAcademicCalendar />}
+        {activeTab === 'teachers' && <AdminTeachersWorkload />}
+        {activeTab === 'resources' && <AdminResourcesPanel />}
+        {activeTab === 'transfers' && <AdminTransfersArchive />}
+        {activeTab === 'discipline' && <AdminDisciplineHonors />}
+        {activeTab === 'appeals' && <AdminAppealsAndBroadcast />}
+        {activeTab === 'feedbacks' && <AdminFeedbackPanel />}
+        {activeTab === 'reports' && <AdminReportsAndAudit />}
+      </Suspense>
 
       {/* 1. USER MANAGEMENT */}
       {activeTab === 'users' && (
@@ -1766,6 +1770,8 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   <img
                     src={sanitizeSafeImageUrl(newsImageUrl)}
                     alt={tr(lang, 'Seçilmiş şəkil', 'Выбранное изображение', 'Selected image')}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-36 object-cover"
                   />
                   <button
@@ -1846,6 +1852,8 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         <img
                           src={safeThumb}
                           alt={loc.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                         />
                       )}
@@ -1893,11 +1901,17 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       )}
 
       {/* 3B. DIGITAL LIBRARY MANAGEMENT */}
-      {activeTab === 'library' && <LibraryManagementPanel mode="admin" />}
+      {activeTab === 'library' && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <LibraryManagementPanel mode="admin" />
+        </Suspense>
+      )}
 
       {/* 4. RISK RADAR */}
       {activeTab === 'risk' && (
-        <RiskRadarPanel scope="all" onOpenChat={() => setActiveTab('chat')} />
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <RiskRadarPanel scope="all" onOpenChat={() => setActiveTab('chat')} />
+        </Suspense>
       )}
 
       {/* 4B. PROCTORING LIVE MONITOR & RECORDINGS ARCHIVE */}
@@ -1948,19 +1962,29 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             </div>
           </div>
 
-          {proctoringView === 'recordings' ? (
-            <ProctoringRecordingsPanel />
-          ) : (
-            <ProctoringLiveMonitor />
-          )}
+          <Suspense fallback={<PanelLoaderFallback />}>
+            {proctoringView === 'recordings' ? (
+              <ProctoringRecordingsPanel />
+            ) : (
+              <ProctoringLiveMonitor />
+            )}
+          </Suspense>
         </div>
       )}
 
       {/* 5. OLYMPIAD & STEM LEAGUE */}
-      {activeTab === 'league' && <OlympiadStemLeague mode="admin" />}
+      {activeTab === 'league' && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <OlympiadStemLeague mode="admin" />
+        </Suspense>
+      )}
 
       {/* 6. REAL-TIME MESSAGING */}
-      {activeTab === 'chat' && <MessagingCenter />}
+      {activeTab === 'chat' && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <MessagingCenter />
+        </Suspense>
+      )}
     </DashboardShell>
   );
 };

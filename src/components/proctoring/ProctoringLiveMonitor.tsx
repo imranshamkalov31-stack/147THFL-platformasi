@@ -45,6 +45,158 @@ interface ProctoringLiveMonitorProps {
   classFilterDefault?: string;
 }
 
+interface ProctorStudentCardProps {
+  session: ActiveProctoringStudentSnapshot;
+  viewMode: 'both' | 'camera' | 'screen';
+  lang: 'az' | 'ru' | 'en';
+  onFocus: (sessionKey: string) => void;
+}
+
+const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
+  ({ session: s, viewMode, lang, onFocus }) => {
+    const hasAlert = s.tabSwitchCount > 0 || s.violations.length > 0 || !s.cameraOn || !s.screenOn;
+    const mainFeed =
+      viewMode === 'camera'
+        ? s.cameraFrame
+        : viewMode === 'screen'
+        ? s.screenFrame
+        : s.screenFrame || s.cameraFrame;
+    const pipFeed = viewMode === 'both' && s.screenFrame && s.cameraFrame ? s.cameraFrame : null;
+    return (
+      <div
+        className={`rounded-2xl border overflow-hidden bg-white dark:bg-slate-900 transition-shadow ${
+          hasAlert
+            ? 'border-rose-300 dark:border-rose-800 shadow-sm'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
+        {/* Live Frame Viewport */}
+        <div className="relative aspect-video bg-slate-950 overflow-hidden group">
+          {mainFeed ? (
+            <img
+              src={mainFeed}
+              alt={s.studentName}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-contain bg-slate-950"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 text-xs gap-1.5">
+              <CameraOff className="w-6 h-6" />
+              <span>{tr(lang, 'Görüntü gözlənilir...', 'Ожидание видео...', 'Waiting for feed...')}</span>
+            </div>
+          )}
+
+          {pipFeed && (
+            <div className="absolute bottom-2 right-2 w-24 h-16 rounded-lg overflow-hidden border-2 border-white/80 shadow-lg bg-slate-900">
+              <img
+                src={pipFeed}
+                alt={`${s.studentName} camera`}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+
+          {/* Top overlay status */}
+          <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-[10px] font-mono font-bold">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  s.recordingActive ? 'bg-rose-500 animate-pulse' : 'bg-emerald-400'
+                }`}
+              />
+              {s.recordingActive ? 'REC' : 'LIVE'}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => onFocus(s.sessionKey)}
+              className="p-1.5 rounded-md bg-slate-950/75 text-white hover:bg-slate-900 transition-colors"
+              title={tr(lang, 'Böyüt', 'Увеличить', 'Expand')}
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Metadata Footer */}
+        <div className="p-3.5 space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="font-bold text-sm truncate text-[#0F172A] dark:text-white">
+                {s.studentName}
+              </div>
+              <div className="text-[11px] text-slate-500 truncate">
+                {s.className} · {localizeSubject(s.subject, lang)} · {s.assessmentType}
+              </div>
+            </div>
+            <div className="text-[11px] font-mono tabular-nums font-bold text-[#2563EB] shrink-0">
+              {Math.min(s.totalQuestions, s.questionIndex + 1)}/{s.totalQuestions}
+            </div>
+          </div>
+
+          {/* Audio Level Bar */}
+          <div className="flex items-center gap-2">
+            {s.micOn ? (
+              <Mic className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+            ) : (
+              <MicOff className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+            )}
+            <div className="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  s.audioLevel > 65
+                    ? 'bg-rose-500'
+                    : s.audioLevel > 35
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+                }`}
+                style={{ width: `${s.micOn ? s.audioLevel : 0}%` }}
+              />
+            </div>
+            <span className="text-[10px] font-mono tabular-nums text-slate-500 w-7 text-right">
+              {s.micOn ? s.audioLevel : 0}%
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+            <div className="flex items-center gap-2">
+              {s.cameraOn ? (
+                <Camera className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <CameraOff className="w-3.5 h-3.5 text-rose-600" />
+              )}
+              {s.screenOn ? (
+                <Monitor className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <MonitorOff className="w-3.5 h-3.5 text-rose-600" />
+              )}
+              <span
+                className={`font-mono tabular-nums font-bold ${
+                  s.tabSwitchCount > 0 || s.violations.length > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-500'
+                }`}
+              >
+                {tr(lang, 'Pozuntu:', 'Наруш.:', 'Flags:')} {s.violations.length}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onFocus(s.sessionKey)}
+              className="font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+            >
+              {tr(lang, 'İzlə / Xəbərdar et', 'Детали / Предупредить', 'Inspect / Warn')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
 export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
   classFilterDefault = 'ALL',
 }) => {
@@ -358,145 +510,15 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filteredSessions.map((s) => {
-            const hasAlert = s.tabSwitchCount > 0 || s.violations.length > 0 || !s.cameraOn || !s.screenOn;
-            const mainFeed =
-              viewMode === 'camera'
-                ? s.cameraFrame
-                : viewMode === 'screen'
-                ? s.screenFrame
-                : s.screenFrame || s.cameraFrame;
-            const pipFeed = viewMode === 'both' && s.screenFrame && s.cameraFrame ? s.cameraFrame : null;
-            return (
-              <div
-                key={s.sessionKey}
-                className={`rounded-2xl border overflow-hidden bg-white dark:bg-slate-900 transition-shadow ${
-                  hasAlert
-                    ? 'border-rose-300 dark:border-rose-800 shadow-sm'
-                    : 'border-slate-200 dark:border-slate-800'
-                }`}
-              >
-                {/* Live Frame Viewport */}
-                <div className="relative aspect-video bg-slate-950 overflow-hidden group">
-                  {mainFeed ? (
-                    <img
-                      src={mainFeed}
-                      alt={s.studentName}
-                      className="w-full h-full object-contain bg-slate-950"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 text-xs gap-1.5">
-                      <CameraOff className="w-6 h-6" />
-                      <span>{tr(lang, 'Görüntü gözlənilir...', 'Ожидание видео...', 'Waiting for feed...')}</span>
-                    </div>
-                  )}
-
-                  {pipFeed && (
-                    <div className="absolute bottom-2 right-2 w-24 h-16 rounded-lg overflow-hidden border-2 border-white/80 shadow-lg bg-slate-900">
-                      <img
-                        src={pipFeed}
-                        alt={`${s.studentName} camera`}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-
-                  {/* Top overlay status */}
-                  <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-[10px] font-mono font-bold">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          s.recordingActive ? 'bg-rose-500 animate-pulse' : 'bg-emerald-400'
-                        }`}
-                      />
-                      {s.recordingActive ? 'REC' : 'LIVE'}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() => setFocusedKey(s.sessionKey)}
-                      className="p-1.5 rounded-md bg-slate-950/75 text-white hover:bg-slate-900 transition-colors"
-                      title={tr(lang, 'Böyüt', 'Увеличить', 'Expand')}
-                    >
-                      <Maximize2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Metadata Footer */}
-                <div className="p-3.5 space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm truncate text-[#0F172A] dark:text-white">
-                        {s.studentName}
-                      </div>
-                      <div className="text-[11px] text-slate-500 truncate">
-                        {s.className} · {localizeSubject(s.subject, lang)} · {s.assessmentType}
-                      </div>
-                    </div>
-                    <div className="text-[11px] font-mono tabular-nums font-bold text-[#2563EB] shrink-0">
-                      {Math.min(s.totalQuestions, s.questionIndex + 1)}/{s.totalQuestions}
-                    </div>
-                  </div>
-
-                  {/* Audio Level Bar */}
-                  <div className="flex items-center gap-2">
-                    {s.micOn ? (
-                      <Mic className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                    ) : (
-                      <MicOff className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                    )}
-                    <div className="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${
-                          s.audioLevel > 65
-                            ? 'bg-rose-500'
-                            : s.audioLevel > 35
-                            ? 'bg-amber-500'
-                            : 'bg-emerald-500'
-                        }`}
-                        style={{ width: `${s.micOn ? s.audioLevel : 0}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] font-mono tabular-nums text-slate-500 w-7 text-right">
-                      {s.micOn ? s.audioLevel : 0}%
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-                    <div className="flex items-center gap-2">
-                      {s.cameraOn ? (
-                        <Camera className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : (
-                        <CameraOff className="w-3.5 h-3.5 text-rose-600" />
-                      )}
-                      {s.screenOn ? (
-                        <Monitor className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : (
-                        <MonitorOff className="w-3.5 h-3.5 text-rose-600" />
-                      )}
-                      <span
-                        className={`font-mono tabular-nums font-bold ${
-                          s.tabSwitchCount > 0 || s.violations.length > 0
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        {tr(lang, 'Pozuntu:', 'Наруш.:', 'Flags:')} {s.violations.length}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setFocusedKey(s.sessionKey)}
-                      className="font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
-                    >
-                      {tr(lang, 'İzlə / Xəbərdar et', 'Детали / Предупредить', 'Inspect / Warn')}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {filteredSessions.map((s) => (
+            <ProctorStudentCard
+              key={s.sessionKey}
+              session={s}
+              viewMode={viewMode}
+              lang={lang}
+              onFocus={setFocusedKey}
+            />
+          ))}
         </div>
       )}
 
@@ -542,6 +564,8 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
                     <img
                       src={focusedSession.screenFrame}
                       alt="Screen"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-contain"
                     />
                   ) : (
@@ -562,6 +586,8 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
                     <img
                       src={focusedSession.cameraFrame}
                       alt="Camera"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-contain"
                     />
                   ) : (

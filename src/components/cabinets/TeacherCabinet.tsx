@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -30,16 +30,19 @@ import {
   X,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
-import { MessagingCenter } from '../MessagingCenter';
-import { OlympiadStemLeague } from '../OlympiadStemLeague';
-import { QuizCenter } from '../QuizCenter';
-import { RiskRadarPanel } from '../RiskRadarPanel';
-import { TranscriptModal } from '../TranscriptModal';
-import { TeacherAnalyticsDashboard } from '../teacher/TeacherAnalyticsDashboard';
-import { TeacherScheduleAndSubs } from '../teacher/TeacherScheduleAndSubs';
-import { TeacherApprovalsResources } from '../teacher/TeacherApprovalsResources';
-import { LibraryManagementPanel } from '../library/LibraryManagementPanel';
-import { AttendanceStatus, HomeworkSubmissionStatus, SchoolUser } from '../../types/school';
+import { AttendanceStatus, GradeRecord, HomeworkSubmissionStatus, SchoolUser } from '../../types/school';
+import { AppLanguage } from '../../i18n/translations';
+import { lazyWithRetry, PanelLoaderFallback } from '../../utils/lazyWithRetry';
+
+const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
+const OlympiadStemLeague = lazyWithRetry(() => import('../OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague })));
+const QuizCenter = lazyWithRetry(() => import('../QuizCenter').then((m) => ({ default: m.QuizCenter })));
+const RiskRadarPanel = lazyWithRetry(() => import('../RiskRadarPanel').then((m) => ({ default: m.RiskRadarPanel })));
+const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m) => ({ default: m.TranscriptModal })));
+const TeacherAnalyticsDashboard = lazyWithRetry(() => import('../teacher/TeacherAnalyticsDashboard').then((m) => ({ default: m.TeacherAnalyticsDashboard })));
+const TeacherScheduleAndSubs = lazyWithRetry(() => import('../teacher/TeacherScheduleAndSubs').then((m) => ({ default: m.TeacherScheduleAndSubs })));
+const TeacherApprovalsResources = lazyWithRetry(() => import('../teacher/TeacherApprovalsResources').then((m) => ({ default: m.TeacherApprovalsResources })));
+const LibraryManagementPanel = lazyWithRetry(() => import('../library/LibraryManagementPanel').then((m) => ({ default: m.LibraryManagementPanel })));
 import {
   calculateKsqAverage,
   calculateSemesterScore,
@@ -55,6 +58,144 @@ import { useCabinetTab } from '../../utils/routes';
 interface TeacherCabinetProps {
   onBackHome: () => void;
 }
+
+const DAILY_GRADE_VALUES = [5, 4, 3, 2] as const;
+
+const TeacherJournalRow = React.memo(function TeacherJournalRow({
+  student,
+  rec,
+  lang,
+  isEditing,
+  editKsqText,
+  editBsqText,
+  onChangeKsqText,
+  onChangeBsqText,
+  onQuickAddGrade,
+  onOpenEditor,
+  onSaveEditor,
+  onCancelEditor,
+  saveLabel,
+  cancelLabel,
+}: {
+  student: SchoolUser;
+  rec: GradeRecord | undefined;
+  lang: AppLanguage;
+  isEditing: boolean;
+  editKsqText: string;
+  editBsqText: string;
+  onChangeKsqText: (value: string) => void;
+  onChangeBsqText: (value: string) => void;
+  onQuickAddGrade: (studentId: string, val: 2 | 3 | 4 | 5) => void;
+  onOpenEditor: (studentId: string, ksq: number[], bsq: number | null) => void;
+  onSaveEditor: (studentId: string) => void;
+  onCancelEditor: () => void;
+  saveLabel: string;
+  cancelLabel: string;
+}) {
+  const ksq = rec?.ksq || [];
+  const bsq = rec?.bsq ?? null;
+  const sem = calculateSemesterScore(ksq, bsq);
+  const final5 = sem !== null ? scoreToFivePointGrade(sem) : null;
+
+  return (
+    <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+      <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-white">
+        {student.fullName}
+      </td>
+      <td className="py-3.5 px-4">
+        <div className="flex flex-wrap gap-1">
+          {rec?.dailyGrades.map((dg) => (
+            <span
+              key={dg.id}
+              className={`w-6 h-6 rounded-md border font-mono tabular-nums text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+                dg.value
+              )}`}
+            >
+              {dg.value}
+            </span>
+          ))}
+          {(!rec || rec.dailyGrades.length === 0) && (
+            <span className="text-xs text-slate-400">—</span>
+          )}
+        </div>
+      </td>
+      <td className="py-3.5 px-4">
+        <div className="inline-flex items-center gap-1">
+          {DAILY_GRADE_VALUES.map((val) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => onQuickAddGrade(student.id, val)}
+              className={`w-8 h-8 rounded-lg border font-mono tabular-nums text-xs font-bold transition-transform active:scale-95 ${getGradeColorClasses(
+                val
+              )} hover:brightness-95`}
+            >
+              +{val}
+            </button>
+          ))}
+        </div>
+      </td>
+      <td className="py-3.5 px-4">
+        {isEditing ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={editKsqText}
+              onChange={(e) => onChangeKsqText(e.target.value)}
+              placeholder="KSQ: 85, 90"
+              className="w-28 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
+            />
+            <input
+              type="number"
+              value={editBsqText}
+              onChange={(e) => onChangeBsqText(e.target.value)}
+              placeholder="BSQ"
+              className="w-16 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
+            />
+            <button
+              type="button"
+              onClick={() => onSaveEditor(student.id)}
+              className="px-2.5 py-1 rounded-md bg-[#2563EB] text-white text-xs font-semibold"
+            >
+              {saveLabel}
+            </button>
+            <button
+              type="button"
+              onClick={onCancelEditor}
+              className="px-2 py-1 text-xs text-slate-500"
+            >
+              {cancelLabel}
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
+              {tr(lang, 'KSQ:', 'МСО:', 'KSQ:')} {ksq.length ? ksq.join(', ') : '—'} · {tr(lang, 'BSQ:', 'БСО:', 'BSQ:')}{' '}
+              {bsq !== null ? bsq : '—'}
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenEditor(student.id, ksq, bsq)}
+              className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+            >
+              {tr(lang, 'Düzəliş', 'Изменить', 'Edit')}
+            </button>
+          </div>
+        )}
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
+        {sem !== null ? (
+          <span>
+            {sem.toFixed(1)} ·{' '}
+            <span className="text-[#2563EB] dark:text-blue-400">{final5}</span>
+          </span>
+        ) : (
+          '—'
+        )}
+      </td>
+    </tr>
+  );
+});
 
 export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) => {
   const {
@@ -329,32 +470,56 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     'Tarix',
   ];
 
-  const openKsqEditor = (studentId: string, ksq: number[], bsq: number | null) => {
+  const gradesByStudentForSubject = useMemo(() => {
+    const map = new Map<string, GradeRecord>();
+    state.grades.forEach((g) => {
+      if (g.subject === selectedSubject) {
+        map.set(g.studentId, g);
+      }
+    });
+    return map;
+  }, [state.grades, selectedSubject]);
+
+  const handleQuickAddGrade = useCallback(
+    (studentId: string, val: 2 | 3 | 4 | 5) => {
+      addDailyGrade(studentId, selectedClassId, selectedSubject, val, gradeNote);
+    },
+    [addDailyGrade, selectedClassId, selectedSubject, gradeNote]
+  );
+
+  const openKsqEditor = useCallback((studentId: string, ksq: number[], bsq: number | null) => {
     setEditingStudentId(studentId);
     setEditKsqText(ksq.join(', '));
     setEditBsqText(bsq !== null ? String(bsq) : '');
-  };
+  }, []);
 
-  const handleSaveKsqBsq = (studentId: string) => {
-    const parsedKsq = editKsqText
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => s !== '')
-      .map(Number)
-      .filter((n) => !Number.isNaN(n) && n >= 0 && n <= 100);
-    const parsedBsq =
-      editBsqText.trim() === ''
-        ? null
-        : Math.min(100, Math.max(0, Number(editBsqText)));
-    updateKsqBsq(
-      studentId,
-      selectedClassId,
-      selectedSubject,
-      parsedKsq,
-      Number.isNaN(parsedBsq as number) ? null : parsedBsq
-    );
+  const cancelKsqEditor = useCallback(() => {
     setEditingStudentId(null);
-  };
+  }, []);
+
+  const handleSaveKsqBsq = useCallback(
+    (studentId: string) => {
+      const parsedKsq = editKsqText
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s !== '')
+        .map(Number)
+        .filter((n) => !Number.isNaN(n) && n >= 0 && n <= 100);
+      const parsedBsq =
+        editBsqText.trim() === ''
+          ? null
+          : Math.min(100, Math.max(0, Number(editBsqText)));
+      updateKsqBsq(
+        studentId,
+        selectedClassId,
+        selectedSubject,
+        parsedKsq,
+        Number.isNaN(parsedBsq as number) ? null : parsedBsq
+      );
+      setEditingStudentId(null);
+    },
+    [editKsqText, editBsqText, updateKsqBsq, selectedClassId, selectedSubject]
+  );
 
   const handleSetAllPresent = () => {
     const map: Record<string, AttendanceStatus> = {};
@@ -472,14 +637,47 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     setExTopics('');
   };
 
-  // Homeroom data
-  const homeroomClass = state.classes.find((c) => c.id === homeroomClassId);
-  const homeroomStudents = state.users.filter(
-    (u) => u.role === 'student' && !u.archived && u.classId === homeroomClassId
+  // Homeroom data (memoized lookups)
+  const homeroomClass = useMemo(
+    () => state.classes.find((c) => c.id === homeroomClassId),
+    [state.classes, homeroomClassId]
   );
-  const homeroomMessages = state.messages.filter(
-    (m) => m.classId === homeroomClassId || m.recipientTeacherId === currentUser?.id
+  const homeroomStudents = useMemo(
+    () => state.users.filter((u) => u.role === 'student' && !u.archived && u.classId === homeroomClassId),
+    [state.users, homeroomClassId]
   );
+  const homeroomMessages = useMemo(
+    () => state.messages.filter((m) => m.classId === homeroomClassId || m.recipientTeacherId === currentUser?.id),
+    [state.messages, homeroomClassId, currentUser?.id]
+  );
+  const homeroomStatsMap = useMemo(() => {
+    const studentIdSet = new Set(homeroomStudents.map((s) => s.id));
+    const gradesByStudent = new Map<string, GradeRecord[]>();
+    const attStatsByStudent = new Map<string, { abs: number; exc: number }>();
+
+    state.grades.forEach((g) => {
+      if (!studentIdSet.has(g.studentId)) return;
+      const list = gradesByStudent.get(g.studentId);
+      if (list) list.push(g);
+      else gradesByStudent.set(g.studentId, [g]);
+    });
+
+    state.attendance.forEach((a) => {
+      if (!studentIdSet.has(a.studentId)) return;
+      const stat = attStatsByStudent.get(a.studentId) || { abs: 0, exc: 0 };
+      if (a.status === 'absent') stat.abs += 1;
+      else if (a.status === 'excused') stat.exc += 1;
+      attStatsByStudent.set(a.studentId, stat);
+    });
+
+    const result = new Map<string, { gpa: number; abs: number; exc: number }>();
+    homeroomStudents.forEach((st) => {
+      const gpa = calculateStudentGPA(gradesByStudent.get(st.id) || []);
+      const att = attStatsByStudent.get(st.id) || { abs: 0, exc: 0 };
+      result.set(st.id, { gpa, abs: att.abs, exc: att.exc });
+    });
+    return result;
+  }, [homeroomStudents, state.grades, state.attendance]);
 
   const handleExportHomeroomCSV = () => {
     const rows: string[][] = [
@@ -578,12 +776,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
 
       {/* 0. TEACHER OVERVIEW & ANALYTICS */}
       {activeTab === 'dashboard' && (
-        <TeacherAnalyticsDashboard
-          onSelectClassAndTab={(cid, tab) => {
-            setSelectedClassId(cid);
-            setActiveTab(tab);
-          }}
-        />
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <TeacherAnalyticsDashboard
+            onSelectClassAndTab={(cid, tab) => {
+              setSelectedClassId(cid);
+              setActiveTab(tab);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* 1. QUICK GRADE JOURNAL */}
@@ -644,122 +844,25 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   </tr>
                 ) : (
                   journalFilteredStudents.map((st) => {
-                    const rec = state.grades.find(
-                      (g) => g.studentId === st.id && g.subject === selectedSubject
-                    );
-                    const ksq = rec?.ksq || [];
-                    const bsq = rec?.bsq ?? null;
-                    const sem = calculateSemesterScore(ksq, bsq);
-                    const final5 = sem !== null ? scoreToFivePointGrade(sem) : null;
                     const isEditing = editingStudentId === st.id;
-
                     return (
-                      <tr key={st.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-                        <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-white">
-                          {st.fullName}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="flex flex-wrap gap-1">
-                            {rec?.dailyGrades.map((dg) => (
-                              <span
-                                key={dg.id}
-                                className={`w-6 h-6 rounded-md border font-mono tabular-nums text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
-                                  dg.value
-                                )}`}
-                              >
-                                {dg.value}
-                              </span>
-                            ))}
-                            {(!rec || rec.dailyGrades.length === 0) && (
-                              <span className="text-xs text-slate-400">—</span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="inline-flex items-center gap-1">
-                            {([5, 4, 3, 2] as const).map((val) => (
-                              <button
-                                key={val}
-                                type="button"
-                                onClick={() =>
-                                  addDailyGrade(
-                                    st.id,
-                                    selectedClassId,
-                                    selectedSubject,
-                                    val,
-                                    gradeNote
-                                  )
-                                }
-                                className={`w-8 h-8 rounded-lg border font-mono tabular-nums text-xs font-bold transition-transform active:scale-95 ${getGradeColorClasses(
-                                  val
-                                )} hover:brightness-95`}
-                              >
-                                +{val}
-                              </button>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          {isEditing ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <input
-                                type="text"
-                                value={editKsqText}
-                                onChange={(e) => setEditKsqText(e.target.value)}
-                                placeholder="KSQ: 85, 90"
-                                className="w-28 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
-                              />
-                              <input
-                                type="number"
-                                value={editBsqText}
-                                onChange={(e) => setEditBsqText(e.target.value)}
-                                placeholder="BSQ"
-                                className="w-16 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleSaveKsqBsq(st.id)}
-                                className="px-2.5 py-1 rounded-md bg-[#2563EB] text-white text-xs font-semibold"
-                              >
-                                {t('saveBtn')}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingStudentId(null)}
-                                className="px-2 py-1 text-xs text-slate-500"
-                              >
-                                {t('cancelBtn')}
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
-                                {tr(lang, 'KSQ:', 'МСО:', 'KSQ:')} {ksq.length ? ksq.join(', ') : '—'} · {tr(lang, 'BSQ:', 'БСО:', 'BSQ:')}{' '}
-                                {bsq !== null ? bsq : '—'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => openKsqEditor(st.id, ksq, bsq)}
-                                className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
-                              >
-                                {tr(lang, 'Düzəliş', 'Изменить', 'Edit')}
-                              </button>
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
-                          {sem !== null ? (
-                            <span>
-                              {sem.toFixed(1)} ·{' '}
-                              <span className="text-[#2563EB] dark:text-blue-400">
-                                {final5}
-                              </span>
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                      </tr>
+                      <TeacherJournalRow
+                        key={st.id}
+                        student={st}
+                        rec={gradesByStudentForSubject.get(st.id)}
+                        lang={lang}
+                        isEditing={isEditing}
+                        editKsqText={isEditing ? editKsqText : ''}
+                        editBsqText={isEditing ? editBsqText : ''}
+                        onChangeKsqText={setEditKsqText}
+                        onChangeBsqText={setEditBsqText}
+                        onQuickAddGrade={handleQuickAddGrade}
+                        onOpenEditor={openKsqEditor}
+                        onSaveEditor={handleSaveKsqBsq}
+                        onCancelEditor={cancelKsqEditor}
+                        saveLabel={t('saveBtn')}
+                        cancelLabel={t('cancelBtn')}
+                      />
                     );
                   })
                 )}
@@ -1422,10 +1525,18 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       )}
 
       {/* 3B. PERSONAL SCHEDULE & SUBSTITUTIONS */}
-      {activeTab === 'mySchedule' && <TeacherScheduleAndSubs />}
+      {activeTab === 'mySchedule' && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <TeacherScheduleAndSubs />
+        </Suspense>
+      )}
 
       {/* 3C. DIRECTOR APPROVAL REQUESTS & ROOM BOOKINGS */}
-      {activeTab === 'approvalsResources' && <TeacherApprovalsResources />}
+      {activeTab === 'approvalsResources' && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <TeacherApprovalsResources />
+        </Suspense>
+      )}
 
       {/* 4. HOMEROOM TEACHER SECTION */}
       {activeTab === 'homeroom' && (
@@ -1471,18 +1582,15 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {homeroomStudents.map((st) => {
-                    const stGrades = state.grades.filter((g) => g.studentId === st.id);
-                    const stAtt = state.attendance.filter((a) => a.studentId === st.id);
-                    const abs = stAtt.filter((a) => a.status === 'absent').length;
-                    const exc = stAtt.filter((a) => a.status === 'excused').length;
+                    const stats = homeroomStatsMap.get(st.id) || { gpa: 0, abs: 0, exc: 0 };
                     return (
                       <tr key={st.id}>
                         <td className="py-3 px-5 font-semibold">{st.fullName}</td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#2563EB] dark:text-blue-400">
-                          {calculateStudentGPA(stGrades).toFixed(2)}
+                          {stats.gpa.toFixed(2)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-xs">
-                          {abs} / {exc}
+                          {stats.abs} / {stats.exc}
                         </td>
                         <td className="py-3 px-4 text-right">
                           <button
@@ -1599,26 +1707,28 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
         </div>
       )}
 
-      {/* 5. QUIZ CREATOR */}
-      {activeTab === 'quiz' && <QuizCenter mode="teacher" />}
+      <Suspense fallback={<PanelLoaderFallback />}>
+        {/* 5. QUIZ CREATOR */}
+        {activeTab === 'quiz' && <QuizCenter mode="teacher" />}
 
-      {/* 5B. DIGITAL LIBRARY MANAGEMENT */}
-      {activeTab === 'library' && <LibraryManagementPanel mode="teacher" />}
+        {/* 5B. DIGITAL LIBRARY MANAGEMENT */}
+        {activeTab === 'library' && <LibraryManagementPanel mode="teacher" />}
 
-      {/* 6. RISK RADAR */}
-      {activeTab === 'risk' && (
-        <RiskRadarPanel
-          scope={currentUser?.isHomeroomTeacher ? 'homeroom' : 'all'}
-          classIdFilter={homeroomClassId}
-          onOpenChat={() => setActiveTab('chat')}
-        />
-      )}
+        {/* 6. RISK RADAR */}
+        {activeTab === 'risk' && (
+          <RiskRadarPanel
+            scope={currentUser?.isHomeroomTeacher ? 'homeroom' : 'all'}
+            classIdFilter={homeroomClassId}
+            onOpenChat={() => setActiveTab('chat')}
+          />
+        )}
 
-      {/* 7. OLYMPIAD & STEM LEAGUE */}
-      {activeTab === 'league' && <OlympiadStemLeague mode="teacher" />}
+        {/* 7. OLYMPIAD & STEM LEAGUE */}
+        {activeTab === 'league' && <OlympiadStemLeague mode="teacher" />}
 
-      {/* 8. REAL-TIME MESSAGING */}
-      {activeTab === 'chat' && <MessagingCenter />}
+        {/* 8. REAL-TIME MESSAGING */}
+        {activeTab === 'chat' && <MessagingCenter />}
+      </Suspense>
 
       {/* 9. PASSWORD & SECURITY (TEACHER OWN + STUDENT) */}
       {activeTab === 'security' && (
@@ -1903,10 +2013,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
 
       {/* PRINTABLE OFFICIAL TRANSCRIPT MODAL */}
       {transcriptStudent && (
-        <TranscriptModal
-          student={transcriptStudent}
-          onClose={() => setTranscriptStudent(null)}
-        />
+        <Suspense fallback={null}>
+          <TranscriptModal
+            student={transcriptStudent}
+            onClose={() => setTranscriptStudent(null)}
+          />
+        </Suspense>
       )}
     </DashboardShell>
   );

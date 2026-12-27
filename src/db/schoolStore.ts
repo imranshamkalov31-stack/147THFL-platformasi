@@ -130,13 +130,16 @@ const DEFAULT_DIRECTOR_NAME = 'Kəmalə Şahmirova';
 const STORE_FILE_PATH = path.resolve(process.cwd(), '.data', 'portal-store.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), '.data', 'uploads');
 
-const PERSIST_DEBOUNCE_MS = 4000;
-const COLLECTION_SYNC_INTERVAL_MS = 30_000;
+const PERSIST_DEBOUNCE_MS = 2000;
+const COLLECTION_SYNC_INTERVAL_MS = 15_000;
 
 let storeLoadedFromPocketBase = false;
 let persistInFlight: Promise<void> | null = null;
 let persistDirty = false;
 let persistDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+let diskPersistDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+let diskPersistInFlight: Promise<void> | null = null;
+let diskPersistDirty = false;
 let collectionSyncDirty = false;
 let collectionSyncInFlight: Promise<void> | null = null;
 let collectionSyncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -167,9 +170,27 @@ interface CachedPublicSnapshot {
 }
 
 let publicSnapshotCache: CachedPublicSnapshot | null = null;
+let fullStateCache: SchoolState | null = null;
+let userByIdCache: Map<string, SchoolUser> | null = null;
 
 export function invalidatePublicSnapshotCache(): void {
   publicSnapshotCache = null;
+  fullStateCache = null;
+}
+
+function invalidateUserCache(): void {
+  userByIdCache = null;
+  fullStateCache = null;
+}
+
+function getUserByIdMap(): Map<string, SchoolUser> {
+  if (userByIdCache) return userByIdCache;
+  const map = new Map<string, SchoolUser>();
+  for (const u of getStore().state.users) {
+    map.set(u.id, u);
+  }
+  userByIdCache = map;
+  return map;
 }
 
 function getOrBuildPublicSnapshot(): CachedPublicSnapshot {
@@ -192,10 +213,6 @@ function getOrBuildPublicSnapshot(): CachedPublicSnapshot {
     json: JSON.stringify(data),
   };
   return publicSnapshotCache;
-}
-
-function clone<T>(value: T): T {
-  return structuredClone(value);
 }
 
 function clearLocalUploadsDir(): void {
@@ -257,9 +274,10 @@ function syncParentChildLinks(users: SchoolUser[]): SchoolUser[] {
 }
 
 function buildSeedStateSkeleton(): SchoolState {
-  const seed = clone(INITIAL_SCHOOL_STATE);
   const adminEmail = resolveServerSeedEmail('admin');
-  const existingDirector = seed.users.find((u) => u.id === 'u_admin_1' || u.role === 'admin');
+  const existingDirector = INITIAL_SCHOOL_STATE.users.find(
+    (u) => u.id === 'u_admin_1' || u.role === 'admin'
+  );
   const directorUser: SchoolUser = {
     id: existingDirector?.id || 'u_admin_1',
     fullName: existingDirector?.fullName || DEFAULT_DIRECTOR_NAME,
@@ -271,7 +289,7 @@ function buildSeedStateSkeleton(): SchoolState {
   };
 
   return {
-    ...seed,
+    bellSchedule: INITIAL_SCHOOL_STATE.bellSchedule.map((b) => ({ ...b })),
     users: [directorUser],
     classes: [],
     rooms: [],
@@ -379,7 +397,7 @@ async function syncSeedAdminFromEnv(data: PortalStoreData): Promise<boolean> {
   return changed;
 }
 
-function persistStoreToDisk(): void {
+function persistStoreToDiskSync(): void {
   if (!store) return;
   try {
     const dir = path.dirname(STORE_FILE_PATH);
@@ -391,6 +409,51 @@ function persistStoreToDisk(): void {
     // Non-fatal in read-only environments; in-memory state stays authoritative
   }
 }
+
+async function flushDiskStoreAsync(): Promise<void> {
+  if (!store) return;
+  if (diskPersistInFlight) {
+    diskPersistDirty = true;
+    return;
+  }
+  const serialized = JSON.stringify(store);
+  diskPersistInFlight = (async () => {
+    try {
+      const dir = path.dirname(STORE_FILE_PATH);
+      if (!fs.existsSync(dir)) {
+        await fs.promises.mkdir(dir, { recursive: true });
+      }
+      await fs.promises.writeFile(STORE_FILE_PATH, serialized, 'utf8');
+    } catch {
+      // Non-fatal in read-only environments; in-memory state stays authoritative
+    } finally {
+      diskPersistInFlight = null;
+      if (diskPersistDirty) {
+        diskPersistDirty = false;
+        scheduleDiskPersist();
+      }
+    }
+  })();
+}
+
+function scheduleDiskPersist(): void {
+  if (diskPersistDebounceTimer) {
+    clearTimeout(diskPersistDebounceTimer);
+  }
+  diskPersistDebounceTimer = setTimeout(() => {
+    diskPersistDebounceTimer = null;
+    void flushDiskStoreAsync();
+  }, PERSIST_DEBOUNCE_MS);
+  diskPersistDebounceTimer.unref();
+}
+
+process.once('beforeExit', () => {
+  if (diskPersistDebounceTimer) {
+    clearTimeout(diskPersistDebounceTimer);
+    diskPersistDebounceTimer = null;
+    persistStoreToDiskSync();
+  }
+});
 
 async function syncDedicatedPocketBaseCollections(snapshot: PortalStoreData): Promise<void> {
   if (!isPocketBaseReady()) return;
@@ -509,6 +572,7 @@ function flushPocketBasePersist(): void {
 
 function persistStore(): void {
   if (!store) return;
+  fullStateCache = null;
   if (isPocketBaseReady()) {
     collectionSyncDirty = true;
     if (persistDebounceTimer) {
@@ -520,7 +584,7 @@ function persistStore(): void {
     }, PERSIST_DEBOUNCE_MS);
     return;
   }
-  persistStoreToDisk();
+  scheduleDiskPersist();
 }
 
 /**
@@ -736,7 +800,7 @@ async function loadStoreFromDiskOrSeed(): Promise<PortalStoreData> {
       if (hydrated) {
         if (hydrated.needsPersist) {
           store = hydrated.loaded;
-          persistStoreToDisk();
+          persistStoreToDiskSync();
         }
         invalidatePublicSnapshotCache();
         return hydrated.loaded;
@@ -749,7 +813,7 @@ async function loadStoreFromDiskOrSeed(): Promise<PortalStoreData> {
   await syncSeedAdminFromEnv(seeded);
   store = seeded;
   invalidatePublicSnapshotCache();
-  persistStoreToDisk();
+  persistStoreToDiskSync();
   return seeded;
 }
 
@@ -766,6 +830,7 @@ export async function ensureSeeded(): Promise<void> {
     if (storeLoadedFromPocketBase && store) {
       if (await syncSeedAdminFromEnv(store)) {
         invalidatePublicSnapshotCache();
+        invalidateUserCache();
         await writeStoreToPocketBase(store);
       }
       return;
@@ -778,12 +843,13 @@ export async function ensureSeeded(): Promise<void> {
           store = hydrated.loaded;
           storeLoadedFromPocketBase = true;
           invalidatePublicSnapshotCache();
+          invalidateUserCache();
           if (hydrated.needsPersist) {
             await writeStoreToPocketBase(store, { syncCollectionsNow: true });
           } else {
             await syncDedicatedPocketBaseCollections(store);
           }
-          console.log('[STORE] Portal məlumatları PocketBase bazasından yükləndi.');
+          console.info('[STORE] Portal məlumatları PocketBase bazasından yükləndi.');
           return;
         }
       }
@@ -803,9 +869,10 @@ export async function ensureSeeded(): Promise<void> {
       await syncSeedAdminFromEnv(initialData);
       store = initialData;
       invalidatePublicSnapshotCache();
+      invalidateUserCache();
       await writeStoreToPocketBase(store, { syncCollectionsNow: true });
       storeLoadedFromPocketBase = true;
-      console.log('[STORE] Portal məlumatları PocketBase bazasına ilkin olaraq yazıldı.');
+      console.info('[STORE] Portal məlumatları PocketBase bazasına ilkin olaraq yazıldı.');
       return;
     } catch (err) {
       console.warn(
@@ -829,6 +896,7 @@ export async function resetDatabaseToSeed(): Promise<SchoolState> {
   store = await createSeedStore();
   await syncSeedAdminFromEnv(store);
   invalidatePublicSnapshotCache();
+  invalidateUserCache();
   clearLocalUploadsDir();
   if (isPocketBaseReady()) {
     if (persistDebounceTimer) {
@@ -838,7 +906,11 @@ export async function resetDatabaseToSeed(): Promise<SchoolState> {
     await writeStoreToPocketBase(store, { syncCollectionsNow: true });
     storeLoadedFromPocketBase = true;
   } else {
-    persistStore();
+    if (diskPersistDebounceTimer) {
+      clearTimeout(diskPersistDebounceTimer);
+      diskPersistDebounceTimer = null;
+    }
+    persistStoreToDiskSync();
   }
   return loadFullSchoolState();
 }
@@ -852,9 +924,12 @@ export async function loadPublicSchoolSnapshotJson(): Promise<string> {
 }
 
 export async function loadFullSchoolState(): Promise<SchoolState> {
+  if (fullStateCache) {
+    return fullStateCache;
+  }
   const s = getStore().state;
   const pub = getOrBuildPublicSnapshot().data;
-  return {
+  fullStateCache = {
     users: s.users.map((u) => ({ ...u, password: '' })),
     classes: pub.classes,
     rooms: pub.rooms,
@@ -891,6 +966,7 @@ export async function loadFullSchoolState(): Promise<SchoolState> {
     proctoringRecordings: (s.proctoringRecordings || []).slice(),
     feedbacks: (s.feedbacks || []).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
+  return fullStateCache;
 }
 
 export function sanitizeQuizForStudent(quiz: OnlineQuiz, includeAnswers: boolean): OnlineQuiz {
@@ -1219,7 +1295,7 @@ export async function authenticatePortalUserDetailed(
     };
   }
 
-  return { ok: true, user: { ...clone(user), password: '' } };
+  return { ok: true, user: { ...user, password: '' } };
 }
 
 export async function authenticatePortalUser(
@@ -1252,28 +1328,27 @@ export async function getSchoolUserByRoleOrEmail(
             u.role === 'admin'
         )
       : data.state.users.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (byEmail) return { ...clone(byEmail), password: '' };
+    if (byEmail) return { ...byEmail, password: '' };
   }
   if (role) {
     const byRole = data.state.users.find((u) => u.role === role);
-    if (byRole) return { ...clone(byRole), password: '' };
+    if (byRole) return { ...byRole, password: '' };
   }
   return null;
 }
 
 export async function getSchoolUserById(id: string): Promise<SchoolUser | null> {
-  const data = getStore();
-  const found = data.state.users.find((u) => u.id === id);
-  return found ? { ...clone(found), password: '' } : null;
+  const found = getUserByIdMap().get(id);
+  return found ? { ...found, password: '' } : null;
 }
 
 export async function dbUpsertGradeRecord(record: GradeRecord): Promise<void> {
   const data = getStore();
   const idx = data.state.grades.findIndex((g) => g.id === record.id);
   if (idx >= 0) {
-    data.state.grades[idx] = clone(record);
+    data.state.grades[idx] = { ...record };
   } else {
-    data.state.grades.push(clone(record));
+    data.state.grades.push({ ...record });
   }
   persistStore();
 }
@@ -1298,14 +1373,14 @@ export async function dbSaveAttendanceBatch(
     (a) => !(a.classId === classId && a.date === date && a.period === period)
   );
   if (entries.length > 0) {
-    data.state.attendance.push(...clone(entries));
+    data.state.attendance.push(...entries.map((e) => ({ ...e })));
   }
   persistStore();
 }
 
 export async function dbInsertHomework(hw: HomeworkItem): Promise<void> {
   const data = getStore();
-  data.state.homeworks.unshift(clone(hw));
+  data.state.homeworks.unshift({ ...hw, completedByStudentIds: [...hw.completedByStudentIds] });
   persistStore();
 }
 
@@ -1323,7 +1398,7 @@ export async function dbUpdateHomeworkCompleted(
 
 export async function dbInsertExam(exam: ExamItem): Promise<void> {
   const data = getStore();
-  data.state.exams.push(clone(exam));
+  data.state.exams.push({ ...exam });
   persistStore();
 }
 
@@ -1333,7 +1408,7 @@ export async function dbInsertNotifications(items: NotificationItem[]): Promise<
   const existingIds = new Set(data.state.notifications.map((n) => n.id));
   const unique = items.filter((n) => !existingIds.has(n.id));
   if (unique.length > 0) {
-    data.state.notifications.unshift(...clone(unique));
+    data.state.notifications.unshift(...unique.map((n) => ({ ...n })));
     persistStore();
   }
 }
@@ -1359,7 +1434,7 @@ export async function dbMarkNotificationRead(
 
 export async function dbInsertParentMessage(msg: ParentMessage): Promise<void> {
   const data = getStore();
-  data.state.messages.unshift(clone(msg));
+  data.state.messages.unshift({ ...msg });
   persistStore();
 }
 
@@ -1380,7 +1455,7 @@ export async function dbReplyParentMessage(
 export async function dbInsertChatMessage(msg: ChatMessage): Promise<void> {
   const data = getStore();
   if (!data.state.chatMessages.some((c) => c.id === msg.id)) {
-    data.state.chatMessages.push(clone(msg));
+    data.state.chatMessages.push({ ...msg });
     persistStore();
   }
 }
@@ -1403,7 +1478,7 @@ export async function dbMarkChatConversationRead(
 export async function dbGetParentMessageById(id: string): Promise<ParentMessage | null> {
   const data = getStore();
   const found = data.state.messages.find((m) => m.id === id);
-  return found ? clone(found) : null;
+  return found ? { ...found } : null;
 }
 
 export async function dbCreateUser(user: SchoolUser): Promise<void> {
@@ -1415,12 +1490,13 @@ export async function dbCreateUser(user: SchoolUser): Promise<void> {
 
   data.passwordHashes[user.id] = await hashPassword(rawPassword);
   const storedUser: SchoolUser = {
-    ...clone(user),
+    ...user,
     email: user.email.trim().toLowerCase(),
     password: '',
   };
   data.state.users.unshift(storedUser);
   data.state.users = syncParentChildLinks(data.state.users);
+  invalidateUserCache();
   persistStore();
 }
 
@@ -1435,6 +1511,7 @@ export async function dbDeleteUser(userId: string): Promise<{ ok: boolean; error
   data.state.users.splice(idx, 1);
   delete data.passwordHashes[userId];
   data.state.users = syncParentChildLinks(data.state.users);
+  invalidateUserCache();
   persistStore();
   return { ok: true };
 }
@@ -1453,6 +1530,7 @@ export async function dbAddChildToParent(parentId: string, childId: string): Pro
     child.parentId = parentId;
   }
   data.state.users = syncParentChildLinks(data.state.users);
+  invalidateUserCache();
   persistStore();
 }
 
@@ -1471,12 +1549,13 @@ export async function dbBulkCreateUsers(users: SchoolUser[]): Promise<void> {
         : crypto.randomBytes(18).toString('base64url');
     data.passwordHashes[u.id] = await hashPassword(rawPassword);
     data.state.users.unshift({
-      ...clone(u),
+      ...u,
       email: normalizedEmail,
       password: '',
     });
   }
   data.state.users = syncParentChildLinks(data.state.users);
+  invalidateUserCache();
   persistStore();
 }
 
@@ -1515,7 +1594,7 @@ export async function dbChangeOwnPassword(
 
 export async function dbInsertClass(cls: SchoolClass): Promise<void> {
   const data = getStore();
-  data.state.classes.push(clone(cls));
+  data.state.classes.push({ ...cls });
   invalidatePublicSnapshotCache();
   persistStore();
 }
@@ -1534,6 +1613,7 @@ export async function dbUpdateTeacherAssignments(params: {
   if (params.teachingClassIds !== undefined) {
     teacher.teachingClassIds = params.teachingClassIds;
   }
+  invalidateUserCache();
   persistStore();
 }
 
@@ -1541,9 +1621,9 @@ export async function dbUpsertTimetableSlot(slot: TimetableSlot): Promise<void> 
   const data = getStore();
   const idx = data.state.timetables.findIndex((t) => t.id === slot.id);
   if (idx >= 0) {
-    data.state.timetables[idx] = clone(slot);
+    data.state.timetables[idx] = { ...slot };
   } else {
-    data.state.timetables.push(clone(slot));
+    data.state.timetables.push({ ...slot });
   }
   invalidatePublicSnapshotCache();
   persistStore();
@@ -1551,7 +1631,7 @@ export async function dbUpsertTimetableSlot(slot: TimetableSlot): Promise<void> 
 
 export async function dbReplaceBellSchedule(slots: BellSlot[]): Promise<void> {
   const data = getStore();
-  data.state.bellSchedule = clone(slots).sort((a, b) => a.period - b.period);
+  data.state.bellSchedule = slots.map((s) => ({ ...s })).sort((a, b) => a.period - b.period);
   invalidatePublicSnapshotCache();
   persistStore();
 }
@@ -1560,9 +1640,9 @@ export async function dbUpsertNewsItem(item: NewsItem): Promise<void> {
   const data = getStore();
   const idx = data.state.news.findIndex((n) => n.id === item.id);
   if (idx >= 0) {
-    data.state.news[idx] = clone(item);
+    data.state.news[idx] = { ...item };
   } else {
-    data.state.news.unshift(clone(item));
+    data.state.news.unshift({ ...item });
   }
   invalidatePublicSnapshotCache();
   persistStore();
@@ -1577,7 +1657,7 @@ export async function dbDeleteNewsItem(id: string): Promise<void> {
 
 export async function dbInsertLibraryResource(item: LibraryResource): Promise<void> {
   const data = getStore();
-  data.state.library.unshift(clone(item));
+  data.state.library.unshift({ ...item });
   persistStore();
 }
 
@@ -1611,7 +1691,7 @@ export async function dbDeleteLibraryResource(id: string): Promise<LibraryResour
     }
   }
   persistStore();
-  return clone(existing);
+  return existing;
 }
 
 export async function dbInsertQuiz(quiz: OnlineQuiz): Promise<void> {
@@ -1628,7 +1708,7 @@ export async function dbInsertQuiz(quiz: OnlineQuiz): Promise<void> {
           ? 'video'
           : 'light';
   data.state.quizzes.unshift({
-    ...clone(quiz),
+    ...quiz,
     assessmentType,
     kioskRequired: Boolean(quiz.kioskRequired),
     proctoringMode,
@@ -1646,7 +1726,7 @@ export async function dbInsertProctoringRecording(
   if (!Array.isArray(data.state.proctoringRecordings)) {
     data.state.proctoringRecordings = [];
   }
-  data.state.proctoringRecordings.unshift(clone(recording));
+  data.state.proctoringRecordings.unshift({ ...recording });
   if (data.state.proctoringRecordings.length > 500) {
     data.state.proctoringRecordings = data.state.proctoringRecordings.slice(0, 500);
   }
@@ -1655,15 +1735,14 @@ export async function dbInsertProctoringRecording(
 
 export async function dbListProctoringRecordings(): Promise<ProctoringRecording[]> {
   const data = getStore();
-  return clone(data.state.proctoringRecordings || []);
+  return (data.state.proctoringRecordings || []).slice();
 }
 
 export async function dbGetProctoringRecordingById(
   id: string
 ): Promise<ProctoringRecording | null> {
   const data = getStore();
-  const found = (data.state.proctoringRecordings || []).find((r) => r.id === id);
-  return found ? clone(found) : null;
+  return (data.state.proctoringRecordings || []).find((r) => r.id === id) || null;
 }
 
 export async function dbMarkProctoringVideosExpired(
@@ -1730,13 +1809,13 @@ export async function dbDeleteProctoringRecording(
     }
   }
   persistStore();
-  return clone(existing);
+  return existing;
 }
 
 export async function dbInsertQuizAttempt(attempt: QuizAttempt): Promise<void> {
   const data = getStore();
   data.state.quizAttempts.unshift({
-    ...clone(attempt),
+    ...attempt,
     kioskUsed: Boolean(attempt.kioskUsed),
     tabSwitchCount: attempt.tabSwitchCount ?? 0,
     syncedToJournal: Boolean(attempt.syncedToJournal),
@@ -1747,26 +1826,26 @@ export async function dbInsertQuizAttempt(attempt: QuizAttempt): Promise<void> {
 
 export async function dbInsertOlympiadEntry(entry: OlympiadEntry): Promise<void> {
   const data = getStore();
-  data.state.olympiads.unshift(clone(entry));
+  data.state.olympiads.unshift({ ...entry });
   invalidatePublicSnapshotCache();
   persistStore();
 }
 
 export async function dbInsertStemProject(project: StemProject): Promise<void> {
   const data = getStore();
-  data.state.stemProjects.unshift(clone(project));
+  data.state.stemProjects.unshift({ ...project });
   invalidatePublicSnapshotCache();
   persistStore();
 }
 
 export async function dbGetAllChatMessages(): Promise<ChatMessage[]> {
-  return clone(getStore().state.chatMessages).sort((a, b) =>
+  return getStore().state.chatMessages.slice().sort((a, b) =>
     a.createdAt.localeCompare(b.createdAt)
   );
 }
 
 export async function dbGetChatMessagesForUser(userId: string): Promise<ChatMessage[]> {
-  return clone(getStore().state.chatMessages)
+  return getStore().state.chatMessages
     .filter((c) => c.senderId === userId || c.recipientId === userId)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
@@ -1804,7 +1883,7 @@ export async function dbAddDailyGradeAndNotify(params: {
   let updatedRecord: GradeRecord;
   if (existing) {
     existing.dailyGrades.push(newDaily);
-    updatedRecord = clone(existing);
+    updatedRecord = existing;
   } else {
     updatedRecord = {
       id: `gr_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
@@ -1815,7 +1894,7 @@ export async function dbAddDailyGradeAndNotify(params: {
       ksq: [],
       bsq: null,
     };
-    data.state.grades.push(clone(updatedRecord));
+    data.state.grades.push(updatedRecord);
   }
 
   const student = data.state.users.find((u) => u.id === params.studentId);
@@ -1868,7 +1947,7 @@ export async function dbUpdateKsqBsqRecord(params: {
 
   const record: GradeRecord = existing
     ? {
-        ...clone(existing),
+        ...existing,
         ksq: [...params.ksq],
         bsq: params.bsq,
       }
@@ -1905,13 +1984,11 @@ export async function dbToggleHomeworkForStudent(
 }
 
 export async function dbGetQuizById(quizId: string): Promise<OnlineQuiz | null> {
-  const found = getStore().state.quizzes.find((q) => q.id === quizId);
-  return found ? clone(found) : null;
+  return getStore().state.quizzes.find((q) => q.id === quizId) || null;
 }
 
 export async function dbGetQuizAttemptById(attemptId: string): Promise<QuizAttempt | null> {
-  const found = getStore().state.quizAttempts.find((a) => a.id === attemptId);
-  return found ? clone(found) : null;
+  return getStore().state.quizAttempts.find((a) => a.id === attemptId) || null;
 }
 
 export async function dbRecordQuizAttemptAndSync(params: {
@@ -1936,7 +2013,7 @@ export async function dbRecordQuizAttemptAndSync(params: {
 
   const updatedRecord: GradeRecord = existing
     ? {
-        ...clone(existing),
+        ...existing,
         ksq: type === 'KSQ' ? [...existing.ksq, params.attempt.percentage] : existing.ksq,
         bsq: type === 'BSQ' ? params.attempt.percentage : existing.bsq ?? null,
       }
@@ -1990,7 +2067,7 @@ export async function dbUpdateQuizAttemptGradeAndSync(params: {
   const prevAttempt = data.state.quizAttempts[idx];
   const wasDeferredSync = Boolean(prevAttempt.syncedToJournal && prevAttempt.pendingManualReview);
   const updatedAttempt: QuizAttempt = {
-    ...clone(prevAttempt),
+    ...prevAttempt,
     openScores: { ...params.openScores },
     openFeedback: { ...params.openFeedback },
     score: params.score,
@@ -2026,7 +2103,7 @@ export async function dbUpdateQuizAttemptGradeAndSync(params: {
         nextBsq = params.percentage;
       }
       gradeRecord = {
-        ...clone(existing),
+        ...existing,
         ksq: nextKsq,
         bsq: nextBsq,
       };
@@ -2067,7 +2144,7 @@ export async function dbUpdateQuizAttemptGradeAndSync(params: {
   }
 
   persistStore();
-  return { attempt: clone(updatedAttempt), gradeRecord, notification };
+  return { attempt: updatedAttempt, gradeRecord, notification };
 }
 
 export async function dbSendParentRiskNotification(params: {
@@ -2145,7 +2222,7 @@ export async function dbBroadcastClassNotification(params: {
 export async function dbInsertAuditLog(entry: AuditLogEntry): Promise<void> {
   const data = getStore();
   if (!data.state.auditLogs.some((a) => a.id === entry.id)) {
-    data.state.auditLogs.unshift(clone(entry));
+    data.state.auditLogs.unshift({ ...entry });
     persistStore();
   }
 }
@@ -2158,7 +2235,7 @@ export async function dbDeleteExam(id: string): Promise<void> {
 
 export async function dbInsertApprovalRequest(reqItem: ApprovalRequest): Promise<void> {
   const data = getStore();
-  data.state.approvalRequests.unshift(clone(reqItem));
+  data.state.approvalRequests.unshift({ ...reqItem });
   persistStore();
 }
 
@@ -2182,7 +2259,7 @@ export async function dbReviewApprovalRequest(params: {
 
 export async function dbInsertSubstitution(sub: TeacherSubstitution): Promise<void> {
   const data = getStore();
-  data.state.substitutions.unshift(clone(sub));
+  data.state.substitutions.unshift({ ...sub });
   persistStore();
 }
 
@@ -2194,7 +2271,7 @@ export async function dbDeleteSubstitution(id: string): Promise<void> {
 
 export async function dbInsertRoomBooking(booking: RoomResourceBooking): Promise<void> {
   const data = getStore();
-  data.state.roomBookings.unshift(clone(booking));
+  data.state.roomBookings.unshift({ ...booking });
   persistStore();
 }
 
@@ -2225,6 +2302,7 @@ export async function dbTransferStudentClass(
   for (const a of data.state.attendance) {
     if (a.studentId === studentId) a.classId = newClassId;
   }
+  invalidateUserCache();
   persistStore();
 }
 
@@ -2240,6 +2318,7 @@ export async function dbSetStudentArchiveStatus(params: {
     student.archived = params.archived;
     student.archivedAt = params.archived ? params.archivedAt : undefined;
     student.archiveReason = params.archived ? params.archiveReason : undefined;
+    invalidateUserCache();
     persistStore();
   }
 }
@@ -2249,7 +2328,7 @@ export async function dbInsertDisciplineRecord(
   dateTime: string
 ): Promise<NotificationItem[]> {
   const data = getStore();
-  data.state.disciplineRecords.unshift(clone(record));
+  data.state.disciplineRecords.unshift({ ...record });
   const student = data.state.users.find((u) => u.id === record.studentId);
   const parents = data.state.users.filter(
     (u) =>
@@ -2293,7 +2372,7 @@ export async function dbPublishDisciplineToHonors(
 ): Promise<void> {
   const data = getStore();
   if (!data.state.honors.some((h) => h.id === honor.id)) {
-    data.state.honors.unshift(clone(honor));
+    data.state.honors.unshift({ ...honor });
   }
   const disc = data.state.disciplineRecords.find((d) => d.id === recordId);
   if (disc) {
@@ -2305,7 +2384,7 @@ export async function dbPublishDisciplineToHonors(
 
 export async function dbInsertDirectorAppointment(appt: DirectorAppointment): Promise<void> {
   const data = getStore();
-  data.state.directorAppointments.unshift(clone(appt));
+  data.state.directorAppointments.unshift({ ...appt });
   persistStore();
 }
 
@@ -2328,7 +2407,7 @@ export async function dbInsertFeedback(item: FeedbackItem): Promise<void> {
   if (!Array.isArray(data.state.feedbacks)) {
     data.state.feedbacks = [];
   }
-  data.state.feedbacks.unshift(clone(item));
+  data.state.feedbacks.unshift({ ...item });
   // Cap retained items to protect Render 512 MB RAM budget
   if (data.state.feedbacks.length > 500) {
     data.state.feedbacks = data.state.feedbacks.slice(0, 500);
@@ -2346,7 +2425,7 @@ export async function dbUpdateFeedbackStatus(
   if (!target) return null;
   target.status = status;
   persistStore();
-  return clone(target);
+  return target;
 }
 
 export async function dbDeleteFeedback(id: string): Promise<boolean> {
@@ -2436,9 +2515,9 @@ export async function dbInsertSchoolRoom(room: SchoolRoom): Promise<void> {
   const data = getStore();
   const idx = data.state.rooms.findIndex((r) => r.id === room.id);
   if (idx >= 0) {
-    data.state.rooms[idx] = clone(room);
+    data.state.rooms[idx] = { ...room };
   } else {
-    data.state.rooms.push(clone(room));
+    data.state.rooms.push({ ...room });
   }
   invalidatePublicSnapshotCache();
   persistStore();
@@ -2451,7 +2530,7 @@ export async function dbDeleteSchoolRoom(id: string): Promise<SchoolRoom | null>
   data.state.rooms = data.state.rooms.filter((r) => r.id !== id);
   invalidatePublicSnapshotCache();
   persistStore();
-  return clone(existing);
+  return existing;
 }
 
 export function dbGetUploadDiskPath(id: string): string | null {
@@ -2513,12 +2592,12 @@ export async function dbRegisterDiskUploadedFile(
     }
   }
   const data = getStore();
-  data.uploadedFiles[file.id] = clone({
+  data.uploadedFiles[file.id] = {
     ...file,
     b2Key,
     storageProvider,
     dataBase64: '',
-  });
+  };
   persistStore();
 }
 
@@ -2552,16 +2631,16 @@ export async function dbInsertUploadedFileBuffer(
     if (!fs.existsSync(UPLOADS_DIR)) {
       fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     }
-    fs.writeFileSync(diskPath, buffer);
+    await fs.promises.writeFile(diskPath, buffer);
   }
 
   const data = getStore();
-  data.uploadedFiles[file.id] = clone({
+  data.uploadedFiles[file.id] = {
     ...file,
     b2Key,
     storageProvider,
     dataBase64: '',
-  });
+  };
   persistStore();
 }
 
@@ -2586,13 +2665,12 @@ export async function dbInsertUploadedFile(file: UploadedFileRecord): Promise<vo
     return;
   }
   const data = getStore();
-  data.uploadedFiles[file.id] = clone(file);
+  data.uploadedFiles[file.id] = { ...file };
   persistStore();
 }
 
 export async function dbGetUploadedFileById(id: string): Promise<UploadedFileRecord | null> {
-  const found = getStore().uploadedFiles[id];
-  return found ? clone(found) : null;
+  return getStore().uploadedFiles[id] || null;
 }
 
 export async function dbGetUploadedFilePayload(
@@ -2603,13 +2681,13 @@ export async function dbGetUploadedFilePayload(
   const diskPath = getUploadFilePath(id);
   if (diskPath && fs.existsSync(diskPath)) {
     return {
-      file: clone(found),
-      buffer: fs.readFileSync(diskPath),
+      file: found,
+      buffer: await fs.promises.readFile(diskPath),
     };
   }
   if (found.dataBase64) {
     return {
-      file: clone(found),
+      file: found,
       buffer: Buffer.from(found.dataBase64, 'base64'),
     };
   }
@@ -2630,7 +2708,7 @@ export async function dbGetUploadedFilePayload(
           chunks.push(bufChunk);
         }
         return {
-          file: clone(found),
+          file: found,
           buffer: Buffer.concat(chunks),
         };
       }
@@ -2645,7 +2723,7 @@ export async function dbGetUploadedFilePayload(
     }
   }
   return {
-    file: clone(found),
+    file: found,
     buffer: Buffer.alloc(0),
   };
 }
@@ -2692,9 +2770,9 @@ export async function dbUpsertHomeworkSubmission(params: {
   };
 
   if (existingIdx >= 0) {
-    data.state.homeworkSubmissions[existingIdx] = clone(submission);
+    data.state.homeworkSubmissions[existingIdx] = submission;
   } else {
-    data.state.homeworkSubmissions.unshift(clone(submission));
+    data.state.homeworkSubmissions.unshift(submission);
   }
 
   const hw = data.state.homeworks.find((h) => h.id === params.homeworkId);
@@ -2711,8 +2789,7 @@ export async function dbUpsertHomeworkSubmission(params: {
 export async function dbGetHomeworkSubmissionById(
   id: string
 ): Promise<HomeworkSubmission | null> {
-  const found = getStore().state.homeworkSubmissions.find((s) => s.id === id);
-  return found ? clone(found) : null;
+  return getStore().state.homeworkSubmissions.find((s) => s.id === id) || null;
 }
 
 export async function dbReviewHomeworkSubmission(params: {

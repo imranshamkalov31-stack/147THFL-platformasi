@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -25,14 +25,17 @@ import {
   X,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
-import { MessagingCenter } from '../MessagingCenter';
-import { OlympiadStemLeague } from '../OlympiadStemLeague';
-import { QuizCenter } from '../QuizCenter';
-import { DimScoreSimulator } from '../DimScoreSimulator';
-import { TranscriptModal } from '../TranscriptModal';
-import { StudentPortfolioPanel } from '../student/StudentPortfolioPanel';
-import { StudentStudyPlanner } from '../student/StudentStudyPlanner';
-import { LibraryResource } from '../../types/school';
+import { GradeRecord, LibraryResource } from '../../types/school';
+import { AppLanguage } from '../../i18n/translations';
+import { lazyWithRetry, PanelLoaderFallback } from '../../utils/lazyWithRetry';
+
+const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
+const OlympiadStemLeague = lazyWithRetry(() => import('../OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague })));
+const QuizCenter = lazyWithRetry(() => import('../QuizCenter').then((m) => ({ default: m.QuizCenter })));
+const DimScoreSimulator = lazyWithRetry(() => import('../DimScoreSimulator').then((m) => ({ default: m.DimScoreSimulator })));
+const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m) => ({ default: m.TranscriptModal })));
+const StudentPortfolioPanel = lazyWithRetry(() => import('../student/StudentPortfolioPanel').then((m) => ({ default: m.StudentPortfolioPanel })));
+const StudentStudyPlanner = lazyWithRetry(() => import('../student/StudentStudyPlanner').then((m) => ({ default: m.StudentStudyPlanner })));
 import {
   calculateKsqAverage,
   calculateRequiredBsq,
@@ -51,6 +54,81 @@ import { useCabinetTab } from '../../utils/routes';
 interface StudentCabinetProps {
   onBackHome: () => void;
 }
+
+const StudentJournalRow = React.memo(function StudentJournalRow({
+  rec,
+  lang,
+  onLoadCalculator,
+}: {
+  rec: GradeRecord;
+  lang: AppLanguage;
+  onLoadCalculator: (ksq: number[], bsq: number | null) => void;
+}) {
+  const ksqAvg = calculateKsqAverage(rec.ksq);
+  const semScore = calculateSemesterScore(rec.ksq, rec.bsq);
+  const final5 = semScore !== null ? scoreToFivePointGrade(semScore) : null;
+
+  return (
+    <tr className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
+      <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-white">
+        {localizeSubject(rec.subject, lang)}
+      </td>
+      <td className="py-3.5 px-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {rec.dailyGrades.length === 0 ? (
+            <span className="text-xs text-slate-400">—</span>
+          ) : (
+            rec.dailyGrades.map((dg) => (
+              <span
+                key={dg.id}
+                title={`${dg.date}${dg.note ? ` · ${dg.note}` : ''}`}
+                className={`w-7 h-7 rounded-lg border font-mono tabular-nums text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+                  dg.value
+                )}`}
+              >
+                {dg.value}
+              </span>
+            ))
+          )}
+        </div>
+      </td>
+      <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
+        {rec.ksq.length > 0 ? rec.ksq.join(' · ') : '—'}
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium">
+        {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium">
+        {rec.bsq !== null ? rec.bsq : tr(lang, 'Gözlənilir', 'Ожидается', 'Pending')}
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
+        {semScore !== null ? semScore.toFixed(1) : '—'}
+      </td>
+      <td className="py-3.5 px-4 text-center">
+        {final5 !== null ? (
+          <span
+            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border font-mono tabular-nums text-sm font-bold ${getGradeColorClasses(
+              final5
+            )}`}
+          >
+            {final5}
+          </span>
+        ) : (
+          '—'
+        )}
+      </td>
+      <td className="py-3.5 px-4 text-right">
+        <button
+          type="button"
+          onClick={() => onLoadCalculator(rec.ksq, rec.bsq)}
+          className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline whitespace-nowrap"
+        >
+          {tr(lang, 'Kalkulyatora yüklə', 'В калькулятор', 'Load to calculator')}
+        </button>
+      </td>
+    </tr>
+  );
+});
 
 export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) => {
   const {
@@ -179,12 +257,12 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
   const neededFor5 = calculateRequiredBsq(parsedKsq, 81);
   const neededFor4 = calculateRequiredBsq(parsedKsq, 61);
 
-  const loadSubjectIntoCalculator = (ksq: number[], bsq: number | null) => {
+  const loadSubjectIntoCalculator = useCallback((ksq: number[], bsq: number | null) => {
     setCalcKsq1(ksq[0] !== undefined ? String(ksq[0]) : '');
     setCalcKsq2(ksq[1] !== undefined ? String(ksq[1]) : '');
     setCalcKsq3(ksq[2] !== undefined ? String(ksq[2]) : '');
     setCalcBsq(bsq !== null ? String(bsq) : '');
-  };
+  }, []);
 
   // Attendance stats breakdown
   const presentCount = studentAttendance.filter((a) => a.status === 'present').length;
@@ -624,75 +702,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                {filteredJournalGrades.map((rec) => {
-                  const ksqAvg = calculateKsqAverage(rec.ksq);
-                  const semScore = calculateSemesterScore(rec.ksq, rec.bsq);
-                  const final5 =
-                    semScore !== null ? scoreToFivePointGrade(semScore) : null;
-                  return (
-                    <tr
-                      key={rec.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
-                    >
-                      <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-white">
-                        {localizeSubject(rec.subject, lang)}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {rec.dailyGrades.length === 0 ? (
-                            <span className="text-xs text-slate-400">—</span>
-                          ) : (
-                            rec.dailyGrades.map((dg) => (
-                              <span
-                                key={dg.id}
-                                title={`${dg.date}${dg.note ? ` · ${dg.note}` : ''}`}
-                                className={`w-7 h-7 rounded-lg border font-mono tabular-nums text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
-                                  dg.value
-                                )}`}
-                              >
-                                {dg.value}
-                              </span>
-                            ))
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
-                        {rec.ksq.length > 0 ? rec.ksq.join(' · ') : '—'}
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium">
-                        {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium">
-                        {rec.bsq !== null ? rec.bsq : tr(lang, 'Gözlənilir', 'Ожидается', 'Pending')}
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
-                        {semScore !== null ? semScore.toFixed(1) : '—'}
-                      </td>
-                      <td className="py-3.5 px-4 text-center">
-                        {final5 !== null ? (
-                          <span
-                            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border font-mono tabular-nums text-sm font-bold ${getGradeColorClasses(
-                              final5
-                            )}`}
-                          >
-                            {final5}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => loadSubjectIntoCalculator(rec.ksq, rec.bsq)}
-                          className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline whitespace-nowrap"
-                        >
-                          {tr(lang, 'Kalkulyatora yüklə', 'В калькулятор', 'Load to calculator')}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {filteredJournalGrades.map((rec) => (
+                  <StudentJournalRow
+                    key={rec.id}
+                    rec={rec}
+                    lang={lang}
+                    onLoadCalculator={loadSubjectIntoCalculator}
+                  />
+                ))}
               </tbody>
             </table>
           </div>
@@ -1328,20 +1345,37 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   <span className="text-slate-500">{tr(lang, 'Müəllif:', 'Автор:', 'Author:')} {item.author}</span>
                   <div className="flex items-center gap-2">
                     {item.attachmentFileId && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          downloadProtectedFile(
-                            item.attachmentFileId!,
-                            item.attachmentFileName || `${item.title}.pdf`
-                          )
-                        }
-                        title={tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 font-semibold text-xs transition-colors"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>{tr(lang, 'Endir', 'Скачать', 'Download')}</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadProtectedFile(
+                              item.attachmentFileId!,
+                              item.attachmentFileName || `${item.title}.pdf`,
+                              { inline: true }
+                            )
+                          }
+                          title={tr(lang, 'Yeni pəncərədə aç', 'Открыть в новой вкладке', 'Open in new tab')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-semibold text-xs transition-colors"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>{tr(lang, 'Aç', 'Открыть', 'Open')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadProtectedFile(
+                              item.attachmentFileId!,
+                              item.attachmentFileName || `${item.title}.pdf`
+                            )
+                          }
+                          title={tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 font-semibold text-xs transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{tr(lang, 'Endir', 'Скачать', 'Download')}</span>
+                        </button>
+                      </>
                     )}
                     {item.externalUrl && (
                       <a
@@ -1399,19 +1433,35 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                   {selectedLibraryItem.attachmentFileId && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadProtectedFile(
-                          selectedLibraryItem.attachmentFileId!,
-                          selectedLibraryItem.attachmentFileName || `${selectedLibraryItem.title}.pdf`
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadProtectedFile(
+                            selectedLibraryItem.attachmentFileId!,
+                            selectedLibraryItem.attachmentFileName || `${selectedLibraryItem.title}.pdf`,
+                            { inline: true }
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>{tr(lang, 'Faylı aç', 'Открыть файл', 'Open file')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadProtectedFile(
+                            selectedLibraryItem.attachmentFileId!,
+                            selectedLibraryItem.attachmentFileName || `${selectedLibraryItem.title}.pdf`
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}</span>
+                      </button>
+                    </>
                   )}
                   {selectedLibraryItem.externalUrl && (
                     <a
@@ -1438,33 +1488,35 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
         </div>
       )}
 
-      {/* DİM BAL SİMULYATORU */}
-      {activeTab === 'dimSimulator' && <DimScoreSimulator />}
+      <Suspense fallback={<PanelLoaderFallback />}>
+        {/* DİM BAL SİMULYATORU */}
+        {activeTab === 'dimSimulator' && <DimScoreSimulator />}
 
-      {/* ŞƏXSİ DƏRS PLANLAYICI */}
-      {activeTab === 'studyPlanner' && <StudentStudyPlanner />}
+        {/* ŞƏXSİ DƏRS PLANLAYICI */}
+        {activeTab === 'studyPlanner' && <StudentStudyPlanner />}
 
-      {/* TƏRİF, İNTİZAM VƏ PORTFEL */}
-      {activeTab === 'portfolio' && (
-        <StudentPortfolioPanel onOpenTranscript={() => setTranscriptOpen(true)} />
-      )}
+        {/* TƏRİF, İNTİZAM VƏ PORTFEL */}
+        {activeTab === 'portfolio' && (
+          <StudentPortfolioPanel onOpenTranscript={() => setTranscriptOpen(true)} />
+        )}
 
-      {/* 8. ONLINE EXAM & TEST CENTER */}
-      {activeTab === 'quiz' && <QuizCenter mode="student" />}
+        {/* 8. ONLINE EXAM & TEST CENTER */}
+        {activeTab === 'quiz' && <QuizCenter mode="student" />}
 
-      {/* 9. OLYMPIAD & STEM LEAGUE */}
-      {activeTab === 'league' && <OlympiadStemLeague mode="student" />}
+        {/* 9. OLYMPIAD & STEM LEAGUE */}
+        {activeTab === 'league' && <OlympiadStemLeague mode="student" />}
 
-      {/* 10. REAL-TIME MESSAGING */}
-      {activeTab === 'chat' && <MessagingCenter />}
+        {/* 10. REAL-TIME MESSAGING */}
+        {activeTab === 'chat' && <MessagingCenter />}
 
-      {/* PRINTABLE OFFICIAL TRANSCRIPT MODAL */}
-      {transcriptOpen && currentUser && (
-        <TranscriptModal
-          student={currentUser}
-          onClose={() => setTranscriptOpen(false)}
-        />
-      )}
+        {/* PRINTABLE OFFICIAL TRANSCRIPT MODAL */}
+        {transcriptOpen && currentUser && (
+          <TranscriptModal
+            student={currentUser}
+            onClose={() => setTranscriptOpen(false)}
+          />
+        )}
+      </Suspense>
     </DashboardShell>
   );
 };

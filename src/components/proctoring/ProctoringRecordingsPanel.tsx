@@ -177,7 +177,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
     setVideoMode(null);
 
     const loadBlobFallback = async () => {
-      const res = await fetchProtectedFileBlobUrl(activeRec.fileId, { inline: true });
+      const res = await fetchProtectedFileBlobUrl(activeRec.fileId, { inline: true, forceProxy: true });
       if (cancelled) {
         if (res.url && res.url.startsWith('blob:')) URL.revokeObjectURL(res.url);
         return;
@@ -201,7 +201,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
         const headers: Record<string, string> = {};
         if (token) headers.Authorization = `Bearer ${token}`;
         const streamRes = await fetch(
-          `/api/school/files/${encodeURIComponent(activeRec.fileId)}/stream-url?inline=1`,
+          `/api/school/files/${encodeURIComponent(activeRec.fileId)}?format=json`,
           { headers }
         );
         if (streamRes.ok) {
@@ -239,7 +239,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
     setVideoLoading(true);
     setVideoError('');
     const currentId = activeRec.id;
-    void fetchProtectedFileBlobUrl(activeRec.fileId, { inline: true }).then((res) => {
+    void fetchProtectedFileBlobUrl(activeRec.fileId, { inline: true, forceProxy: true }).then((res) => {
       if (activeRecIdRef.current !== currentId) {
         if (res.url && res.url.startsWith('blob:')) URL.revokeObjectURL(res.url);
         return;

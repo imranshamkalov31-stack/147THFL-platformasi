@@ -55,7 +55,14 @@ import {
   UserRole,
 } from '../types/school';
 import { INITIAL_PUBLIC_SCHOOL_STATE } from '../data/publicSeed';
-import { AppLanguage, TRANSLATIONS, TranslationKey } from '../i18n/translations';
+import {
+  AppLanguage,
+  AZ_TRANSLATIONS,
+  getCachedTranslationDict,
+  loadTranslationDict,
+  TranslationDict,
+  TranslationKey,
+} from '../i18n/translations';
 import { sanitizePlainText } from '../utils/sanitize';
 
 const THEME_KEY = 'thfl147_theme_v1';
@@ -323,11 +330,15 @@ interface SchoolContextValue {
     file?: { id: string; fileName: string; mimeType: string; sizeBytes: number; url: string };
     error?: string;
   }>;
-  downloadProtectedFile: (fileId: string, fileName: string) => Promise<void>;
+  downloadProtectedFile: (
+    fileId: string,
+    fileName: string,
+    options?: { inline?: boolean }
+  ) => Promise<void>;
   fetchProtectedFileBlobUrl: (
     fileId: string,
-    options?: { inline?: boolean }
-  ) => Promise<{ ok: boolean; url?: string; error?: string }>;
+    options?: { inline?: boolean; forceProxy?: boolean }
+  ) => Promise<{ ok: boolean; url?: string; mode?: 'direct' | 'proxy'; error?: string }>;
   saveProctoringRecording: (payload: {
     quizId: string;
     fileId: string;
@@ -447,15 +458,39 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [lang]);
 
+  const [langDicts, setLangDicts] = useState<Partial<Record<AppLanguage, TranslationDict>>>(() => {
+    const cached = getCachedTranslationDict(lang);
+    return cached && lang !== 'az'
+      ? { az: AZ_TRANSLATIONS, [lang]: cached }
+      : { az: AZ_TRANSLATIONS };
+  });
+
+  useEffect(() => {
+    if (lang === 'az' || langDicts[lang]) return;
+    let active = true;
+    void loadTranslationDict(lang).then((dict) => {
+      if (!active) return;
+      setLangDicts((prev) => (prev[lang] === dict ? prev : { ...prev, [lang]: dict }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [lang, langDicts]);
+
   const setLang = useCallback((nextLang: AppLanguage) => {
     setLangState(nextLang);
+    if (nextLang !== 'az' && !getCachedTranslationDict(nextLang)) {
+      void loadTranslationDict(nextLang).then((dict) => {
+        setLangDicts((prev) => (prev[nextLang] === dict ? prev : { ...prev, [nextLang]: dict }));
+      });
+    }
   }, []);
 
   const t = useCallback(
     (key: TranslationKey): string => {
-      return TRANSLATIONS[lang][key] || TRANSLATIONS.az[key] || key;
+      return langDicts[lang]?.[key] || AZ_TRANSLATIONS[key] || key;
     },
-    [lang]
+    [lang, langDicts]
   );
 
   const currentUser = useMemo(() => {
@@ -3140,17 +3175,51 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const downloadProtectedFile = useCallback(
-    async (fileId: string, fileName: string) => {
+    async (fileId: string, fileName: string, options?: { inline?: boolean }) => {
       try {
-        const chunkBytes = 16 * 1024 * 1024;
+        const useInline = Boolean(options?.inline);
         const token = await getBearerToken();
-        const headers: Record<string, string> = {
+        const authHeaders: Record<string, string> = {};
+        if (token) authHeaders.Authorization = `Bearer ${token}`;
+
+        // Ask backend for direct Backblaze B2 presigned URL first (avoids routing file bytes through Express/Render)
+        const metaUrl = `/api/school/files/${encodeURIComponent(fileId)}?format=json${useInline ? '' : '&download=1'}`;
+        const metaRes = await fetch(metaUrl, { headers: authHeaders });
+        if (metaRes.status === 401 || metaRes.status === 403 || metaRes.status === 404) {
+          showToast('Faylı yükləmək mümkün olmadı.', 'error');
+          return;
+        }
+        if (metaRes.ok) {
+          const meta = (await metaRes.json().catch(() => null)) as {
+            ok?: boolean;
+            mode?: 'direct' | 'proxy';
+            url?: string;
+            fileName?: string;
+          } | null;
+          if (meta?.ok && meta.mode === 'direct' && meta.url) {
+            const link = document.createElement('a');
+            link.href = meta.url;
+            link.rel = 'noopener noreferrer';
+            if (useInline) {
+              link.target = '_blank';
+            } else {
+              link.download = fileName || meta.fileName || 'fayl';
+            }
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            return;
+          }
+        }
+
+        // Local disk / proxy fallback when Backblaze B2 is not configured
+        const chunkBytes = 16 * 1024 * 1024;
+        const proxyUrl = `/api/school/files/${encodeURIComponent(fileId)}?proxy=1${useInline ? '&inline=1' : '&download=1'}`;
+        const firstHeaders: Record<string, string> = {
+          ...authHeaders,
           Range: `bytes=0-${chunkBytes - 1}`,
         };
-        if (token) headers.Authorization = `Bearer ${token}`;
-        const firstRes = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
-          headers,
-        });
+        const firstRes = await fetch(proxyUrl, { headers: firstHeaders });
         if (!firstRes.ok) {
           showToast('Faylı yükləmək mümkün olmadı.', 'error');
           return;
@@ -3175,9 +3244,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   Range: `bytes=${offset}-${nextEnd}`,
                 };
                 if (nextToken) nextHeaders.Authorization = `Bearer ${nextToken}`;
-                const nextRes = await fetch(`/api/school/files/${encodeURIComponent(fileId)}`, {
-                  headers: nextHeaders,
-                });
+                const nextRes = await fetch(proxyUrl, { headers: nextHeaders });
                 if (!nextRes.ok) {
                   showToast('Faylı yükləmək mümkün olmadı.', 'error');
                   return;
@@ -3199,11 +3266,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const objectUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = objectUrl;
-        link.download = fileName || 'fayl';
+        link.rel = 'noopener noreferrer';
+        if (useInline) {
+          link.target = '_blank';
+        } else {
+          link.download = fileName || 'fayl';
+        }
         document.body.appendChild(link);
         link.click();
         link.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        setTimeout(() => URL.revokeObjectURL(objectUrl), useInline ? 60_000 : 1500);
       } catch {
         showToast('Fayl endirilərkən şəbəkə xətası baş verdi.', 'error');
       }
@@ -3214,20 +3286,38 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const fetchProtectedFileBlobUrl = useCallback(
     async (
       fileId: string,
-      options?: { inline?: boolean }
-    ): Promise<{ ok: boolean; url?: string; error?: string }> => {
+      options?: { inline?: boolean; forceProxy?: boolean }
+    ): Promise<{ ok: boolean; url?: string; mode?: 'direct' | 'proxy'; error?: string }> => {
       try {
         const useInline = options?.inline !== false;
-        const fileUrl = `/api/school/files/${encodeURIComponent(fileId)}${useInline ? '?inline=1' : ''}`;
-        const chunkBytes = 16 * 1024 * 1024;
         const token = await getBearerToken();
+        const authHeaders: Record<string, string> = {};
+        if (token) authHeaders.Authorization = `Bearer ${token}`;
+
+        if (!options?.forceProxy) {
+          const metaUrl = `/api/school/files/${encodeURIComponent(fileId)}?format=json${useInline ? '' : '&download=1'}`;
+          const metaRes = await fetch(metaUrl, { headers: authHeaders });
+          if (metaRes.ok) {
+            const meta = (await metaRes.json().catch(() => null)) as {
+              ok?: boolean;
+              mode?: 'direct' | 'proxy';
+              url?: string;
+            } | null;
+            if (meta?.ok && meta.mode === 'direct' && meta.url) {
+              return { ok: true, url: meta.url, mode: 'direct' };
+            }
+          } else if (metaRes.status === 401 || metaRes.status === 403 || metaRes.status === 404) {
+            return { ok: false, error: `Video yüklənmədi (${metaRes.status}).` };
+          }
+        }
+
+        const fileUrl = `/api/school/files/${encodeURIComponent(fileId)}?proxy=1${useInline ? '&inline=1' : '&download=1'}`;
+        const chunkBytes = 16 * 1024 * 1024;
         const headers: Record<string, string> = {
+          ...authHeaders,
           Range: `bytes=0-${chunkBytes - 1}`,
         };
-        if (token) headers.Authorization = `Bearer ${token}`;
-        const firstRes = await fetch(fileUrl, {
-          headers,
-        });
+        const firstRes = await fetch(fileUrl, { headers });
         if (!firstRes.ok) {
           return { ok: false, error: `Video yüklənmədi (${firstRes.status}).` };
         }
@@ -3250,9 +3340,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   Range: `bytes=${offset}-${nextEnd}`,
                 };
                 if (nextToken) nextHeaders.Authorization = `Bearer ${nextToken}`;
-                const nextRes = await fetch(fileUrl, {
-                  headers: nextHeaders,
-                });
+                const nextRes = await fetch(fileUrl, { headers: nextHeaders });
                 if (!nextRes.ok) {
                   return { ok: false, error: `Video hissəsi yüklənmədi (${nextRes.status}).` };
                 }
@@ -3269,7 +3357,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         } else {
           blob = await firstRes.blob();
         }
-        return { ok: true, url: URL.createObjectURL(blob) };
+        return { ok: true, url: URL.createObjectURL(blob), mode: 'proxy' };
       } catch {
         return { ok: false, error: 'Video yüklənərkən şəbəkə xətası baş verdi.' };
       }
@@ -3280,6 +3368,10 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const sendWsMessage = useCallback((payload: Record<string, unknown>): boolean => {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
+      // Backpressure protection: skip heavy proctor frame if socket buffer exceeds 256 KB
+      if (payload.type === 'proctor:frame' && ws.bufferedAmount > 256 * 1024) {
+        return false;
+      }
       ws.send(JSON.stringify(payload));
       return true;
     }

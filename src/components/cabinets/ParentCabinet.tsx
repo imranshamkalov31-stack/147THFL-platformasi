@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   Award,
   Calendar,
@@ -22,13 +22,16 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
-import { MessagingCenter } from '../MessagingCenter';
-import { ParentSmartDigest } from '../ParentSmartDigest';
-import { TranscriptModal } from '../TranscriptModal';
-import { ParentAttendanceDetail } from '../parent/ParentAttendanceDetail';
-import { ParentHomeworkTracker } from '../parent/ParentHomeworkTracker';
-import { ParentDisciplineAchievements } from '../parent/ParentDisciplineAchievements';
-import { ParentMessage } from '../../types/school';
+import { GradeRecord, ParentMessage } from '../../types/school';
+import { AppLanguage } from '../../i18n/translations';
+import { lazyWithRetry, PanelLoaderFallback } from '../../utils/lazyWithRetry';
+
+const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
+const ParentSmartDigest = lazyWithRetry(() => import('../ParentSmartDigest').then((m) => ({ default: m.ParentSmartDigest })));
+const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m) => ({ default: m.TranscriptModal })));
+const ParentAttendanceDetail = lazyWithRetry(() => import('../parent/ParentAttendanceDetail').then((m) => ({ default: m.ParentAttendanceDetail })));
+const ParentHomeworkTracker = lazyWithRetry(() => import('../parent/ParentHomeworkTracker').then((m) => ({ default: m.ParentHomeworkTracker })));
+const ParentDisciplineAchievements = lazyWithRetry(() => import('../parent/ParentDisciplineAchievements').then((m) => ({ default: m.ParentDisciplineAchievements })));
 import {
   calculateKsqAverage,
   calculateSemesterScore,
@@ -45,6 +48,59 @@ import { localizeDay, localizeStatus, localizeSubject, tr } from '../../i18n/loc
 interface ParentCabinetProps {
   onBackHome: () => void;
 }
+
+const ParentGradeRow = React.memo(function ParentGradeRow({
+  rec,
+  lang,
+}: {
+  rec: GradeRecord;
+  lang: AppLanguage;
+}) {
+  const ksqAvg = calculateKsqAverage(rec.ksq);
+  const sem = calculateSemesterScore(rec.ksq, rec.bsq);
+  const final5 = sem !== null ? scoreToFivePointGrade(sem) : null;
+  return (
+    <tr>
+      <td className="py-3.5 px-5 font-semibold">{localizeSubject(rec.subject, lang)}</td>
+      <td className="py-3.5 px-4">
+        <div className="flex flex-wrap gap-1">
+          {rec.dailyGrades.map((d) => (
+            <span
+              key={d.id}
+              className={`w-7 h-7 rounded-md border font-mono text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+                d.value
+              )}`}
+            >
+              {d.value}
+            </span>
+          ))}
+        </div>
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono tabular-nums">
+        {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono tabular-nums">
+        {rec.bsq ?? '—'}
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
+        {sem !== null ? sem.toFixed(1) : '—'}
+      </td>
+      <td className="py-3.5 px-4 text-center">
+        {final5 !== null ? (
+          <span
+            className={`w-8 h-8 rounded-lg border font-mono text-sm font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+              final5
+            )}`}
+          >
+            {final5}
+          </span>
+        ) : (
+          '—'
+        )}
+      </td>
+    </tr>
+  );
+});
 
 export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
   const {
@@ -567,52 +623,9 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredChildGrades.map((rec) => {
-                  const ksqAvg = calculateKsqAverage(rec.ksq);
-                  const sem = calculateSemesterScore(rec.ksq, rec.bsq);
-                  const final5 = sem !== null ? scoreToFivePointGrade(sem) : null;
-                  return (
-                    <tr key={rec.id}>
-                      <td className="py-3.5 px-5 font-semibold">{localizeSubject(rec.subject, lang)}</td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-wrap gap-1">
-                          {rec.dailyGrades.map((d) => (
-                            <span
-                              key={d.id}
-                              className={`w-7 h-7 rounded-md border font-mono text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
-                                d.value
-                              )}`}
-                            >
-                              {d.value}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums">
-                        {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums">
-                        {rec.bsq ?? '—'}
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
-                        {sem !== null ? sem.toFixed(1) : '—'}
-                      </td>
-                      <td className="py-3.5 px-4 text-center">
-                        {final5 !== null ? (
-                          <span
-                            className={`w-8 h-8 rounded-lg border font-mono text-sm font-bold inline-flex items-center justify-center ${getGradeColorClasses(
-                              final5
-                            )}`}
-                          >
-                            {final5}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {filteredChildGrades.map((rec) => (
+                  <ParentGradeRow key={rec.id} rec={rec} lang={lang} />
+                ))}
               </tbody>
             </table>
           </div>
@@ -644,22 +657,24 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
       {/* 2B. ATTENDANCE DETAIL */}
       {activeTab === 'attendance' && activeChild && (
-        <ParentAttendanceDetail
-          child={activeChild}
-          onRequestExcuse={(date, subject) => {
-            setMsgType('İcazə ərizəsi');
-            setAbsenceDate(date);
-            setMsgSubject(
-              tr(
-                lang,
-                `${date} tarixli ${localizeSubject(subject, lang)} dərsi üzrə icazə ərizəsi`,
-                `Заявление об уважительном пропуске (${localizeSubject(subject, lang)}, ${date})`,
-                `Excuse request for ${localizeSubject(subject, lang)} on ${date}`
-              )
-            );
-            setActiveTab('messages');
-          }}
-        />
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <ParentAttendanceDetail
+            child={activeChild}
+            onRequestExcuse={(date, subject) => {
+              setMsgType('İcazə ərizəsi');
+              setAbsenceDate(date);
+              setMsgSubject(
+                tr(
+                  lang,
+                  `${date} tarixli ${localizeSubject(subject, lang)} dərsi üzrə icazə ərizəsi`,
+                  `Заявление об уважительном пропуске (${localizeSubject(subject, lang)}, ${date})`,
+                  `Excuse request for ${localizeSubject(subject, lang)} on ${date}`
+                )
+              );
+              setActiveTab('messages');
+            }}
+          />
+        </Suspense>
       )}
 
       {/* 3. SCHEDULE */}
@@ -730,12 +745,16 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
       {/* 3B. HOMEWORK TRACKER */}
       {activeTab === 'homework' && activeChild && (
-        <ParentHomeworkTracker child={activeChild} />
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <ParentHomeworkTracker child={activeChild} />
+        </Suspense>
       )}
 
       {/* 3C. DISCIPLINE, PRAISE & ACHIEVEMENTS */}
       {activeTab === 'discipline' && activeChild && (
-        <ParentDisciplineAchievements child={activeChild} />
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <ParentDisciplineAchievements child={activeChild} />
+        </Suspense>
       )}
 
       {/* 4. ELECTRONIC REQUEST / EXCUSE LETTER TO TEACHER */}
@@ -1020,15 +1039,21 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
       {/* 2. SMART WEEKLY DIGEST */}
       {activeTab === 'digest' && activeChild && (
-        <ParentSmartDigest
-          child={activeChild}
-          onOpenChat={() => setActiveTab('chat')}
-          onOpenTranscript={() => setTranscriptOpen(true)}
-        />
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <ParentSmartDigest
+            child={activeChild}
+            onOpenChat={() => setActiveTab('chat')}
+            onOpenTranscript={() => setTranscriptOpen(true)}
+          />
+        </Suspense>
       )}
 
       {/* 6. REAL-TIME CHAT WITH TEACHERS */}
-      {activeTab === 'chat' && <MessagingCenter />}
+      {activeTab === 'chat' && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <MessagingCenter />
+        </Suspense>
+      )}
 
       {/* 7. PASSWORD & SECURITY MANAGEMENT (OWN & STUDENT) */}
       {activeTab === 'security' && (
@@ -1271,10 +1296,12 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
       {/* PRINTABLE OFFICIAL TRANSCRIPT MODAL */}
       {transcriptOpen && activeChild && (
-        <TranscriptModal
-          student={activeChild}
-          onClose={() => setTranscriptOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <TranscriptModal
+            student={activeChild}
+            onClose={() => setTranscriptOpen(false)}
+          />
+        </Suspense>
       )}
     </DashboardShell>
   );

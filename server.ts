@@ -478,7 +478,22 @@ export async function createConfiguredApp() {
     })
   );
 
-  app.use(compression({ level: 3, threshold: 2048 }));
+  app.use(
+    compression({
+      level: 3,
+      threshold: 1024,
+      filter: (req, res) => {
+        if (
+          req.headers.range ||
+          req.path.startsWith('/api/school/files/') ||
+          req.path.startsWith('/api/public/files/')
+        ) {
+          return false;
+        }
+        return compression.filter(req, res);
+      },
+    })
+  );
   app.use(express.json({ limit: '10mb' }));
 
   const loginRateLimiter = createRateLimiter(20, 5 * 60 * 1000);
@@ -492,9 +507,16 @@ export async function createConfiguredApp() {
   });
 
   // Public bootstrap (classes, timetable, bells, news, honors, olympiad & STEM showcase)
-  app.get('/api/public/bootstrap', async (_req, res) => {
+  app.get('/api/public/bootstrap', async (req, res) => {
     try {
       const json = await loadPublicSchoolSnapshotJson();
+      const etag = `W/"pub-${crypto.createHash('sha1').update(json).digest('base64url')}"`;
+      res.setHeader('ETag', etag);
+      res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+      if (req.headers['if-none-match'] === etag) {
+        res.status(304).end();
+        return;
+      }
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.send(json);
     } catch (err) {
@@ -3696,21 +3718,49 @@ export async function createConfiguredApp() {
         res.status(404).json({ error: 'File not found' });
         return;
       }
+
+      if (file.b2Key && req.query.proxy !== '1') {
+        const presignedUrl = await getB2PresignedDownloadUrl(file.b2Key, {
+          fileName: file.fileName,
+          contentType: file.mimeType,
+          download: req.query.download === '1' || req.query.download === 'true',
+          expiresInSec: 900,
+        });
+        if (presignedUrl) {
+          res.setHeader('Cache-Control', 'private, max-age=300');
+          res.redirect(302, presignedUrl);
+          return;
+        }
+      }
+
+      const etag = `"pub-${file.id}-${file.sizeBytes || 0}"`;
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Type', file.mimeType);
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('ETag', etag);
+      res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+      res.setHeader('Accept-Ranges', 'bytes');
+      if (req.headers['if-none-match'] === etag && !req.headers.range) {
+        res.status(304).end();
+        return;
+      }
 
       if (file.b2Key) {
-        const b2Res = await getB2ObjectStream(file.b2Key);
+        const b2Res = await getB2ObjectStream(file.b2Key, req.headers.range);
         if (b2Res) {
-          if (b2Res.contentLength) res.setHeader('Content-Length', String(b2Res.contentLength));
+          res.status(b2Res.statusCode);
+          if (b2Res.contentRange) res.setHeader('Content-Range', b2Res.contentRange);
+          if (b2Res.contentLength !== undefined) {
+            res.setHeader('Content-Length', String(b2Res.contentLength));
+          }
           b2Res.stream.pipe(res);
           return;
         }
       }
       const diskPath = dbGetUploadDiskPath(req.params.id);
       if (diskPath && fs.existsSync(diskPath)) {
-        fs.createReadStream(diskPath).pipe(res);
+        const stat = await fs.promises.stat(diskPath);
+        res.setHeader('Content-Length', String(stat.size));
+        fs.createReadStream(diskPath, { highWaterMark: 128 * 1024 }).pipe(res);
         return;
       }
       const payload = await dbGetUploadedFilePayload(req.params.id);
@@ -3748,19 +3798,72 @@ export async function createConfiguredApp() {
         PUBLIC_IMAGE_MIMES.has(file.mimeType) || HOMEWORK_FILE_MIMES.has(file.mimeType)
           ? file.mimeType
           : 'application/octet-stream';
-      const isInlineRequested = req.query.inline === '1' || req.query.inline === 'true';
+      const isDownloadRequested = req.query.download === '1' || req.query.download === 'true';
+      const isJsonRequested = req.query.format === 'json' || req.query.redirect === '0';
+      const isProxyForced = req.query.proxy === '1';
+
+      // Bypass Express/Render proxy bandwidth via 15-minute Backblaze B2 presigned GET URL
+      if (file.b2Key && !isProxyForced) {
+        const presignedUrl = await getB2PresignedDownloadUrl(file.b2Key, {
+          fileName: file.fileName,
+          contentType: safeMime,
+          download: isDownloadRequested,
+          expiresInSec: 900,
+        });
+        if (presignedUrl) {
+          res.setHeader('Cache-Control', 'private, no-store');
+          if (isJsonRequested) {
+            res.json({
+              ok: true,
+              mode: 'direct',
+              url: presignedUrl,
+              mimeType: safeMime,
+              fileName: file.fileName,
+              expiresInSec: 900,
+            });
+            return;
+          }
+          res.redirect(302, presignedUrl);
+          return;
+        }
+      }
+
+      if (isJsonRequested) {
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.json({
+          ok: true,
+          mode: 'proxy',
+          url: `/api/school/files/${encodeURIComponent(file.id)}?proxy=1${isDownloadRequested ? '&download=1' : '&inline=1'}`,
+          mimeType: safeMime,
+          fileName: file.fileName,
+        });
+        return;
+      }
+
+      const isInlineRequested =
+        !isDownloadRequested && (req.query.inline === '1' || req.query.inline === 'true');
       const isMediaMime = safeMime.startsWith('video/') || safeMime.startsWith('audio/');
-      const dispositionType = isInlineRequested || isMediaMime ? 'inline' : 'attachment';
+      const dispositionType = !isDownloadRequested && (isInlineRequested || isMediaMime) ? 'inline' : 'attachment';
       const safeHeaderFileName = file.fileName.replace(/[\r\n"\\]/g, '_');
+      const etag = `"file-${file.id}-${file.sizeBytes || 0}"`;
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Content-Type', safeMime);
+      res.setHeader('ETag', etag);
+      res.setHeader('Cache-Control', 'private, max-age=3600');
       res.setHeader(
         'Content-Disposition',
-        `${dispositionType}; filename*=UTF-8''${encodeURIComponent(safeHeaderFileName)}`
+        dispositionType === 'inline'
+          ? 'inline'
+          : `attachment; filename*=UTF-8''${encodeURIComponent(safeHeaderFileName)}`
       );
 
-      // Stream from Backblaze B2 if stored there (preserves HTTP 206 Range for video seeking)
+      if (req.headers['if-none-match'] === etag && !req.headers.range) {
+        res.status(304).end();
+        return;
+      }
+
+      // Proxy fallback if client explicitly requested ?proxy=1 for a B2 object
       if (file.b2Key) {
         const b2Res = await getB2ObjectStream(file.b2Key, req.headers.range);
         if (!b2Res) {
@@ -3779,7 +3882,7 @@ export async function createConfiguredApp() {
       const diskPath = dbGetUploadDiskPath(req.params.id);
       const hasDisk = Boolean(diskPath && fs.existsSync(diskPath));
       const totalSize = hasDisk
-        ? fs.statSync(diskPath!).size
+        ? (await fs.promises.stat(diskPath!)).size
         : ((await dbGetUploadedFilePayload(req.params.id))?.buffer.length ?? 0);
 
       const rangeHeader = req.headers.range;
@@ -3800,7 +3903,7 @@ export async function createConfiguredApp() {
         res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
         res.setHeader('Content-Length', String(end - start + 1));
         if (hasDisk) {
-          fs.createReadStream(diskPath!, { start, end }).pipe(res);
+          fs.createReadStream(diskPath!, { start, end, highWaterMark: 256 * 1024 }).pipe(res);
           return;
         }
         const payload = await dbGetUploadedFilePayload(req.params.id);
@@ -3810,7 +3913,7 @@ export async function createConfiguredApp() {
 
       if (hasDisk) {
         res.setHeader('Content-Length', String(totalSize));
-        fs.createReadStream(diskPath!).pipe(res);
+        fs.createReadStream(diskPath!, { highWaterMark: 256 * 1024 }).pipe(res);
         return;
       }
       const payload = await dbGetUploadedFilePayload(req.params.id);
@@ -3847,31 +3950,38 @@ export async function createConfiguredApp() {
         PUBLIC_IMAGE_MIMES.has(file.mimeType) || HOMEWORK_FILE_MIMES.has(file.mimeType)
           ? file.mimeType
           : 'application/octet-stream';
-      const isInline = req.query.inline !== '0' && req.query.inline !== 'false';
+      const isDownload =
+        req.query.download === '1' ||
+        req.query.download === 'true' ||
+        req.query.inline === '0' ||
+        req.query.inline === 'false';
 
       if (file.b2Key) {
         const presignedUrl = await getB2PresignedDownloadUrl(file.b2Key, {
           fileName: file.fileName,
           contentType: safeMime,
-          inline: isInline,
+          download: isDownload,
           expiresInSec: 900,
         });
         if (presignedUrl) {
+          res.setHeader('Cache-Control', 'private, no-store');
           res.json({
             ok: true,
             mode: 'direct',
             url: presignedUrl,
             mimeType: safeMime,
             fileName: file.fileName,
+            expiresInSec: 900,
           });
           return;
         }
       }
 
+      res.setHeader('Cache-Control', 'private, no-store');
       res.json({
         ok: true,
         mode: 'proxy',
-        url: `/api/school/files/${encodeURIComponent(file.id)}?inline=1`,
+        url: `/api/school/files/${encodeURIComponent(file.id)}?proxy=1${isDownload ? '&download=1' : '&inline=1'}`,
         mimeType: safeMime,
         fileName: file.fileName,
       });
@@ -4926,7 +5036,9 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
+    const distDir = fs.existsSync(path.join(__dirname, 'index.html'))
+      ? __dirname
+      : path.resolve(process.cwd(), 'dist');
     const manifestPath = path.join(distDir, 'manifest.json');
     const swPath = path.join(distDir, 'sw.js');
 
@@ -4992,6 +5104,7 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
 
   const wsUsers = new Map<WebSocket, SchoolUser>();
   const userSockets = new Map<string, Set<WebSocket>>();
+  const aliveSockets = new Set<WebSocket>();
 
   const registerSocket = (ws: WebSocket, user: SchoolUser) => {
     wsUsers.set(ws, user);
@@ -5004,6 +5117,7 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
   };
 
   const unregisterSocket = (ws: WebSocket) => {
+    aliveSockets.delete(ws);
     proctorMonitors.delete(ws);
     const u = wsUsers.get(ws);
     wsUsers.delete(ws);
@@ -5043,8 +5157,41 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
     }
   };
 
+  // Heartbeat sweep every 30s to clean up dead/idle WebSocket connections
+  const wsHeartbeatTimer = setInterval(() => {
+    wss.clients.forEach((client) => {
+      if (!aliveSockets.has(client)) {
+        unregisterSocket(client);
+        try {
+          client.terminate();
+        } catch {
+          // ignore termination error
+        }
+        return;
+      }
+      aliveSockets.delete(client);
+      if (client.readyState === WebSocket.OPEN) {
+        try {
+          client.ping();
+        } catch {
+          // ignore ping error
+        }
+      }
+    });
+  }, 30_000);
+  wsHeartbeatTimer.unref();
+
+  wss.on('close', () => {
+    clearInterval(wsHeartbeatTimer);
+  });
+
   wss.on('connection', (ws) => {
     let authedUser: SchoolUser | null = null;
+    aliveSockets.add(ws);
+    ws.on('pong', () => {
+      aliveSockets.add(ws);
+    });
+
     const authTimeout = setTimeout(() => {
       if (!authedUser && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'auth:error', error: 'Authentication timeout' }));
@@ -5058,6 +5205,7 @@ ${contextSummary || 'Əlavə kontekst təqdim edilməyib.'}`;
     });
 
     ws.on('message', async (raw) => {
+      aliveSockets.add(ws);
       try {
         const data = JSON.parse(raw.toString()) as {
           type?: string;
@@ -5308,7 +5456,7 @@ async function startServer() {
     console.info(`[B2 CLEANUP] PocketBase qeydlərində ${count} imtahan videosu müddəti bitmiş kimi işarələndi.`);
   });
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`147 THFL Server running on http://0.0.0.0:${PORT}`);
+    console.info(`147 THFL Server running on http://0.0.0.0:${PORT}`);
     const defaultHints: string[] = [];
     if (!process.env['SEED_ADMIN_PASSWORD']?.trim()) {
       defaultHints.push(`  - Direktor: ${DEFAULT_ADMIN_EMAIL} / ${DEFAULT_ADMIN_PASSWORD}`);

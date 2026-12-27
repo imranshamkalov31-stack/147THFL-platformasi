@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -31,8 +31,12 @@ import { NewsCategory, NewsItem, UserRole } from '../types/school';
 import { LiveBellWidget } from './LiveBellWidget';
 import { AnimatedCounter, RevealSection, SchoolEmblem } from './MotionPrimitives';
 import { PublicPage } from './Navbar';
-import { OlympiadStemLeague } from './OlympiadStemLeague';
+import { lazyWithRetry, PanelLoaderFallback } from '../utils/lazyWithRetry';
 import { useNavigate } from 'react-router-dom';
+
+const OlympiadStemLeague = lazyWithRetry(() =>
+  import('./OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague }))
+);
 import { sanitizePlainText, sanitizeSafeImageUrl } from '../utils/sanitize';
 import { localizeHonorCategory, localizeNews, localizeSubject, tr } from '../i18n/localize';
 import { getCabinetUrl } from '../utils/routes';
@@ -864,7 +868,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
           )}
 
           <div className="mt-14 pt-12 border-t border-slate-200/80 dark:border-slate-800">
-            <OlympiadStemLeague mode="public" onOpenPortal={onOpenPortal} />
+            <Suspense fallback={<PanelLoaderFallback />}>
+              <OlympiadStemLeague mode="public" onOpenPortal={onOpenPortal} />
+            </Suspense>
           </div>
         </RevealSection>
       </section>

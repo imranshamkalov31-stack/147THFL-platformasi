@@ -74,6 +74,7 @@ export const SchoolEmblem: React.FC<{
           'Эмблема Технико-гуманитарного лицея № 147',
           'Emblem of Technical-Humanitarian Lyceum No. 147'
         )}
+        decoding="async"
         referrerPolicy="no-referrer"
         className="w-full h-full object-contain"
       />
