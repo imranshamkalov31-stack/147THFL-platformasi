@@ -371,16 +371,17 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       );
       return;
     }
+    const effectiveClassId = newClassId || state.classes[0]?.id || '';
     const res = await createUser({
       fullName: cleanName,
       email: cleanEmail,
       password: newPassword.trim(),
       role: newRole,
-      classId: newRole === 'student' ? newClassId : undefined,
+      classId: newRole === 'student' ? effectiveClassId : undefined,
       parentId: newRole === 'student' && selectedParentId ? selectedParentId : undefined,
       subject: newRole === 'teacher' ? sanitizePlainText(newSubject, { maxLength: 80 }) : undefined,
       isHomeroomTeacher: newRole === 'teacher' ? isHomeroom : undefined,
-      homeroomClassId: newRole === 'teacher' && isHomeroom ? newClassId : undefined,
+      homeroomClassId: newRole === 'teacher' && isHomeroom ? effectiveClassId : undefined,
       childIds: newRole === 'parent' ? [] : undefined,
     });
     if (!res.ok && res.error) {
@@ -445,8 +446,13 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
 
   const handleUpdateSlot = (e: React.FormEvent) => {
     e.preventDefault();
+    const targetClassId = ttClassId || state.classes[0]?.id || '';
+    if (!targetClassId) {
+      showToast(tr(lang, 'Əvvəlcə sinif yaradın.', 'Сначала создайте класс.', 'Please create a class first.'), 'warning');
+      return;
+    }
     updateTimetableSlot({
-      classId: ttClassId,
+      classId: targetClassId,
       day: ttDay,
       period: ttPeriod,
       subject: ttSubject,
@@ -1026,15 +1032,19 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   <div>
                     <label className="block text-xs font-semibold mb-1">{tr(lang, 'Sinif', 'Класс', 'Class')}</label>
                     <select
-                      value={newClassId}
+                      value={newClassId || state.classes[0]?.id || ''}
                       onChange={(e) => setNewClassId(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
                     >
-                      {state.classes.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
+                      {state.classes.length === 0 ? (
+                        <option value="">{tr(lang, 'Əvvəlcə sinif yaradın', 'Сначала создайте класс', 'Create a class first')}</option>
+                      ) : (
+                        state.classes.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))
+                      )}
                     </select>
                   </div>
                   <div>
@@ -1399,15 +1409,19 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               </h2>
               <div className="grid grid-cols-3 gap-2.5">
                 <select
-                  value={ttClassId}
+                  value={ttClassId || state.classes[0]?.id || ''}
                   onChange={(e) => setTtClassId(e.target.value)}
                   className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
                 >
-                  {state.classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  {state.classes.length === 0 ? (
+                    <option value="">{tr(lang, 'Sinif yoxdur', 'Нет классов', 'No classes')}</option>
+                  ) : (
+                    state.classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))
+                  )}
                 </select>
                 <select
                   value={ttDay}

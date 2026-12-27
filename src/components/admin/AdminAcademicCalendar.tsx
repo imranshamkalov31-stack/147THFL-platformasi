@@ -47,7 +47,8 @@ export const AdminAcademicCalendar: React.FC = () => {
     return list;
   }, [conflictsMap, state.classes]);
 
-  const formDayExistingCount = conflictsMap.get(`${classId}__${date}`) || 0;
+  const effectiveClassId = classId || state.classes[0]?.id || '';
+  const formDayExistingCount = conflictsMap.get(`${effectiveClassId}__${date}`) || 0;
   const willTriggerConflict = formDayExistingCount >= 2;
 
   const filteredExams = useMemo(() => {
@@ -71,9 +72,9 @@ export const AdminAcademicCalendar: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || !effectiveClassId) return;
     addExam({
-      classId,
+      classId: effectiveClassId,
       subject,
       type,
       title: title.trim(),
@@ -140,15 +141,19 @@ export const AdminAcademicCalendar: React.FC = () => {
             <div>
               <label className="block text-xs font-semibold mb-1">{tr(lang, 'Sinif', 'Класс', 'Class')}</label>
               <select
-                value={classId}
+                value={effectiveClassId}
                 onChange={(e) => setClassId(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
               >
-                {state.classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                {state.classes.length === 0 ? (
+                  <option value="">{tr(lang, 'Sinif yoxdur', 'Нет классов', 'No classes')}</option>
+                ) : (
+                  state.classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
             <div>

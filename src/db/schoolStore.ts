@@ -17,11 +17,9 @@ import {
   uploadFileToB2,
 } from '../services/b2Storage.ts';
 import { INITIAL_SCHOOL_STATE } from '../data/seedData.ts';
-import { DEFAULT_SCHOOL_ROOMS } from '../data/publicSeed.ts';
 import {
   DEFAULT_ADMIN_EMAIL,
   DEFAULT_ADMIN_PASSWORD,
-  resolveServerQuizPin,
   resolveServerSeedEmail,
   resolveServerSeedPassword,
 } from './seedCredentials.ts';
@@ -123,6 +121,7 @@ interface PortalStoreData {
   authUsers: Record<string, AuthUserMapping>;
   uploadedFiles: Record<string, UploadedFileRecord>;
   activeAssessments: Record<string, ActiveAssessmentLock>;
+  demoPurgedV1?: boolean;
 }
 
 const DEFAULT_DIRECTOR_EMAIL = 'direktor@147thfl.edu.az';
@@ -199,32 +198,18 @@ function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
-function buildSampleUploadedFile(): UploadedFileRecord {
-  const sampleCode = [
-    '# 147 THFL — İnformatika ev tapşırığı (Fibonaççi Memoization)',
-    'def fib(n: int, memo=None) -> int:',
-    '    if memo is None:',
-    '        memo = {}',
-    '    if n <= 1:',
-    '        return n',
-    '    if n not in memo:',
-    '        memo[n] = fib(n - 1, memo) + fib(n - 2, memo)',
-    '    return memo[n]',
-    '',
-    'print("fib(10) =", fib(10))',
-  ].join('\n');
-  const buf = Buffer.from(sampleCode, 'utf-8');
-  return {
-    id: 'file_seed_hw_1',
-    fileName: 'fibonacci_memoization_aylin.txt',
-    mimeType: 'text/plain',
-    sizeBytes: buf.length,
-    dataBase64: buf.toString('base64'),
-    isPublic: false,
-    scope: 'homework_submission',
-    uploadedByUserId: 'u_student_2',
-    createdAt: '2026-12-09 19:20',
-  };
+function clearLocalUploadsDir(): void {
+  try {
+    if (fs.existsSync(UPLOADS_DIR)) {
+      for (const entry of fs.readdirSync(UPLOADS_DIR)) {
+        if (entry.endsWith('.bin')) {
+          fs.unlinkSync(path.join(UPLOADS_DIR, entry));
+        }
+      }
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
 }
 
 function syncParentChildLinks(users: SchoolUser[]): SchoolUser[] {
@@ -273,56 +258,47 @@ function syncParentChildLinks(users: SchoolUser[]): SchoolUser[] {
 
 function buildSeedStateSkeleton(): SchoolState {
   const seed = clone(INITIAL_SCHOOL_STATE);
-  const users = syncParentChildLinks(
-    seed.users.map((u) => ({
-      ...u,
-      email: u.email.trim().toLowerCase(),
-      password: '',
-    }))
-  );
-
-  // Ensure canonical director account exists
   const adminEmail = resolveServerSeedEmail('admin');
-  const existingDirectorIdx = users.findIndex((u) => u.id === 'u_admin_1' || u.role === 'admin');
+  const existingDirector = seed.users.find((u) => u.id === 'u_admin_1' || u.role === 'admin');
   const directorUser: SchoolUser = {
-    id: 'u_admin_1',
-    fullName: DEFAULT_DIRECTOR_NAME,
+    id: existingDirector?.id || 'u_admin_1',
+    fullName: existingDirector?.fullName || DEFAULT_DIRECTOR_NAME,
     email: adminEmail,
     password: '',
     role: 'admin',
-    phone: '+994 12 490 14 70',
+    phone: existingDirector?.phone || '+994 12 490 14 70',
     archived: false,
   };
-  if (existingDirectorIdx >= 0) {
-    users[existingDirectorIdx] = directorUser;
-  } else {
-    users.unshift(directorUser);
-  }
-
-  const rooms =
-    seed.rooms && seed.rooms.length > 0 ? clone(seed.rooms) : clone(DEFAULT_SCHOOL_ROOMS);
-
-  const quizzes = seed.quizzes.map((q) => ({
-    ...q,
-    assessmentType: q.assessmentType ?? 'Practice',
-    kioskRequired: Boolean(q.kioskRequired),
-    accessPin: resolveServerQuizPin(q.id) ?? q.accessPin ?? undefined,
-    hasAccessPin: Boolean(resolveServerQuizPin(q.id) ?? q.accessPin),
-    syncToJournal: Boolean(q.syncToJournal),
-  }));
-
-  const homeworks = seed.homeworks.map((h) => ({
-    ...h,
-    requiresFileSubmission:
-      h.requiresFileSubmission || ['hw_1', 'hw_2', 'hw_4'].includes(h.id),
-  }));
 
   return {
     ...seed,
-    users,
-    rooms,
-    quizzes,
-    homeworks,
+    users: [directorUser],
+    classes: [],
+    rooms: [],
+    timetables: [],
+    grades: [],
+    attendance: [],
+    homeworks: [],
+    homeworkSubmissions: [],
+    exams: [],
+    library: [],
+    news: [],
+    honors: [],
+    notifications: [],
+    messages: [],
+    chatMessages: [],
+    quizzes: [],
+    quizAttempts: [],
+    olympiads: [],
+    stemProjects: [],
+    approvalRequests: [],
+    substitutions: [],
+    roomBookings: [],
+    disciplineRecords: [],
+    directorAppointments: [],
+    auditLogs: [],
+    proctoringRecordings: [],
+    feedbacks: [],
   };
 }
 
@@ -330,29 +306,17 @@ async function createSeedStore(): Promise<PortalStoreData> {
   const state = buildSeedStateSkeleton();
   const passwordHashes: Record<string, string> = {};
 
-  const hashEntries = await Promise.all(
-    state.users.map(async (u) => {
-      const rawPwd = resolveServerSeedPassword(u.role);
-      return [u.id, await hashPassword(rawPwd)] as const;
-    })
-  );
-  for (const [uid, hashed] of hashEntries) {
-    passwordHashes[uid] = hashed;
-  }
-
   const defaultPassword = resolveServerSeedPassword('admin');
-  passwordHashes['u_admin_1'] = await hashPassword(defaultPassword);
-
-  const sampleFile = buildSampleUploadedFile();
+  const directorId = state.users[0]?.id || 'u_admin_1';
+  passwordHashes[directorId] = await hashPassword(defaultPassword);
 
   return {
     state,
     passwordHashes,
     authUsers: {},
-    uploadedFiles: {
-      [sampleFile.id]: sampleFile,
-    },
+    uploadedFiles: {},
     activeAssessments: {},
+    demoPurgedV1: true,
   };
 }
 
@@ -620,47 +584,59 @@ async function hydrateLoadedStore(parsed: Partial<PortalStoreData>): Promise<{
     return null;
   }
   const fallbackState = buildSeedStateSkeleton();
-  const sampleFile = buildSampleUploadedFile();
+
+  // One-time purge of legacy demo data while strictly preserving the director's email and password hash
+  if (parsed.demoPurgedV1 !== true) {
+    const existingDirector =
+      parsed.state.users.find((u) => u.id === 'u_admin_1') ||
+      parsed.state.users.find((u) => u.role === 'admin');
+    const directorId = existingDirector?.id || 'u_admin_1';
+    const directorUser: SchoolUser = {
+      id: directorId,
+      fullName: existingDirector?.fullName || DEFAULT_DIRECTOR_NAME,
+      email: (existingDirector?.email || resolveServerSeedEmail('admin')).trim().toLowerCase(),
+      password: '',
+      role: 'admin',
+      phone: existingDirector?.phone || '+994 12 490 14 70',
+      archived: false,
+    };
+
+    const existingHash =
+      parsed.passwordHashes?.[directorId] || parsed.passwordHashes?.['u_admin_1'] || '';
+    const directorHash = existingHash || (await hashPassword(resolveServerSeedPassword('admin')));
+
+    clearLocalUploadsDir();
+
+    const cleanLoaded: PortalStoreData = {
+      state: {
+        ...fallbackState,
+        users: [directorUser],
+        bellSchedule:
+          Array.isArray(parsed.state.bellSchedule) && parsed.state.bellSchedule.length > 0
+            ? parsed.state.bellSchedule
+            : fallbackState.bellSchedule,
+      },
+      passwordHashes: { [directorId]: directorHash },
+      authUsers: {},
+      uploadedFiles: {},
+      activeAssessments: {},
+      demoPurgedV1: true,
+    };
+
+    await syncSeedAdminFromEnv(cleanLoaded);
+    return { loaded: cleanLoaded, needsPersist: true };
+  }
+
   const hydratedUsers = syncParentChildLinks(
     parsed.state.users.map((u) => ({ ...u, password: '' }))
   );
-  const seedNewsMap = new Map(fallbackState.news.map((n) => [n.id, n]));
-  let newsTranslated = false;
-  const hydratedNews = (
-    Array.isArray(parsed.state.news) && parsed.state.news.length > 0
-      ? parsed.state.news
-      : fallbackState.news
-  ).map((n) => {
-    const seedMatch = seedNewsMap.get(n.id);
-    if (!seedMatch) return n;
-    if (
-      (!n.titleRu && seedMatch.titleRu) ||
-      (!n.titleEn && seedMatch.titleEn) ||
-      (!n.summaryRu && seedMatch.summaryRu) ||
-      (!n.summaryEn && seedMatch.summaryEn) ||
-      (!n.contentRu && seedMatch.contentRu) ||
-      (!n.contentEn && seedMatch.contentEn)
-    ) {
-      newsTranslated = true;
-      return {
-        ...n,
-        titleRu: n.titleRu || seedMatch.titleRu,
-        titleEn: n.titleEn || seedMatch.titleEn,
-        summaryRu: n.summaryRu || seedMatch.summaryRu,
-        summaryEn: n.summaryEn || seedMatch.summaryEn,
-        contentRu: n.contentRu || seedMatch.contentRu,
-        contentEn: n.contentEn || seedMatch.contentEn,
-      };
-    }
-    return n;
-  });
 
-  // Only hash missing seed password entries to avoid redundant CPU work on startup
+  // Only hash missing admin password entry if needed
   const mergedPasswordHashes: Record<string, string> = { ...(parsed.passwordHashes || {}) };
   let hashesAdded = false;
-  for (const seedUser of fallbackState.users) {
-    if (!mergedPasswordHashes[seedUser.id]) {
-      mergedPasswordHashes[seedUser.id] = await hashPassword(resolveServerSeedPassword(seedUser.role));
+  for (const user of hydratedUsers) {
+    if (user.role === 'admin' && !mergedPasswordHashes[user.id]) {
+      mergedPasswordHashes[user.id] = await hashPassword(resolveServerSeedPassword('admin'));
       hashesAdded = true;
     }
   }
@@ -670,11 +646,8 @@ async function hydrateLoadedStore(parsed: Partial<PortalStoreData>): Promise<{
       ...fallbackState,
       ...parsed.state,
       users: hydratedUsers,
-      news: hydratedNews,
-      rooms:
-        Array.isArray(parsed.state.rooms) && parsed.state.rooms.length > 0
-          ? parsed.state.rooms
-          : fallbackState.rooms,
+      news: Array.isArray(parsed.state.news) ? parsed.state.news : [],
+      rooms: Array.isArray(parsed.state.rooms) ? parsed.state.rooms : [],
       proctoringRecordings: Array.isArray(parsed.state.proctoringRecordings)
         ? parsed.state.proctoringRecordings
         : [],
@@ -684,15 +657,13 @@ async function hydrateLoadedStore(parsed: Partial<PortalStoreData>): Promise<{
     },
     passwordHashes: mergedPasswordHashes,
     authUsers: parsed.authUsers || {},
-    uploadedFiles: {
-      [sampleFile.id]: sampleFile,
-      ...(parsed.uploadedFiles || {}),
-    },
+    uploadedFiles: { ...(parsed.uploadedFiles || {}) },
     activeAssessments: parsed.activeAssessments || {},
+    demoPurgedV1: true,
   };
 
   const adminChanged = await syncSeedAdminFromEnv(loaded);
-  return { loaded, needsPersist: adminChanged || newsTranslated || hashesAdded };
+  return { loaded, needsPersist: adminChanged || hashesAdded };
 }
 
 function loadStoreFromDiskSyncFallback(): PortalStoreData {
@@ -702,16 +673,34 @@ function loadStoreFromDiskSyncFallback(): PortalStoreData {
       const parsed = JSON.parse(raw) as Partial<PortalStoreData>;
       if (parsed && parsed.state && Array.isArray(parsed.state.classes) && Array.isArray(parsed.state.users)) {
         const fallbackState = buildSeedStateSkeleton();
-        const sampleFile = buildSampleUploadedFile();
+        if (parsed.demoPurgedV1 !== true) {
+          const existingDirector =
+            parsed.state.users.find((u) => u.id === 'u_admin_1') ||
+            parsed.state.users.find((u) => u.role === 'admin');
+          const directorId = existingDirector?.id || 'u_admin_1';
+          const directorHash =
+            parsed.passwordHashes?.[directorId] || parsed.passwordHashes?.['u_admin_1'] || '';
+          return {
+            state: {
+              ...fallbackState,
+              users: existingDirector
+                ? [{ ...existingDirector, password: '', role: 'admin', archived: false }]
+                : fallbackState.users,
+            },
+            passwordHashes: directorHash ? { [directorId]: directorHash } : {},
+            authUsers: {},
+            uploadedFiles: {},
+            activeAssessments: {},
+            demoPurgedV1: false,
+          };
+        }
         return {
           state: {
             ...fallbackState,
             ...parsed.state,
             users: syncParentChildLinks(parsed.state.users.map((u) => ({ ...u, password: '' }))),
-            rooms:
-              Array.isArray(parsed.state.rooms) && parsed.state.rooms.length > 0
-                ? parsed.state.rooms
-                : fallbackState.rooms,
+            news: Array.isArray(parsed.state.news) ? parsed.state.news : [],
+            rooms: Array.isArray(parsed.state.rooms) ? parsed.state.rooms : [],
             proctoringRecordings: Array.isArray(parsed.state.proctoringRecordings)
               ? parsed.state.proctoringRecordings
               : [],
@@ -719,24 +708,22 @@ function loadStoreFromDiskSyncFallback(): PortalStoreData {
           },
           passwordHashes: { ...(parsed.passwordHashes || {}) },
           authUsers: parsed.authUsers || {},
-          uploadedFiles: {
-            [sampleFile.id]: sampleFile,
-            ...(parsed.uploadedFiles || {}),
-          },
+          uploadedFiles: { ...(parsed.uploadedFiles || {}) },
           activeAssessments: parsed.activeAssessments || {},
+          demoPurgedV1: true,
         };
       }
     }
   } catch {
     // Fallback to skeleton seed on corrupted/unreadable file
   }
-  const sampleFile = buildSampleUploadedFile();
   return {
     state: buildSeedStateSkeleton(),
     passwordHashes: {},
     authUsers: {},
-    uploadedFiles: { [sampleFile.id]: sampleFile },
+    uploadedFiles: {},
     activeAssessments: {},
+    demoPurgedV1: true,
   };
 }
 
@@ -792,7 +779,7 @@ export async function ensureSeeded(): Promise<void> {
           storeLoadedFromPocketBase = true;
           invalidatePublicSnapshotCache();
           if (hydrated.needsPersist) {
-            await writeStoreToPocketBase(store);
+            await writeStoreToPocketBase(store, { syncCollectionsNow: true });
           } else {
             await syncDedicatedPocketBaseCollections(store);
           }
@@ -816,7 +803,7 @@ export async function ensureSeeded(): Promise<void> {
       await syncSeedAdminFromEnv(initialData);
       store = initialData;
       invalidatePublicSnapshotCache();
-      await writeStoreToPocketBase(store);
+      await writeStoreToPocketBase(store, { syncCollectionsNow: true });
       storeLoadedFromPocketBase = true;
       console.log('[STORE] Portal məlumatları PocketBase bazasına ilkin olaraq yazıldı.');
       return;
@@ -842,23 +829,13 @@ export async function resetDatabaseToSeed(): Promise<SchoolState> {
   store = await createSeedStore();
   await syncSeedAdminFromEnv(store);
   invalidatePublicSnapshotCache();
-  try {
-    if (fs.existsSync(UPLOADS_DIR)) {
-      for (const entry of fs.readdirSync(UPLOADS_DIR)) {
-        if (entry.endsWith('.bin')) {
-          fs.unlinkSync(path.join(UPLOADS_DIR, entry));
-        }
-      }
-    }
-  } catch {
-    // Ignore cleanup errors
-  }
+  clearLocalUploadsDir();
   if (isPocketBaseReady()) {
     if (persistDebounceTimer) {
       clearTimeout(persistDebounceTimer);
       persistDebounceTimer = null;
     }
-    await writeStoreToPocketBase(store);
+    await writeStoreToPocketBase(store, { syncCollectionsNow: true });
     storeLoadedFromPocketBase = true;
   } else {
     persistStore();

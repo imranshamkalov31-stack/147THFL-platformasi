@@ -3,7 +3,7 @@ import { Printer, Download, ArrowLeft, Calendar, Clock, MapPin } from 'lucide-re
 import { useSchool } from '../context/SchoolContext';
 import { SectionType } from '../types/school';
 import { DAYS_OF_WEEK, downloadCSV } from '../utils/grading';
-import { localizeSubject } from '../i18n/localize';
+import { localizeSubject, tr } from '../i18n/localize';
 
 interface PublicTimetableProps {
   onBackHome: () => void;
@@ -99,8 +99,9 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
         <div className="no-print flex flex-wrap items-center gap-2.5">
           <button
             type="button"
+            disabled={!activeClass}
             onClick={handleDownloadCSV}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4" />
             <span>{t('downloadCsv')}</span>
@@ -148,49 +149,77 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
             {t('chooseClass')}
           </span>
-          {filteredClasses.map((cls) => {
-            const isSelected = activeClass?.id === cls.id;
-            return (
-              <button
-                key={cls.id}
-                type="button"
-                onClick={() => setSelectedClassId(cls.id)}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
-                  isSelected
-                    ? 'border-[#2563EB] bg-[#2563EB] text-white'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                {cls.name}
-              </button>
-            );
-          })}
+          {filteredClasses.length === 0 ? (
+            <span className="text-xs text-slate-400">
+              {tr(lang, 'Sinif əlavə edilməyib', 'Классы не добавлены', 'No classes added')}
+            </span>
+          ) : (
+            filteredClasses.map((cls) => {
+              const isSelected = activeClass?.id === cls.id;
+              return (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => setSelectedClassId(cls.id)}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                    isSelected
+                      ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {cls.name}
+                </button>
+              );
+            })
+          )}
         </div>
       </div>
 
-      {/* Selected Class Summary Strip */}
-      {activeClass && (
-        <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-300 px-1">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] dark:text-white">
-            <Calendar className="w-4 h-4 text-[#2563EB]" />
-            <span>
-              {activeClass.name} · {t('classSuffix')}
-            </span>
+      {state.classes.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-12 text-center">
+          <Calendar className="w-8 h-8 text-slate-400 mx-auto mb-3" />
+          <div className="font-semibold text-[#0F172A] dark:text-white">
+            {tr(
+              lang,
+              'Hələlik sinif və dərs cədvəli əlavə edilməyib',
+              'Классы и расписание уроков пока не добавлены',
+              'No classes or timetable published yet'
+            )}
           </div>
-          <span aria-hidden="true">·</span>
-          <span>
-            {activeClass.section === 'Az' ? t('azSection') : t('ruSection')}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-slate-400" />
-            {t('mainRoomLabel')}: {activeClass.room}
-          </span>
+          <p className="text-sm text-slate-500 mt-1">
+            {tr(
+              lang,
+              'Direktor kabinetindən sinif və dərs cədvəli əlavə edildikdə burada görünəcək.',
+              'Расписание появится после добавления классов в кабинете директора.',
+              'The schedule will appear here once classes are created in the director cabinet.'
+            )}
+          </p>
         </div>
-      )}
+      ) : (
+        <>
+          {/* Selected Class Summary Strip */}
+          {activeClass && (
+            <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-300 px-1">
+              <div className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] dark:text-white">
+                <Calendar className="w-4 h-4 text-[#2563EB]" />
+                <span>
+                  {activeClass.name} · {t('classSuffix')}
+                </span>
+              </div>
+              <span aria-hidden="true">·</span>
+              <span>
+                {activeClass.section === 'Az' ? t('azSection') : t('ruSection')}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                {t('mainRoomLabel')}: {activeClass.room}
+              </span>
+            </div>
+          )}
 
-      {/* Desktop Grid Timetable */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {/* Desktop Grid Timetable */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {DAYS_OF_WEEK.map((day) => {
           const dayLessons = classSlots
             .filter((s) => s.day === day)
@@ -255,7 +284,9 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
             </div>
           );
         })}
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

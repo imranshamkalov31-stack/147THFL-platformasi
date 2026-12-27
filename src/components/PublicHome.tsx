@@ -816,30 +816,52 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {state.honors.map((student) => (
-              <div
-                key={student.id}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md transition-all"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-3">
-                  <span>
-                    {student.className} · {localizeHonorCategory(student.category, lang)}
-                  </span>
-                  <Award className="w-4 h-4 text-amber-500 shrink-0" />
-                </div>
-                <h3 className="font-bold text-base text-[#0F172A] dark:text-white">
-                  {student.fullName}
-                </h3>
-                <p className="text-sm text-[#2563EB] dark:text-blue-400 font-medium mt-1">
-                  {student.achievement}
-                </p>
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  {student.metric}
-                </div>
+          {state.honors.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center">
+              <Award className="w-8 h-8 text-amber-500/80 mx-auto mb-3" />
+              <div className="font-semibold text-[#0F172A] dark:text-white">
+                {tr(
+                  lang,
+                  'Şərəf lövhəsi üzrə hələlik qeyd əlavə edilməyib',
+                  'На доске почёта пока нет записей',
+                  'No entries on the honor board yet'
+                )}
               </div>
-            ))}
-          </div>
+              <p className="text-sm text-slate-500 mt-1">
+                {tr(
+                  lang,
+                  'Direktor və ya müəllimlər tərəfindən nailiyyətlər əlavə edildikdə burada görünəcək.',
+                  'Достижения появятся здесь после добавления администрацией.',
+                  'Achievements will appear here once published by administration.'
+                )}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {state.honors.map((student) => (
+                <div
+                  key={student.id}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md transition-all"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-3">
+                    <span>
+                      {student.className} · {localizeHonorCategory(student.category, lang)}
+                    </span>
+                    <Award className="w-4 h-4 text-amber-500 shrink-0" />
+                  </div>
+                  <h3 className="font-bold text-base text-[#0F172A] dark:text-white">
+                    {student.fullName}
+                  </h3>
+                  <p className="text-sm text-[#2563EB] dark:text-blue-400 font-medium mt-1">
+                    {student.achievement}
+                  </p>
+                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    {student.metric}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="mt-14 pt-12 border-t border-slate-200/80 dark:border-slate-800">
             <OlympiadStemLeague mode="public" onOpenPortal={onOpenPortal} />
