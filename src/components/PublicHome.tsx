@@ -20,7 +20,6 @@ import { PublicPage } from './Navbar';
 import { lazyWithRetry, PanelLoaderFallback } from '../utils/lazyWithRetry';
 import { sanitizePlainText, sanitizeSafeImageUrl } from '../utils/sanitize';
 import { localizeHonorCategory, localizeNews, tr } from '../i18n/localize';
-import { LIBRARY_IMAGE } from '../data/publicSeed';
 
 const OlympiadStemLeague = lazyWithRetry(() =>
   import('./OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague }))
@@ -100,100 +99,64 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         className="w-full bg-[#0B1F3A] text-white border-b-2 border-[#B48A2D]"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Left: Official Title, Mission & Direct Actions */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#E3C26E]">
-                <span className="w-6 h-[1px] bg-[#E3C26E]" aria-hidden="true" />
-                <span>{t('sinceYear')}</span>
-              </div>
-
-              <h1
-                className="font-display font-bold tracking-tight text-white leading-[1.12]"
-                style={{
-                  fontSize: 'clamp(2rem, 3.8vw, 3.15rem)',
-                  textWrap: 'balance',
-                }}
-              >
-                {tr(
-                  lang,
-                  '147 nömrəli Texniki-Humanitar Fənlər Liseyi',
-                  'Технико-гуманитарный лицей № 147',
-                  'Technical-Humanitarian Lyceum No. 147'
-                )}
-              </h1>
-
-              <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                {tr(
-                  lang,
-                  'Azərbaycan və rus bölmələri üzrə 5–11-ci siniflərdə texniki və humanitar istiqamətli ümumi təhsil, elmi-tədqiqat və olimpiada hazırlığı.',
-                  'Общее образование технической и гуманитарной направленности для 5–11 классов на азербайджанском и русском языках, подготовка к олимпиадам.',
-                  'Technical and humanities secondary education for grades 5–11 across Azerbaijani and Russian tracks, academic research, and olympiad preparation.'
-                )}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={onOpenPortal}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 rounded-md bg-white hover:bg-slate-100 text-[#0B1F3A] text-sm font-bold transition-colors whitespace-nowrap"
-                >
-                  <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('timetable')}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-md border border-white/30 hover:bg-white/10 text-white text-sm font-semibold transition-colors whitespace-nowrap"
-                >
-                  <Calendar className="w-4 h-4 text-[#E3C26E]" />
-                  <span>{t('viewTimetable')}</span>
-                </button>
-              </div>
-
-              <div className="pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs sm:text-sm text-slate-300">
-                <div className="inline-flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#E3C26E] shrink-0" />
-                  <span>{t('addressText')}</span>
-                </div>
-                <div className="inline-flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-[#E3C26E] shrink-0" />
-                  <span className="font-mono">+994 12 490 14 70</span>
-                </div>
-              </div>
+          <div className="max-w-3xl space-y-6">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#E3C26E]">
+              <span className="w-6 h-[1px] bg-[#E3C26E]" aria-hidden="true" />
+              <span>{t('sinceYear')}</span>
             </div>
 
-            {/* Right: Authentic Framed School Photograph */}
-            <div className="lg:col-span-5">
-              <div className="rounded-lg overflow-hidden border border-white/15 bg-[#142F54] shadow-xl">
-                <div className="aspect-[4/3] w-full overflow-hidden">
-                  <img
-                    src={LIBRARY_IMAGE}
-                    alt={tr(
-                      lang,
-                      '147 nömrəli Texniki-Humanitar Fənlər Liseyinin kitabxanası',
-                      'Библиотека Технико-гуманитарного лицея № 147',
-                      'Library of Technical-Humanitarian Lyceum No. 147'
-                    )}
-                    loading="eager"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="px-5 py-3.5 bg-[#08172B] border-t border-white/10 flex items-center justify-between gap-3">
-                  <span className="text-xs font-medium text-slate-200 truncate">
-                    {tr(
-                      lang,
-                      'Tədris mühiti və akademik kitabxana',
-                      'Учебная среда и академическая библиотека',
-                      'Academic environment and lyceum library'
-                    )}
-                  </span>
-                  <span className="text-[11px] font-mono text-[#E3C26E] shrink-0">
-                    147 THFL
-                  </span>
-                </div>
+            <h1
+              className="font-display font-bold tracking-tight text-white leading-[1.12]"
+              style={{
+                fontSize: 'clamp(2rem, 3.8vw, 3.15rem)',
+                textWrap: 'balance',
+              }}
+            >
+              {tr(
+                lang,
+                '147 nömrəli Texniki-Humanitar Fənlər Liseyi',
+                'Технико-гуманитарный лицей № 147',
+                'Technical-Humanitarian Lyceum No. 147'
+              )}
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+              {tr(
+                lang,
+                'Azərbaycan və rus bölmələri üzrə 5–11-ci siniflərdə texniki və humanitar istiqamətli ümumi təhsil, elmi-tədqiqat və olimpiada hazırlığı.',
+                'Общее образование технической и гуманитарной направленности для 5–11 классов на азербайджанском и русском языках, подготовка к олимпиадам.',
+                'Technical and humanities secondary education for grades 5–11 across Azerbaijani and Russian tracks, academic research, and olympiad preparation.'
+              )}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onOpenPortal}
+                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-md bg-white hover:bg-slate-100 text-[#0B1F3A] text-sm font-bold transition-colors whitespace-nowrap"
+              >
+                <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigatePage('timetable')}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-md border border-white/30 hover:bg-white/10 text-white text-sm font-semibold transition-colors whitespace-nowrap"
+              >
+                <Calendar className="w-4 h-4 text-[#E3C26E]" />
+                <span>{t('viewTimetable')}</span>
+              </button>
+            </div>
+
+            <div className="pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs sm:text-sm text-slate-300">
+              <div className="inline-flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#E3C26E] shrink-0" />
+                <span>{t('addressText')}</span>
+              </div>
+              <div className="inline-flex items-center gap-2">
+                <Phone className="w-4 h-4 text-[#E3C26E] shrink-0" />
+                <span className="font-mono">+994 12 490 14 70</span>
               </div>
             </div>
           </div>
