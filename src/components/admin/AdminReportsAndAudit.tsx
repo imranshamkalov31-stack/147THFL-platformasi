@@ -173,8 +173,8 @@ export const AdminReportsAndAudit: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-[#2563EB]" />
+          <h2 className="font-display text-xl font-bold text-[#112127] dark:text-white flex items-center gap-2">
+            <FileSpreadsheet className="w-5 h-5 text-[#1C5C6C]" />
             <span>{tr(lang, 'Hesabat generatoru və sistem loqları', 'Генератор отчётов и системные логи', 'Report generator & audit logs')}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -193,7 +193,7 @@ export const AdminReportsAndAudit: React.FC = () => {
             onClick={() => setSubTab('reports')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'reports'
-                ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                ? 'bg-[#10323C] dark:bg-[#1C5C6C] text-white'
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -204,7 +204,7 @@ export const AdminReportsAndAudit: React.FC = () => {
             onClick={() => setSubTab('audit')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'audit'
-                ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                ? 'bg-[#10323C] dark:bg-[#1C5C6C] text-white'
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -233,7 +233,7 @@ export const AdminReportsAndAudit: React.FC = () => {
               <button
                 type="button"
                 onClick={exportAttendanceCSV}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] text-white text-xs font-semibold"
               >
                 <Download className="w-4 h-4" />
                 <span>{tr(lang, 'Davamiyyəti CSV yüklə', 'Скачать посещаемость (CSV)', 'Download attendance CSV')}</span>
@@ -360,7 +360,7 @@ export const AdminReportsAndAudit: React.FC = () => {
 
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold text-base">
-              <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+              <ShieldCheck className="w-4 h-4 text-[#1C5C6C]" />
               <span>{tr(lang, 'Təhlükəsizlik və dəyişiklik tarixçəsi (audit loq)', 'История безопасности и изменений (журнал аудита)', 'Security & change history (audit log)')}</span>
             </div>
 
@@ -388,12 +388,12 @@ export const AdminReportsAndAudit: React.FC = () => {
                         {log.timestamp}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-[#0F172A] dark:text-white">
+                        <div className="font-semibold text-[#112127] dark:text-white">
                           {log.actorName}
                         </div>
                         <div className="text-[11px] text-slate-400">{log.actorRole}</div>
                       </td>
-                      <td className="py-3 px-4 font-mono font-semibold text-[#2563EB] dark:text-blue-400 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono font-semibold text-[#1C5C6C] dark:text-blue-400 whitespace-nowrap">
                         {log.actionType}
                       </td>
                       <td className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-200">

@@ -72,9 +72,9 @@ class RouteErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-[#F4F5F6] dark:bg-[#0A171C] flex items-center justify-center p-6">
           <div className="max-w-md w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center space-y-4 shadow-sm">
-            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-white">
+            <h2 className="font-display text-lg font-bold text-[#112127] dark:text-white">
               Səhifə yüklənərkən müvəqqəti xəta yarandı
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -83,7 +83,7 @@ class RouteErrorBoundary extends Component<
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold hover:opacity-95 transition-opacity"
+              className="px-5 py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] text-white text-sm font-semibold hover:opacity-95 transition-opacity"
             >
               Səhifəni yenilə
             </button>
@@ -116,7 +116,7 @@ const CabinetLoadingFallback: React.FC = () => {
   const { t } = useSchool();
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-center space-y-3">
-      <div className="w-9 h-9 border-3 border-blue-200 dark:border-blue-900 border-t-[#2563EB] rounded-full animate-spin" />
+      <div className="w-9 h-9 border-3 border-blue-200 dark:border-blue-900 border-t-[#1C5C6C] rounded-full animate-spin" />
       <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono tracking-wider">
         {t('loadingText')}
       </span>
@@ -150,7 +150,7 @@ const PublicRouteView: React.FC<PublicRouteViewProps> = ({
   }, [location.pathname, page, sectionId]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#F4F5F6] dark:bg-[#0A171C] text-[#112127] dark:text-slate-100">
       <Navbar
         activePage={page}
         activeSectionId={sectionId}

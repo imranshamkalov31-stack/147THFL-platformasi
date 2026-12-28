@@ -1,20 +1,42 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Unified Caspian Petrol & Antique Brass Tailwind Palette */
+@theme {
+  --color-blue-50: #eef5f6;
+  --color-blue-100: #d5e6ea;
+  --color-blue-200: #aeced5;
+  --color-blue-300: #7daeb9;
+  --color-blue-400: #4c8d9d;
+  --color-blue-500: #297080;
+  --color-blue-600: #1c5c6c;
+  --color-blue-700: #174b58;
+  --color-blue-800: #133c47;
+  --color-blue-900: #10323c;
+  --color-blue-950: #0a2027;
+  --color-indigo-50: #eef5f6;
+  --color-indigo-100: #d5e6ea;
+  --color-indigo-200: #aeced5;
+  --color-indigo-400: #4c8d9d;
+  --color-indigo-500: #297080;
+  --color-indigo-600: #1c5c6c;
+  --color-indigo-700: #174b58;
+}
+
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
     --font-sans: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --corp-navy: #0B1F3A;
-    --corp-navy-soft: #142F54;
-    --corp-gold: #B48A2D;
-    --corp-bg: #F5F6F8;
+    --corp-navy: #10323C;
+    --corp-navy-soft: #174653;
+    --corp-gold: #B08D57;
+    --corp-bg: #F4F5F6;
     --corp-surface: #FFFFFF;
-    --corp-border: #E2E6EC;
-    --corp-ink: #0F172A;
+    --corp-border: #DDE2E5;
+    --corp-ink: #112127;
     --corp-muted: #475569;
-    --corp-accent: #1D4ED8;
+    --corp-accent: #174653;
   }
 
   html {
@@ -32,8 +54,8 @@
 
   html.dark,
   html.dark body {
-    background-color: #0B111E;
-    color: #F8FAFC;
+    background-color: #0A171C;
+    color: #F4F5F6;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -72,7 +94,7 @@
 /* Official corporate input styling on login form regardless of OS dark mode or autofill */
 .login-clean-input {
   background-color: #FFFFFF !important;
-  color: #0F172A !important;
+  color: #112127 !important;
   border: 1px solid #CBD5E1 !important;
   border-radius: 0.5rem !important;
   color-scheme: light !important;
@@ -80,8 +102,8 @@
 }
 .login-clean-input:focus {
   background-color: #FFFFFF !important;
-  border-color: #0B1F3A !important;
-  box-shadow: 0 0 0 3px rgba(11, 31, 58, 0.12) !important;
+  border-color: #10323C !important;
+  box-shadow: 0 0 0 3px rgba(16, 50, 60, 0.14) !important;
   outline: none !important;
 }
 .login-clean-input:-webkit-autofill,
@@ -89,8 +111,8 @@
 .login-clean-input:-webkit-autofill:focus,
 .login-clean-input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-  -webkit-text-fill-color: #0F172A !important;
-  caret-color: #0F172A !important;
+  -webkit-text-fill-color: #112127 !important;
+  caret-color: #112127 !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
@@ -158,7 +180,7 @@ html.dark *::-webkit-scrollbar-thumb:hover {
   }
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #112127 !important;
   }
   body.transcript-print-mode * {
     visibility: hidden;
@@ -177,7 +199,7 @@ html.dark *::-webkit-scrollbar-thumb:hover {
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #112127 !important;
   }
 }
 
@@ -187,23 +209,23 @@ html.dark *::-webkit-scrollbar-thumb:hover {
 
 .corp-card {
   background-color: #FFFFFF;
-  border: 1px solid #E2E6EC;
+  border: 1px solid #DDE2E5;
   border-radius: 0.5rem;
 }
 
 html.dark .corp-card {
-  background-color: #111827;
-  border-color: #1E293B;
+  background-color: #0F2229;
+  border-color: #1E3A44;
 }
 
 .corp-header-bar {
   background-color: #FFFFFF;
-  border-bottom: 1px solid #E2E6EC;
+  border-bottom: 1px solid #DDE2E5;
 }
 
 html.dark .corp-header-bar {
-  background-color: #0F172A;
-  border-bottom-color: #1E293B;
+  background-color: #0F2229;
+  border-bottom-color: #1E3A44;
 }
 
 /* Keep cabinet inner surfaces disciplined and corporate */
@@ -218,3 +240,34 @@ main .rounded-2xl {
 main .rounded-xl {
   border-radius: 0.5rem;
 }
+
+/* =========================================================================
+   Readability Floor: normalize overly tiny micro-fonts across the portal
+   (excluding printable transcript sheet stamps)
+   ========================================================================= */
+
+body :not(#printable-transcript-sheet):not(#printable-transcript-sheet *) {
+  --micro-floor: 0.78125rem; /* 12.5px minimum readable UI size */
+}
+
+[class*="text-[9px]"]:not(#printable-transcript-sheet *),
+[class*="text-[10px]"]:not(#printable-transcript-sheet *),
+[class*="text-[11px]"]:not(#printable-transcript-sheet *) {
+  font-size: 0.78125rem !important;
+  line-height: 1.4 !important;
+}
+
+main .text-xs:not(#printable-transcript-sheet *) {
+  font-size: 0.8125rem; /* 13px comfortable labels, table cells, metadata */
+  line-height: 1.45;
+}
+
+main table th {
+  font-size: 0.8125rem !important;
+  font-weight: 600;
+}
+
+main table td {
+  font-size: 0.875rem;
+}
+

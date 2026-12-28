@@ -92,8 +92,8 @@ export const AdminTransfersArchive: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
-            <ArrowRightLeft className="w-5 h-5 text-[#2563EB]" />
+          <h2 className="font-display text-xl font-bold text-[#112127] dark:text-white flex items-center gap-2">
+            <ArrowRightLeft className="w-5 h-5 text-[#1C5C6C]" />
             <span>{tr(lang, 'Şagird köçürmələri və arxiv', 'Переводы учеников и архив', 'Student transfers & archive')}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -124,7 +124,7 @@ export const AdminTransfersArchive: React.FC = () => {
               onClick={() => setSubTab('transfers')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'transfers'
-                  ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                  ? 'bg-[#10323C] dark:bg-[#1C5C6C] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -135,7 +135,7 @@ export const AdminTransfersArchive: React.FC = () => {
               onClick={() => setSubTab('archive')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'archive'
-                  ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                  ? 'bg-[#10323C] dark:bg-[#1C5C6C] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -160,7 +160,7 @@ export const AdminTransfersArchive: React.FC = () => {
               <select
                 value={selectedStudent?.id || ''}
                 onChange={(e) => setSelectedStudentId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
               >
                 {activeStudents.map((s) => {
                   const clsName = state.classes.find((c) => c.id === s.classId)?.name || '—';
@@ -174,8 +174,8 @@ export const AdminTransfersArchive: React.FC = () => {
             </div>
 
             {selectedStudent && (
-              <div className="rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 space-y-1 text-xs">
-                <div className="font-semibold text-[#0F172A] dark:text-white">
+              <div className="rounded-xl bg-[#F4F5F6] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 space-y-1 text-xs">
+                <div className="font-semibold text-[#112127] dark:text-white">
                   {tr(lang, 'Avtomatik daşınacaq akademik tarixçə:', 'История, переносимая автоматически:', 'Academic history transferred automatically:')}
                 </div>
                 <div className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
@@ -191,7 +191,7 @@ export const AdminTransfersArchive: React.FC = () => {
               <select
                 value={targetClassId}
                 onChange={(e) => setTargetClassId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-semibold"
               >
                 {state.classes.map((c) => (
                   <option
@@ -208,7 +208,7 @@ export const AdminTransfersArchive: React.FC = () => {
             <button
               type="submit"
               disabled={busy || !selectedStudent || selectedStudent.classId === targetClassId}
-              className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] disabled:opacity-50 text-white text-sm font-semibold"
+              className="w-full py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] disabled:opacity-50 text-white text-sm font-semibold"
             >
               {tr(lang, 'Köçürməni təsdiqlə və tarixçəni daşı', 'Подтвердить перевод и перенос истории', 'Confirm transfer & migrate history')}
             </button>
@@ -223,7 +223,7 @@ export const AdminTransfersArchive: React.FC = () => {
               <select
                 value={classFilter}
                 onChange={(e) => setClassFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-xs font-semibold"
               >
                 <option value="ALL">{tr(lang, 'Bütün siniflər', 'Все классы', 'All classes')}</option>
                 {state.classes.map((c) => (
@@ -246,7 +246,7 @@ export const AdminTransfersArchive: React.FC = () => {
                     className="px-5 py-3 flex items-center justify-between gap-3 text-sm"
                   >
                     <div>
-                      <div className="font-semibold text-[#0F172A] dark:text-white">
+                      <div className="font-semibold text-[#112127] dark:text-white">
                         {st.fullName}
                       </div>
                       <div className="text-xs text-slate-500 font-mono tabular-nums">
@@ -301,7 +301,7 @@ export const AdminTransfersArchive: React.FC = () => {
               <select
                 value={archiveTargetId}
                 onChange={(e) => setArchiveTargetId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
               >
                 {activeStudents.map((s) => {
                   const clsName = state.classes.find((c) => c.id === s.classId)?.name || '—';
@@ -323,7 +323,7 @@ export const AdminTransfersArchive: React.FC = () => {
                 value={archiveReason}
                 onChange={(e) => setArchiveReason(e.target.value)}
                 placeholder={tr(lang, 'Məs: başqa şəhərə köçmə / məzuniyyət', 'Напр.: переезд в другой город / выпуск', 'e.g. relocation / graduation')}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
               />
             </div>
             <button
@@ -354,7 +354,7 @@ export const AdminTransfersArchive: React.FC = () => {
                       className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-1">
-                        <div className="font-semibold text-sm text-[#0F172A] dark:text-white">
+                        <div className="font-semibold text-sm text-[#112127] dark:text-white">
                           {st.fullName} · <span className="text-slate-500">{clsName}</span>
                         </div>
                         <div className="text-xs text-slate-500">

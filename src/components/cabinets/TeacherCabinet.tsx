@@ -99,7 +99,7 @@ const TeacherJournalRow = React.memo(function TeacherJournalRow({
 
   return (
     <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-      <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-white">
+      <td className="py-3.5 px-5 font-semibold text-[#112127] dark:text-white">
         {student.fullName}
       </td>
       <td className="py-3.5 px-4">
@@ -155,7 +155,7 @@ const TeacherJournalRow = React.memo(function TeacherJournalRow({
             <button
               type="button"
               onClick={() => onSaveEditor(student.id)}
-              className="px-2.5 py-1 rounded-md bg-[#2563EB] text-white text-xs font-semibold"
+              className="px-2.5 py-1 rounded-md bg-[#1C5C6C] text-white text-xs font-semibold"
             >
               {saveLabel}
             </button>
@@ -176,7 +176,7 @@ const TeacherJournalRow = React.memo(function TeacherJournalRow({
             <button
               type="button"
               onClick={() => onOpenEditor(student.id, ksq, bsq)}
-              className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+              className="text-xs font-semibold text-[#1C5C6C] dark:text-blue-400 hover:underline"
             >
               {tr(lang, 'Düzəliş', 'Изменить', 'Edit')}
             </button>
@@ -187,7 +187,7 @@ const TeacherJournalRow = React.memo(function TeacherJournalRow({
         {sem !== null ? (
           <span>
             {sem.toFixed(1)} ·{' '}
-            <span className="text-[#2563EB] dark:text-blue-400">{final5}</span>
+            <span className="text-[#1C5C6C] dark:text-blue-400">{final5}</span>
           </span>
         ) : (
           '—'
@@ -739,7 +739,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               <select
                 value={selectedClassId}
                 onChange={(e) => setSelectedClassId(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-semibold"
               >
                 {state.classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -756,7 +756,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               <select
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-semibold"
               >
                 {subjectOptions.map((sub) => (
                   <option key={sub} value={sub}>
@@ -769,7 +769,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
 
           <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
             {tr(lang, 'Sinifdəki şagird sayı:', 'Учеников в классе:', 'Students in class:')}{' '}
-            <strong className="text-[#0F172A] dark:text-white">{classStudents.length}</strong>
+            <strong className="text-[#112127] dark:text-white">{classStudents.length}</strong>
           </div>
         </div>
       )}
@@ -917,7 +917,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={handleSaveAttendance}
-                className="px-4 py-2 rounded-lg bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-lg bg-[#10323C] dark:bg-[#1C5C6C] text-white text-xs font-semibold"
               >
                 {tr(lang, 'Yadda saxla', 'Сохранить', 'Save')}
               </button>
@@ -1014,7 +1014,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   value={hwTitle}
                   onChange={(e) => setHwTitle(e.target.value)}
                   placeholder={tr(lang, 'Məs: kvadrat tənliklər üzrə məşq', 'Напр.: упражнения по квадратным уравнениям', 'e.g. quadratic equations practice')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
                 />
               </div>
               <div>
@@ -1026,7 +1026,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   required
                   value={hwDue}
                   onChange={(e) => setHwDue(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
               <div>
@@ -1038,7 +1038,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   value={hwDesc}
                   onChange={(e) => setHwDesc(e.target.value)}
                   placeholder={tr(lang, 'Dərslik səhifəsi və tapşırıq nömrələri...', 'Страница учебника и номера задач...', 'Textbook page and exercise numbers...')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
                 />
               </div>
               <div className="space-y-2.5 pt-1">
@@ -1047,7 +1047,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     type="checkbox"
                     checked={hwRequiresFile}
                     onChange={(e) => setHwRequiresFile(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
+                    className="mt-0.5 rounded border-slate-300 text-[#1C5C6C] focus:ring-[#1C5C6C]"
                   />
                   <span className="text-xs text-slate-700 dark:text-slate-200">
                     <span className="font-semibold block">
@@ -1070,7 +1070,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 </label>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors">
+                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 text-xs font-semibold text-[#10323C] dark:text-blue-300 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors">
                     <Paperclip className="w-3.5 h-3.5" />
                     <span>
                       {hwAttachmentUploading
@@ -1092,7 +1092,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   </label>
                   {hwAttachmentFile && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200">
-                      <FileText className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <FileText className="w-3.5 h-3.5 text-[#1C5C6C]" />
                       <span className="truncate max-w-[180px]">{hwAttachmentFile.fileName}</span>
                       <button
                         type="button"
@@ -1109,7 +1109,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               <button
                 type="submit"
                 disabled={hwAttachmentUploading}
-                className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white font-semibold text-sm disabled:opacity-60"
+                className="w-full py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] text-white font-semibold text-sm disabled:opacity-60"
               >
                 {tr(lang, 'Tapşırığı əlavə et', 'Добавить задание', 'Add assignment')}
               </button>
@@ -1131,7 +1131,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   <select
                     value={exType}
                     onChange={(e) => setExType(e.target.value as 'KSQ' | 'BSQ')}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-semibold"
                   >
                     <option value="KSQ">{tr(lang, 'KSQ (Kiçik summativ)', 'МСО (Малое суммативное)', 'KSQ (Minor summative)')}</option>
                     <option value="BSQ">{tr(lang, 'BSQ (Böyük summativ)', 'БСО (Большое суммативное)', 'BSQ (Major summative)')}</option>
@@ -1145,7 +1145,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     type="text"
                     value={exRoom}
                     onChange={(e) => setExRoom(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 font-mono text-sm"
                   />
                 </div>
               </div>
@@ -1159,7 +1159,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   value={exTitle}
                   onChange={(e) => setExTitle(e.target.value)}
                   placeholder={tr(lang, 'Məs: KSQ №5 — Həndəsi silsilə', 'Напр.: МСО №5 — Геометрическая прогрессия', 'e.g. KSQ #5 — geometric progression')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1172,7 +1172,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     required
                     value={exDate}
                     onChange={(e) => setExDate(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 font-mono text-sm"
                   />
                 </div>
                 <div>
@@ -1184,7 +1184,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     required
                     value={exTime}
                     onChange={(e) => setExTime(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 font-mono text-sm"
                   />
                 </div>
               </div>
@@ -1197,7 +1197,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   value={exTopics}
                   onChange={(e) => setExTopics(e.target.value)}
                   placeholder={tr(lang, 'Mövzu adları...', 'Темы экзамена...', 'Topic names...')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
                 />
               </div>
               <button
@@ -1227,7 +1227,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   value={taskSearch}
                   onChange={(e) => setTaskSearch(e.target.value)}
                   placeholder={tr(lang, 'Tapşırıq və ya imtahan...', 'Задание или экзамен...', 'Task or exam...')}
-                  className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-56"
+                  className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-xs w-56"
                 />
               </div>
             </div>
@@ -1251,11 +1251,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                         <div key={hw.id} className="p-4 space-y-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold text-[#2563EB] dark:text-blue-400">
+                              <span className="font-semibold text-[#1C5C6C] dark:text-blue-400">
                                 {localizeSubject(hw.subject, lang)}
                               </span>
                               {hw.requiresFileSubmission && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-[#1E3A8A] dark:text-blue-300 font-semibold text-[11px]">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-[#10323C] dark:text-blue-300 font-semibold text-[11px]">
                                   <Upload className="w-3 h-3" />
                                   <span>{tr(lang, 'Fayl təhvili', 'С файлом', 'File upload')}</span>
                                 </span>
@@ -1265,7 +1265,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                               {tr(lang, 'Son tarix:', 'Срок:', 'Due:')} {hw.dueDate}
                             </span>
                           </div>
-                          <div className="font-semibold text-sm text-[#0F172A] dark:text-white">
+                          <div className="font-semibold text-sm text-[#112127] dark:text-white">
                             {hw.title}
                           </div>
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -1284,7 +1284,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                       hw.attachmentFileName || 'tapsiriq'
                                     )
                                   }
-                                  className="inline-flex items-center gap-1 text-[#2563EB] dark:text-blue-400 hover:underline font-medium"
+                                  className="inline-flex items-center gap-1 text-[#1C5C6C] dark:text-blue-400 hover:underline font-medium"
                                 >
                                   <Download className="w-3.5 h-3.5" />
                                   <span className="truncate max-w-[160px]">{hw.attachmentFileName}</span>
@@ -1343,11 +1343,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                   return (
                                     <div
                                       key={sub.id}
-                                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 space-y-2.5"
+                                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 p-3.5 space-y-2.5"
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div>
-                                          <div className="font-semibold text-xs text-[#0F172A] dark:text-white">
+                                          <div className="font-semibold text-xs text-[#112127] dark:text-white">
                                             {sub.studentName}
                                           </div>
                                           <div className="text-[11px] font-mono text-slate-400">
@@ -1356,7 +1356,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                         </div>
                                         <div className="flex items-center gap-2">
                                           {sub.grade !== null && sub.grade !== undefined && (
-                                            <span className="px-2 py-0.5 rounded-md bg-blue-500/12 text-[#1E3A8A] dark:text-blue-300 font-mono font-bold text-xs">
+                                            <span className="px-2 py-0.5 rounded-md bg-blue-500/12 text-[#10323C] dark:text-blue-300 font-mono font-bold text-xs">
                                               {sub.grade}/100
                                             </span>
                                           )}
@@ -1378,7 +1378,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                         <button
                                           type="button"
                                           onClick={() => downloadProtectedFile(sub.fileId, sub.fileName)}
-                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800"
+                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#10323C] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800"
                                         >
                                           <Download className="w-3.5 h-3.5" />
                                           <span className="truncate max-w-[200px]">{sub.fileName}</span>
@@ -1558,7 +1558,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
             <button
               type="button"
               onClick={handleExportHomeroomCSV}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] text-white text-sm font-semibold whitespace-nowrap shrink-0"
             >
               <Download className="w-4 h-4" />
               <span>{tr(lang, 'Sinif hesabatını CSV / Excel yüklə', 'Скачать отчёт класса (CSV)', 'Export class report (CSV)')}</span>
@@ -1586,7 +1586,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     return (
                       <tr key={st.id}>
                         <td className="py-3 px-5 font-semibold">{st.fullName}</td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#2563EB] dark:text-blue-400">
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#1C5C6C] dark:text-blue-400">
                           {stats.gpa.toFixed(2)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-xs">
@@ -1596,7 +1596,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                           <button
                             type="button"
                             onClick={() => setTranscriptStudent(st)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#10323C] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span>PDF</span>
@@ -1623,7 +1623,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 value={broadcastTitle}
                 onChange={(e) => setBroadcastTitle(e.target.value)}
                 placeholder={tr(lang, 'Bildiriş başlığı (məs: valideyn iclası)', 'Заголовок (напр.: родительское собрание)', 'Notice title (e.g. parent meeting)')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
               />
               <textarea
                 rows={4}
@@ -1631,11 +1631,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 value={broadcastBody}
                 onChange={(e) => setBroadcastBody(e.target.value)}
                 placeholder={tr(lang, 'Valideynlərə çatdırılacaq məlumat...', 'Текст сообщения для родителей...', 'Message to send to parents...')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
               />
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#1C5C6C] text-white text-sm font-semibold"
               >
                 <Send className="w-4 h-4" />
                 <span>{tr(lang, 'Valideynlərə göndər', 'Отправить родителям', 'Send to parents')}</span>
@@ -1657,10 +1657,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 {homeroomMessages.map((msg) => (
                   <div
                     key={msg.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 space-y-2.5"
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F4F5F6] dark:bg-slate-950 p-4 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-[#0F172A] dark:text-white">
+                      <span className="font-bold text-[#112127] dark:text-white">
                         {msg.parentName} ({tr(lang, 'Şagird:', 'Ученик:', 'Student:')} {msg.studentName}) · {localizeMessageType(msg.type, lang)}
                       </span>
                       <span className="font-mono text-slate-500">
@@ -1734,8 +1734,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       {activeTab === 'security' && (
         <div className="space-y-6">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
-              <KeyRound className="w-6 h-6 text-[#2563EB]" />
+            <h1 className="font-display text-2xl font-bold text-[#112127] dark:text-white flex items-center gap-2">
+              <KeyRound className="w-6 h-6 text-[#1C5C6C]" />
               <span>{tr(lang, 'Şifrə və hesab təhlükəsizliyi', 'Пароль и безопасность аккаунта', 'Password & account security')}</span>
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -1755,11 +1755,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1C5C6C] flex items-center justify-center shrink-0">
                   <Lock className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
+                  <h2 className="font-display font-bold text-base text-[#112127] dark:text-white">
                     {tr(lang, 'Müəllimin öz şifrəsini dəyişməsi', 'Смена личного пароля учителя', 'Change teacher password')}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
@@ -1792,7 +1792,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                       value={ownCurPwd}
                       onChange={(e) => setOwnCurPwd(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
                     />
                     <button
                       type="button"
@@ -1817,7 +1817,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                       value={ownNewPwd}
                       onChange={(e) => setOwnNewPwd(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-mono"
                     />
                   </div>
                 </div>
@@ -1833,7 +1833,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     value={ownConfirmPwd}
                     onChange={(e) => setOwnConfirmPwd(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-mono"
                   />
                 </div>
               </div>
@@ -1841,7 +1841,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               <button
                 type="submit"
                 disabled={ownPwdSaving}
-                className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] hover:bg-[#172E6E] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] hover:bg-[#174653] dark:hover:bg-[#174653] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>
@@ -1862,7 +1862,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
+                  <h2 className="font-display font-bold text-base text-[#112127] dark:text-white">
                     {tr(lang, 'Şagirdin şifrəsini yeniləmə / təyin etmə', 'Сброс / назначение пароля ученика', 'Reset / set student password')}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1898,7 +1898,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                       setStudentTargetClassId(e.target.value);
                       setStudentTargetId('');
                     }}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-semibold"
                   >
                     {teachingClasses.map((cls) => (
                       <option key={cls.id} value={cls.id}>
@@ -1913,7 +1913,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   <select
                     value={selectedTargetStudent?.id || ''}
                     onChange={(e) => setStudentTargetId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-semibold"
                   >
                     {targetClassStudents.map((st) => (
                       <option key={st.id} value={st.id}>
@@ -1927,14 +1927,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               {selectedTargetStudent && (
                 <div className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 flex items-center justify-between">
                   <div>
-                    <div className="font-semibold text-sm text-[#0F172A] dark:text-white">
+                    <div className="font-semibold text-sm text-[#112127] dark:text-white">
                       {selectedTargetStudent.fullName}
                     </div>
                     <div className="text-xs text-slate-500 font-mono">
                       {selectedTargetStudent.email}
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-[#2563EB] dark:text-blue-400 text-xs font-semibold">
+                  <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-[#1C5C6C] dark:text-blue-400 text-xs font-semibold">
                     {tr(lang, 'Seçilmiş şagird', 'Выбранный ученик', 'Selected student')}
                   </span>
                 </div>
@@ -1953,7 +1953,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                       value={studentNewPwd}
                       onChange={(e) => setStudentNewPwd(e.target.value)}
                       placeholder={tr(lang, 'Məs: Mekteb147!', 'Напр.: Mekteb147!', 'e.g. Mekteb147!')}
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-mono"
                     />
                     <button
                       type="button"
@@ -1977,13 +1977,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     value={studentConfirmPwd}
                     onChange={(e) => setStudentConfirmPwd(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-mono"
                   />
                 </div>
               </div>
 
               <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 p-3 text-xs text-slate-500 dark:text-slate-400 flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-[#1C5C6C] shrink-0 mt-0.5" />
                 <span>
                   {tr(
                     lang,
@@ -1997,7 +1997,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               <button
                 type="submit"
                 disabled={studentPwdSaving}
-                className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] hover:bg-[#172E6E] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] hover:bg-[#174653] dark:hover:bg-[#174653] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>
