@@ -61,7 +61,7 @@ export const PWAInstallButton: React.FC = () => {
         type="button"
         onClick={handleInstall}
         title={tr(lang, 'Tətbiqi quraşdır', 'Установить приложение', 'Install app')}
-        className="hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-hero-foreground/35 px-4 text-sm font-semibold text-hero-foreground transition-colors hover:bg-hero-foreground/10 xl:inline-flex"
+        className="hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent xl:inline-flex"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span>{tr(lang, 'Tətbiqi yüklə', 'Установить', 'Install App')}</span>
@@ -76,7 +76,7 @@ export const PWAInstallButton: React.FC = () => {
           type="button"
           onClick={() => setShowIOSGuide(true)}
           title={tr(lang, 'Ana ekrana əlavə et', 'Добавить на экран «Домой»', 'Add to Home Screen')}
-          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-hero-foreground/35 px-4 text-sm font-semibold text-hero-foreground transition-colors hover:bg-hero-foreground/10"
+          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline">

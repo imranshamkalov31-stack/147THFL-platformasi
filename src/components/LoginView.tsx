@@ -114,177 +114,180 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
-      <div className="w-full bg-hero text-hero-foreground">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Button type="button" variant="onHero" size="sm" onClick={onBackHome}>
-            <ArrowLeft />
-            <span>{t('backHome')}</span>
-          </Button>
+      <header className="w-full bg-card">
+        <div className="flag-rule" aria-hidden="true" />
+        <div className="border-b border-border">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <Button type="button" variant="outline" size="sm" onClick={onBackHome}>
+              <ArrowLeft />
+              <span>{t('backHome')}</span>
+            </Button>
 
-          <div role="group" aria-label="Language" className="inline-flex items-center gap-0.5">
-            {langs.map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                aria-pressed={lang === code}
-                className={cn(
-                  'rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors',
-                  lang === code
-                    ? 'bg-lime text-lime-foreground'
-                    : 'text-hero-foreground/80 hover:text-hero-foreground'
-                )}
-              >
-                {code}
-              </button>
-            ))}
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex items-center divide-x divide-border text-xs font-semibold"
+            >
+              {langs.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setLang(code)}
+                  aria-pressed={lang === code}
+                  className={cn(
+                    'px-2.5 uppercase tracking-wide transition-colors',
+                    lang === code ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-border bg-card lg:grid-cols-12">
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid w-full max-w-6xl grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
           {/* Sign-in form */}
-          <div className="flex flex-col justify-between gap-8 p-7 sm:p-10 lg:col-span-6">
-            <div className="space-y-6">
-              <div className="flex items-center gap-3.5 border-b border-border pb-6">
-                <SchoolEmblem size="md" />
-                <div className="min-w-0">
-                  <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                    {t('loginTitle')}
-                  </h1>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{t('loginSubtitle')}</p>
+          <section className="flex flex-col gap-6 rounded-lg border border-border bg-card p-7 sm:p-9 lg:col-span-5">
+            <div className="flex items-center gap-3.5 border-b border-border pb-6">
+              <SchoolEmblem size="md" />
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl font-bold text-foreground">
+                  {t('loginTitle')}
+                </h1>
+                <p className="mt-0.5 text-[0.9375rem] text-muted-foreground">{t('loginSubtitle')}</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="login-email">{t('emailLabel')}</Label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="login-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={tr(
+                      lang,
+                      'ad.soyad@147thfl.edu.az',
+                      'name.surname@147thfl.edu.az',
+                      'name.surname@147thfl.edu.az'
+                    )}
+                    className="h-11 pl-9"
+                  />
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="login-email">{t('emailLabel')}</Label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="login-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={tr(
-                        lang,
-                        'ad.soyad@147thfl.edu.az',
-                        'name.surname@147thfl.edu.az',
-                        'name.surname@147thfl.edu.az'
-                      )}
-                      className="h-10 pl-9"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="login-password">{t('passwordLabel')}</Label>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="h-10 pl-9 pr-10"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((p) => !p)}
-                      aria-label="Toggle password visibility"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
+              <div className="space-y-2">
+                <Label htmlFor="login-password">{t('passwordLabel')}</Label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="h-11 pl-9 pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((p) => !p)}
+                    aria-label="Toggle password visibility"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    {error}
-                  </div>
-                )}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
 
-                <Button type="submit" size="lg" disabled={submitting} className="w-full">
-                  {t('signInBtn')}
-                </Button>
-              </form>
-
-              {isDemoLoginEnabled && (
-                <div className="space-y-2 border-t border-border pt-5">
-                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
-                    <UserCheck className="h-4 w-4 text-primary" />
-                    <span>{t('demoLoginTitle')}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {demoButtons.map((btn) => (
-                      <button
-                        key={btn.role}
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => void quickLogin(btn.role)}
-                        className="rounded-xl border border-border bg-card px-3 py-2 text-left text-foreground transition-colors hover:bg-accent disabled:opacity-60"
-                      >
-                        <div className="text-sm font-medium">{btn.label}</div>
-                        <div className="truncate text-xs text-muted-foreground">{btn.hint}</div>
-                      </button>
-                    ))}
-                  </div>
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
+                >
+                  {error}
                 </div>
               )}
 
-              <div className="space-y-1.5 rounded-2xl border border-border bg-muted/60 p-4 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2 font-medium text-foreground">
-                  <BookOpen className="h-4 w-4 shrink-0 text-primary" />
-                  <span>
-                    {tr(
-                      lang,
-                      'Sistemə giriş qaydaları',
-                      'Правила входа в систему',
-                      'Sign-in guidelines'
-                    )}
-                  </span>
+              <Button type="submit" size="lg" disabled={submitting} className="w-full">
+                {t('signInBtn')}
+              </Button>
+            </form>
+
+            {isDemoLoginEnabled && (
+              <div className="space-y-2 border-t border-border pt-5">
+                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <UserCheck className="h-4 w-4 text-primary" />
+                  <span>{t('demoLoginTitle')}</span>
                 </div>
-                <p className="leading-relaxed">
+                <div className="grid grid-cols-2 gap-2">
+                  {demoButtons.map((btn) => (
+                    <button
+                      key={btn.role}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void quickLogin(btn.role)}
+                      className="rounded-md border border-border bg-card px-3 py-2 text-left text-foreground transition-colors hover:bg-accent disabled:opacity-60"
+                    >
+                      <div className="text-sm font-semibold">{btn.label}</div>
+                      <div className="truncate text-xs text-muted-foreground">{btn.hint}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1.5 rounded-md border border-border bg-muted/60 p-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2 font-semibold text-foreground">
+                <BookOpen className="h-4 w-4 shrink-0 text-primary" />
+                <span>
                   {tr(
                     lang,
-                    'Məktəb rəhbərliyi tərəfindən verilmiş rəsmi @147thfl.edu.az e-poçt ünvanı və şifrə ilə daxil olun. Giriş çətinliyi yarandıqda sinif rəhbərinə və ya liseyin inzibati şöbəsinə müraciət edin.',
-                    'Войдите с помощью выданного школой адреса @147thfl.edu.az и пароля. При возникновении трудностей обратитесь к классному руководителю или администрации.',
-                    'Sign in using your school-issued @147thfl.edu.az email and password. If you need assistance, contact your homeroom teacher or school administration.'
+                    'Sistemə giriş qaydaları',
+                    'Правила входа в систему',
+                    'Sign-in guidelines'
                   )}
-                </p>
+                </span>
               </div>
+              <p className="leading-relaxed">
+                {tr(
+                  lang,
+                  'Məktəb rəhbərliyi tərəfindən verilmiş rəsmi @147thfl.edu.az e-poçt ünvanı və şifrə ilə daxil olun. Giriş çətinliyi yarandıqda sinif rəhbərinə və ya liseyin inzibati şöbəsinə müraciət edin.',
+                  'Войдите с помощью выданного школой адреса @147thfl.edu.az и пароля. При возникновении трудностей обратитесь к классному руководителю или администрации.',
+                  'Sign in using your school-issued @147thfl.edu.az email and password. If you need assistance, contact your homeroom teacher or school administration.'
+                )}
+              </p>
             </div>
 
-            <div className="flex items-start gap-2 border-t border-border pt-5 text-sm text-muted-foreground">
+            <div className="mt-auto flex items-start gap-2.5 border-t border-border pt-5 text-sm text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
-                <span className="font-medium text-foreground">{t('securityNoticeTitle')}</span>{' '}
+                <span className="font-semibold text-foreground">{t('securityNoticeTitle')}</span>{' '}
                 {t('securityNoticeBody')}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Institutional overview */}
-          <aside className="relative flex flex-col justify-between overflow-hidden bg-hero text-hero-foreground lg:col-span-6">
-            <img
-              src={LIBRARY_IMAGE}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover opacity-[0.14] mix-blend-luminosity"
-            />
-
-            <div className="relative z-10 space-y-8 p-8 sm:p-10">
-              <div className="space-y-3">
-                <div className="text-xs font-medium uppercase tracking-widest text-white/60">
+          <aside className="flex flex-col overflow-hidden rounded-lg border border-border bg-card lg:col-span-7">
+            <div className="relative h-44 shrink-0 overflow-hidden bg-hero sm:h-52">
+              <img
+                src={LIBRARY_IMAGE}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full select-none object-cover opacity-40"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-hero via-hero/60 to-hero/20" />
+              <div className="absolute inset-x-0 bottom-0 space-y-1.5 p-6 sm:p-8">
+                <div className="text-xs font-semibold uppercase tracking-widest text-hero-foreground/70">
                   {t('ministryName')}
                 </div>
-                <h2 className="font-display text-2xl font-semibold leading-snug text-white">
+                <h2 className="font-display text-xl font-semibold leading-snug text-hero-foreground sm:text-2xl">
                   {tr(
                     lang,
                     '147 nömrəli Texniki-Humanitar Fənlər Liseyi',
@@ -292,27 +295,32 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                     'Technical-Humanitarian Lyceum No. 147'
                   )}
                 </h2>
-                <p className="text-sm leading-relaxed text-white/70">
-                  {tr(
-                    lang,
-                    'Liseyin daxili tədris və idarəetmə sistemi yalnız qeydiyyatdan keçmiş istifadəçilər üçün nəzərdə tutulub.',
-                    'Внутренняя образовательная и управленческая система лицея предназначена только для зарегистрированных пользователей.',
-                    'The internal academic and administrative portal is restricted to registered lyceum users.'
-                  )}
-                </p>
               </div>
+            </div>
 
-              <div className="divide-y divide-white/10 border-y border-white/10">
+            <div className="flex flex-1 flex-col gap-6 p-6 sm:p-8">
+              <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
+                {tr(
+                  lang,
+                  'Liseyin daxili tədris və idarəetmə sistemi yalnız qeydiyyatdan keçmiş istifadəçilər üçün nəzərdə tutulub.',
+                  'Внутренняя образовательная и управленческая система лицея предназначена только для зарегистрированных пользователей.',
+                  'The internal academic and administrative portal is restricted to registered lyceum users.'
+                )}
+              </p>
+
+              <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
                 {portalRoles.map((role) => {
                   const Icon = role.icon;
                   return (
-                    <div key={role.title} className="flex items-start gap-3 py-4">
-                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/5">
-                        <Icon className="h-4 w-4 text-white/90" />
+                    <div key={role.title} className="flex items-start gap-3 bg-card p-4">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                        <Icon className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-white">{role.title}</div>
-                        <div className="mt-0.5 text-sm leading-relaxed text-white/65">
+                        <div className="text-[0.9375rem] font-semibold text-foreground">
+                          {role.title}
+                        </div>
+                        <div className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                           {role.desc}
                         </div>
                       </div>
@@ -320,15 +328,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                   );
                 })}
               </div>
-            </div>
 
-            <div className="relative z-10 flex items-center justify-between gap-3 border-t border-white/10 px-8 py-4 text-xs text-white/55 sm:px-10">
-              <span>© 147 THFL</span>
-              <span>{t('addressText')}</span>
+              <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4 text-[0.8125rem] text-muted-foreground">
+                <span>© 147 THFL</span>
+                <span>{t('addressText')}</span>
+              </div>
             </div>
           </aside>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

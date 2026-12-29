@@ -25,7 +25,7 @@ export const LiveBellWidget: React.FC = () => {
 
   const barColor =
     status.state === 'lesson'
-      ? 'bg-emerald-500'
+      ? 'bg-emerald-600'
       : status.state === 'break'
       ? 'bg-amber-500'
       : 'bg-primary';
@@ -38,17 +38,17 @@ export const LiveBellWidget: React.FC = () => {
 
   return (
     <section aria-label={t('bellScheduleBtn')} className="border-b border-border bg-card">
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="flex shrink-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
               <Clock className="h-4 w-4" />
             </div>
             <div className="leading-tight">
-              <div className="text-xs text-muted-foreground">
+              <div className="text-[0.8125rem] text-muted-foreground">
                 {t('bakuTime')} · {status.bakuDateFormatted}
               </div>
-              <div className="font-mono text-xl font-semibold tabular-nums tracking-tight text-foreground">
+              <div className="font-mono text-2xl font-semibold tabular-nums text-foreground">
                 {status.bakuTimeFormatted}
               </div>
             </div>
@@ -67,25 +67,25 @@ export const LiveBellWidget: React.FC = () => {
                     ? t('prepWord')
                     : t('offHoursWord')}
                 </Badge>
-                <span className="truncate text-sm font-medium text-foreground">
+                <span className="truncate text-[0.9375rem] font-semibold text-foreground">
                   {status.headline}
                 </span>
               </div>
               {status.periodTimeRange && (
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                <span className="font-mono text-sm tabular-nums text-muted-foreground">
                   {status.periodTimeRange}
                 </span>
               )}
             </div>
 
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+            <div className="h-1.5 w-full overflow-hidden rounded-sm bg-secondary">
               <div
-                className={cn('h-full rounded-full transition-all duration-500', barColor)}
+                className={cn('h-full transition-all duration-500', barColor)}
                 style={{ width: `${status.progressPercent}%` }}
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex items-center justify-between text-[0.8125rem] text-muted-foreground">
               <span className="truncate pr-2">{status.subline}</span>
               <span className="shrink-0 font-mono tabular-nums">{status.progressPercent}%</span>
             </div>
@@ -93,8 +93,8 @@ export const LiveBellWidget: React.FC = () => {
 
           <div className="flex shrink-0 items-center justify-between gap-5 lg:justify-end">
             <div className="text-left leading-tight lg:text-right">
-              <div className="text-xs text-muted-foreground">{t('remainingTime')}</div>
-              <div className="font-mono text-xl font-semibold tabular-nums tracking-tight text-foreground">
+              <div className="text-[0.8125rem] text-muted-foreground">{t('remainingTime')}</div>
+              <div className="font-mono text-2xl font-semibold tabular-nums text-foreground">
                 {status.remainingFormatted}
               </div>
             </div>
@@ -111,26 +111,26 @@ export const LiveBellWidget: React.FC = () => {
         </div>
 
         {showSchedule && (
-          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-border pt-4 sm:grid-cols-4 lg:grid-cols-7">
+          <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-border pt-5 sm:grid-cols-4 lg:grid-cols-7">
             {state.bellSchedule.map((slot) => {
               const isCurrent = status.currentPeriod === slot.period;
               return (
                 <div
                   key={slot.period}
                   className={cn(
-                    'rounded-2xl border px-3 py-2.5 transition-colors',
+                    'rounded-md border px-3 py-2.5 transition-colors',
                     isCurrent ? 'border-primary bg-accent' : 'border-border bg-muted/50'
                   )}
                 >
                   <div
                     className={cn(
-                      'text-xs font-medium',
+                      'text-[0.8125rem] font-semibold',
                       isCurrent ? 'text-primary' : 'text-muted-foreground'
                     )}
                   >
                     {formatPeriodBadge(slot.period)}
                   </div>
-                  <div className="mt-1 font-mono text-xs font-medium tabular-nums text-foreground sm:text-sm">
+                  <div className="mt-1 font-mono text-sm font-medium tabular-nums text-foreground">
                     {slot.start} – {slot.end}
                   </div>
                 </div>

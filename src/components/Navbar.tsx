@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -40,14 +40,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { theme, toggleTheme, currentUser, lang, setLang, t } = useSchool();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   const navItems: { label: string; page: PublicPage; sectionId?: string }[] = [
     { label: t('navHome'), page: 'home', sectionId: 'hero' },
@@ -96,140 +88,146 @@ export const Navbar: React.FC<NavbarProps> = ({
     onOpenPortal();
   };
 
-  const solid = scrolled || mobileOpen || activePage !== 'home';
+  const langSwitch = (extra?: string) => (
+    <div
+      role="group"
+      aria-label="Language"
+      className={cn('inline-flex items-center divide-x divide-border text-xs font-semibold', extra)}
+    >
+      {langs.map((code) => (
+        <button
+          key={code}
+          type="button"
+          onClick={() => setLang(code)}
+          aria-pressed={lang === code}
+          className={cn(
+            'px-2.5 uppercase tracking-wide transition-colors',
+            lang === code ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          {code}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <header
-      className={cn(
-        'no-print sticky top-0 z-40 w-full text-hero-foreground transition-colors duration-200',
-        solid ? 'bg-hero shadow-[0_1px_0_0_rgb(255_255_255/0.12)]' : 'bg-transparent'
-      )}
-    >
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link
-          to={PUBLIC_PATHS.home}
-          onClick={(e) => {
-            if (!isPlainClick(e)) return;
-            e.preventDefault();
-            onNavigatePage('home', 'hero');
-          }}
-          className="flex shrink-0 items-center gap-3 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime"
-        >
-          <SchoolEmblem size="md" />
-          <div className="leading-tight">
-            <div className="whitespace-nowrap font-display text-xl font-bold tracking-tight">
-              {t('brandShort')}
-            </div>
-            <div className="hidden whitespace-nowrap text-xs text-hero-foreground/75 xl:block">
-              {tr(
-                lang,
-                'Texniki-Humanitar Fənlər Liseyi',
-                'Технико-гуманитарный лицей',
-                'Technical-Humanitarian Lyceum'
-              )}
-            </div>
-          </div>
-        </Link>
+    <header className="no-print sticky top-0 z-40 w-full bg-card">
+      <div className="flag-rule" aria-hidden="true" />
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
-          {navItems.map((item) => {
-            const active = isItemActive(item);
-            return (
+      <div className="hidden border-b border-border bg-muted/60 md:block">
+        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-4 px-4 text-[0.8125rem] text-muted-foreground sm:px-6 lg:px-8">
+          <span className="truncate font-medium">{t('ministryName')}</span>
+          {langSwitch()}
+        </div>
+      </div>
+
+      <div className="border-b border-border">
+        <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link
+            to={PUBLIC_PATHS.home}
+            onClick={(e) => {
+              if (!isPlainClick(e)) return;
+              e.preventDefault();
+              onNavigatePage('home', 'hero');
+            }}
+            className="flex shrink-0 items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <SchoolEmblem size="md" />
+            <div className="leading-tight">
+              <div className="whitespace-nowrap font-display text-lg font-bold text-foreground">
+                {t('brandShort')}
+              </div>
+              <div className="hidden whitespace-nowrap text-[0.8125rem] text-muted-foreground xl:block">
+                {tr(
+                  lang,
+                  'Texniki-Humanitar Fənlər Liseyi',
+                  'Технико-гуманитарный лицей',
+                  'Technical-Humanitarian Lyceum'
+                )}
+              </div>
+            </div>
+          </Link>
+
+          <nav className="hidden h-full items-stretch gap-1 lg:flex" aria-label="Primary">
+            {navItems.map((item) => {
+              const active = isItemActive(item);
+              return (
+                <Link
+                  key={item.label}
+                  to={getPublicPath(item.page, item.sectionId)}
+                  onClick={(e) => handleLinkClick(e, item)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'relative flex shrink-0 items-center whitespace-nowrap px-3.5 text-[0.9375rem] font-semibold transition-colors',
+                    active
+                      ? 'text-primary after:absolute after:inset-x-3.5 after:bottom-0 after:h-0.5 after:bg-primary'
+                      : 'text-foreground/75 hover:text-foreground'
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
+              className={buttonVariants({ variant: 'outline', size: 'icon' })}
+            >
+              {theme === 'light' ? <Moon /> : <Sun />}
+            </button>
+
+            <PWAInstallButton />
+
+            {currentUser ? (
               <Link
-                key={item.label}
-                to={getPublicPath(item.page, item.sectionId)}
-                onClick={(e) => handleLinkClick(e, item)}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'relative shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[0.9375rem] font-medium transition-colors',
-                  active
-                    ? 'bg-hero-foreground/15 text-hero-foreground'
-                    : 'text-hero-foreground/85 hover:bg-hero-foreground/10 hover:text-hero-foreground'
-                )}
+                to={portalHref}
+                onClick={onPortalClick}
+                className={cn(buttonVariants({ variant: 'default' }), 'gap-2')}
               >
-                {item.label}
+                {roleIcon('h-4 w-4')}
+                <span className="hidden max-w-[130px] truncate sm:inline">
+                  {currentUser.fullName}
+                </span>
+                <ArrowRight />
               </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <div
-            role="group"
-            aria-label="Language"
-            className="hidden items-center rounded-full border border-hero-foreground/25 p-0.5 sm:inline-flex"
-          >
-            {langs.map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                aria-pressed={lang === code}
-                className={cn(
-                  'rounded-full px-2.5 py-1 text-xs font-semibold uppercase transition-colors',
-                  lang === code
-                    ? 'bg-lime text-lime-foreground'
-                    : 'text-hero-foreground/80 hover:text-hero-foreground'
-                )}
+            ) : (
+              <Link
+                to={portalHref}
+                onClick={onPortalClick}
+                className={cn(buttonVariants({ variant: 'default' }), 'hidden sm:inline-flex')}
               >
-                {code}
-              </button>
-            ))}
+                <span>{t('portalLogin')}</span>
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((p) => !p)}
+              aria-label="Toggle menu"
+              aria-expanded={mobileOpen}
+              className={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'lg:hidden')}
+            >
+              {mobileOpen ? <X /> : <Menu />}
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
-            className={cn(buttonVariants({ variant: 'onHero', size: 'icon' }))}
-          >
-            {theme === 'light' ? <Moon /> : <Sun />}
-          </button>
-
-          <PWAInstallButton />
-
-          {currentUser ? (
-            <Link
-              to={portalHref}
-              onClick={onPortalClick}
-              className={cn(buttonVariants({ variant: 'lime' }), 'gap-2')}
-            >
-              {roleIcon('h-4 w-4')}
-              <span className="hidden max-w-[130px] truncate sm:inline">{currentUser.fullName}</span>
-              <ArrowRight />
-            </Link>
-          ) : (
-            <Link
-              to={portalHref}
-              onClick={onPortalClick}
-              className={cn(buttonVariants({ variant: 'lime' }), 'hidden sm:inline-flex')}
-            >
-              <span>{t('portalLogin')}</span>
-            </Link>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((p) => !p)}
-            aria-label="Toggle menu"
-            aria-expanded={mobileOpen}
-            className={cn(buttonVariants({ variant: 'onHero', size: 'icon' }), 'lg:hidden')}
-          >
-            {mobileOpen ? <X /> : <Menu />}
-          </button>
         </div>
       </div>
 
       {mobileOpen && (
-        <div className="space-y-4 border-t border-hero-foreground/15 bg-hero px-4 pb-6 pt-4 lg:hidden">
+        <div className="space-y-4 border-b border-border bg-card px-4 pb-6 pt-4 lg:hidden">
           {currentUser && (
-            <div className="flex items-center gap-3 rounded-2xl border border-hero-foreground/20 p-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lime text-lime-foreground">
+            <div className="flex items-center gap-3 rounded-md border border-border bg-muted/60 p-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
                 {roleIcon('h-4 w-4')}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{currentUser.fullName}</div>
-                <div className="truncate text-xs text-hero-foreground/75">
+                <div className="truncate text-xs text-muted-foreground">
                   {currentUser.role === 'admin'
                     ? t('roleAdmin')
                     : currentUser.role === 'teacher'
@@ -242,7 +240,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col divide-y divide-border border-y border-border">
             {navItems.map((item) => {
               const active = isItemActive(item);
               return (
@@ -252,10 +250,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={(e) => handleLinkClick(e, item)}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'block w-full rounded-full px-4 py-3 text-left text-base font-medium transition-colors',
-                    active
-                      ? 'bg-hero-foreground/15'
-                      : 'text-hero-foreground/90 hover:bg-hero-foreground/10'
+                    'block w-full px-1 py-3 text-left text-base font-semibold transition-colors',
+                    active ? 'text-primary' : 'text-foreground/80 hover:text-foreground'
                   )}
                 >
                   {item.label}
@@ -264,31 +260,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </div>
 
-          <div
-            role="group"
-            aria-label="Language"
-            className="inline-flex items-center rounded-full border border-hero-foreground/25 p-0.5 sm:hidden"
-          >
-            {langs.map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                aria-pressed={lang === code}
-                className={cn(
-                  'rounded-full px-3 py-1.5 text-xs font-semibold uppercase',
-                  lang === code ? 'bg-lime text-lime-foreground' : 'text-hero-foreground/80'
-                )}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
+          {langSwitch('-ml-2.5 md:hidden')}
 
           <Link
             to={portalHref}
             onClick={onPortalClick}
-            className={cn(buttonVariants({ variant: 'lime', size: 'lg' }), 'w-full')}
+            className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full')}
           >
             <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
             <ArrowRight />

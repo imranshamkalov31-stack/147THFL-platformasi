@@ -12,10 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import heroStudent from '../assets/images/hero_student.png';
-import heroTeacher from '../assets/images/hero_teacher.png';
-import heroParent from '../assets/images/hero_parent.png';
-import heroPrincipal from '../assets/images/hero_principal.png';
+import campusImage from '../assets/images/stem_robotics_lab_1796849847393.jpg';
 import { useSchool } from '../context/SchoolContext';
 import { NewsCategory, NewsItem } from '../types/school';
 import { LiveBellWidget } from './LiveBellWidget';
@@ -32,25 +29,6 @@ import { Input } from './ui/input';
 const OlympiadStemLeague = lazyWithRetry(() =>
   import('./OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague }))
 );
-
-const Sparkle: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
-    <path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z" />
-  </svg>
-);
-
-const heroPortraits: {
-  key: string;
-  src: string;
-  color: string;
-  tall: boolean;
-  alt: [string, string, string];
-}[] = [
-  { key: 'student', src: heroStudent, color: '#5B3BFF', tall: true, alt: ['Şagird', 'Ученик', 'Student'] },
-  { key: 'teacher', src: heroTeacher, color: '#FF5CD1', tall: false, alt: ['Müəllim', 'Учитель', 'Teacher'] },
-  { key: 'parent', src: heroParent, color: '#4A0A82', tall: false, alt: ['Valideyn', 'Родитель', 'Parent'] },
-  { key: 'principal', src: heroPrincipal, color: '#B7F25B', tall: true, alt: ['Direktor', 'Директор', 'Principal'] },
-];
 
 interface PublicHomeProps {
   onNavigatePage: (page: PublicPage, sectionId?: string) => void;
@@ -119,9 +97,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
   const hasLeagueData = state.olympiads.length > 0 || state.stemProjects.length > 0;
 
   const sectionHeader = (title: string, desc: string, aside?: React.ReactNode) => (
-    <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+    <div className="mb-8 flex flex-col justify-between gap-6 border-b border-border pb-6 lg:flex-row lg:items-end">
       <div>
-        <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
           {title}
         </h2>
         <p className="mt-2 text-base text-muted-foreground">{desc}</p>
@@ -140,31 +118,22 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
   });
 
   const cardBase =
-    'group cursor-pointer rounded-3xl border border-border bg-card transition-colors hover:border-primary/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    'group cursor-pointer rounded-lg border border-border bg-card transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
     <div className="overflow-x-clip bg-background">
       {/* 1. HERO */}
-      <section
-        id="hero"
-        className="relative -mt-20 overflow-hidden bg-hero pt-20 text-hero-foreground"
-      >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <div className="absolute -left-[44vw] -top-[38vw] h-[70vw] w-[70vw] rounded-full bg-hero-soft" />
-          <div className="absolute -left-[24vw] top-[22vw] h-[46vw] w-[46vw] rounded-full bg-hero" />
-          <div className="absolute -right-[18vw] top-[26vw] h-[44vw] w-[44vw] rounded-full bg-hero-soft" />
-        </div>
-
-        <div className="relative mx-auto max-w-7xl px-4 pt-10 sm:px-6 sm:pt-14 lg:px-8">
-          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-hero-foreground/30 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider">
-              <span className="h-1.5 w-1.5 rounded-full bg-lime" aria-hidden="true" />
+      <section id="hero" className="border-b border-border bg-card">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-14 lg:px-8 lg:py-20">
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-3 text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-primary">
+              <span className="h-px w-8 bg-primary" aria-hidden="true" />
               {t('sinceYear')}
-            </span>
+            </div>
 
             <h1
-              className="mt-6 font-display font-bold leading-[1.05] tracking-tight"
-              style={{ fontSize: 'clamp(2.25rem, 6vw, 4.5rem)', textWrap: 'balance' }}
+              className="mt-5 font-display font-bold leading-[1.1] text-foreground"
+              style={{ fontSize: 'clamp(2rem, 4.6vw, 3.5rem)', textWrap: 'balance' }}
             >
               {tr(
                 lang,
@@ -174,7 +143,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               )}
             </h1>
 
-            <p className="mt-6 max-w-2xl text-base leading-relaxed text-hero-foreground/90 sm:text-lg">
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               {tr(
                 lang,
                 'Azərbaycan və rus bölmələri üzrə 5–11-ci siniflərdə texniki və humanitar istiqamətli ümumi təhsil, elmi-tədqiqat və olimpiada hazırlığı.',
@@ -183,50 +152,46 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               )}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button size="lg" variant="lime" onClick={onOpenPortal}>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button size="lg" onClick={onOpenPortal}>
                 <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
                 <ArrowRight />
               </Button>
-              <Button size="lg" variant="onHero" onClick={() => onNavigatePage('timetable')}>
+              <Button size="lg" variant="outline" onClick={() => onNavigatePage('timetable')}>
                 <Calendar />
                 <span>{t('viewTimetable')}</span>
               </Button>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm text-hero-foreground/80">
-              <div className="inline-flex items-center gap-2">
-                <MapPin className="h-4 w-4 shrink-0" />
-                <span>{t('addressText')}</span>
+            <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-3 border-t border-border pt-6 text-[0.9375rem] text-muted-foreground">
+              <div className="inline-flex items-center gap-2.5">
+                <MapPin className="h-4 w-4 shrink-0 text-primary" />
+                <dd>{t('addressText')}</dd>
               </div>
-              <div className="inline-flex items-center gap-2">
-                <Phone className="h-4 w-4 shrink-0" />
-                <span className="font-mono">+994 12 490 14 70</span>
+              <div className="inline-flex items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-primary" />
+                <dd className="font-mono">+994 12 490 14 70</dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          <div className="relative mx-auto mt-12 flex max-w-5xl items-end justify-center gap-2 sm:mt-16 sm:gap-4 lg:gap-6">
-            <Sparkle className="absolute -top-6 left-[2%] h-8 w-8 text-lime sm:h-10 sm:w-10" />
-            <Sparkle className="absolute -top-2 left-[56%] h-6 w-6 text-[#FF5CD1] sm:h-8 sm:w-8" />
-            {heroPortraits.map((portrait) => (
-              <div
-                key={portrait.key}
-                className={cn(
-                  'w-1/4 overflow-hidden rounded-t-full',
-                  portrait.tall ? 'aspect-[3/5]' : 'aspect-[3/4.3]'
-                )}
-                style={{ backgroundColor: portrait.color }}
-              >
+          <figure className="lg:col-span-5">
+            <div className="overflow-hidden rounded-lg border border-border bg-muted">
+              <div className="aspect-[4/3] w-full">
                 <img
-                  src={portrait.src}
-                  alt={tr(lang, portrait.alt[0], portrait.alt[1], portrait.alt[2])}
+                  src={campusImage}
+                  alt={t('brandShort')}
                   decoding="async"
-                  className="h-full w-full object-cover object-top"
+                  className="h-full w-full object-cover"
                 />
               </div>
-            ))}
-          </div>
+              <div className="flag-rule" aria-hidden="true" />
+            </div>
+            <figcaption className="mt-3 flex items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground">
+              <span className="font-semibold text-foreground">{t('brandShort')}</span>
+              <span>{t('ministryName')}</span>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -242,7 +207,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
               <div
                 role="tablist"
-                className="inline-flex items-center gap-1 overflow-x-auto rounded-full border border-border bg-muted p-1"
+                className="inline-flex items-center gap-1 overflow-x-auto rounded-md border border-border bg-muted p-1"
               >
                 {(['Hamısı', 'Xəbərlər', 'Elanlar', 'Nailiyyətlər'] as const).map((cat) => (
                   <button
@@ -252,7 +217,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                     aria-selected={newsCategory === cat}
                     onClick={() => setNewsCategory(cat)}
                     className={cn(
-                      'shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+                      'shrink-0 whitespace-nowrap rounded-sm px-3.5 py-1.5 text-sm font-semibold transition-colors',
                       newsCategory === cat
                         ? 'bg-primary text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground'
@@ -271,7 +236,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t('searchNewsPlaceholder')}
-                  className="w-full rounded-full pl-9 pr-8 sm:w-60"
+                  className="w-full pl-9 pr-8 sm:w-60"
                 />
                 {searchQuery.trim().length > 0 && (
                   <button
@@ -288,7 +253,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
           )}
 
           {filteredNews.length === 0 ? (
-            <div className="flex items-center gap-4 rounded-3xl border border-border bg-card px-6 py-8">
+            <div className="flex items-center gap-4 rounded-lg border border-border bg-card px-6 py-8">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted">
                 <Newspaper className="h-5 w-5 text-muted-foreground" />
               </div>
@@ -338,7 +303,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                             <span aria-hidden="true">·</span>
                             <span>{locLead.author}</span>
                           </div>
-                          <h3 className="font-display text-xl font-semibold leading-snug tracking-tight text-foreground sm:text-2xl">
+                          <h3 className="font-display text-xl font-semibold leading-snug text-foreground sm:text-2xl">
                             {locLead.title}
                           </h3>
                           <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
@@ -460,7 +425,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             {sectionHeader(t('honorsHeading'), t('honorsSubheading'))}
 
             {state.honors.length === 0 ? (
-              <div className="flex items-center gap-4 rounded-3xl border border-border bg-background px-6 py-8">
+              <div className="flex items-center gap-4 rounded-lg border border-border bg-background px-6 py-8">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-card">
                   <Award className="h-5 w-5 text-muted-foreground" />
                 </div>
@@ -488,7 +453,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 {state.honors.map((student) => (
                   <div
                     key={student.id}
-                    className="flex flex-col justify-between rounded-3xl border border-border bg-background p-5"
+                    className="flex flex-col justify-between rounded-lg border border-border bg-background p-5"
                   >
                     <div>
                       <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -527,27 +492,27 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         className="mx-auto max-w-7xl space-y-12 px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
       >
         <RevealSection>
-          <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-border bg-card lg:grid-cols-12">
+          <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-border bg-card lg:grid-cols-12">
             <div className="flex flex-col justify-between gap-8 bg-hero p-8 text-hero-foreground sm:p-10 lg:col-span-5">
               <div className="space-y-4">
-                <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                <h2 className="font-display text-2xl font-semibold text-hero-foreground sm:text-3xl">
                   {t('aboutHeading')}
                 </h2>
-                <p className="text-sm leading-relaxed text-white/75 sm:text-base">
+                <p className="text-sm leading-relaxed text-hero-foreground/80 sm:text-base">
                   {t('aboutDesc')}
                 </p>
               </div>
-              <div className="flex flex-col gap-2.5 border-t border-white/15 pt-6 text-sm text-white/85">
+              <div className="flex flex-col gap-2.5 border-t border-hero-foreground/20 pt-6 text-sm text-hero-foreground/90">
                 <div className="inline-flex items-center gap-2.5">
-                  <MapPin className="h-4 w-4 shrink-0 text-white/60" />
+                  <MapPin className="h-4 w-4 shrink-0 text-hero-foreground/65" />
                   <span>{t('addressText')}</span>
                 </div>
                 <div className="inline-flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 shrink-0 text-white/60" />
+                  <Phone className="h-4 w-4 shrink-0 text-hero-foreground/65" />
                   <span className="font-mono">+994 12 490 14 70</span>
                 </div>
                 <div className="inline-flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 shrink-0 text-white/60" />
+                  <Mail className="h-4 w-4 shrink-0 text-hero-foreground/65" />
                   <span>info@147thfl.edu.az</span>
                 </div>
               </div>
@@ -561,7 +526,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 { label: t('statMedals'), value: 45, suffix: '+' },
               ].map((stat) => (
                 <div key={stat.label} className="flex flex-col justify-between bg-card p-7 sm:p-10">
-                  <div className="font-display text-4xl font-bold tracking-tight text-primary sm:text-6xl">
+                  <div className="font-display text-4xl font-bold text-primary sm:text-5xl">
                     <AnimatedCounter target={stat.value} suffix={stat.suffix} />
                   </div>
                   <div className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
@@ -575,7 +540,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
 
         <RevealSection>
           <div className="mb-8">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
               {t('faqHeading')}
             </h2>
           </div>
@@ -583,7 +548,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             {faqItems.map((faq, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
-                <div key={idx} className="overflow-hidden rounded-3xl border border-border bg-card">
+                <div key={idx} className="overflow-hidden rounded-lg border border-border bg-card">
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
@@ -612,16 +577,17 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
 
       {/* 6. FOOTER */}
       <footer id="contact" className="w-full bg-hero text-hero-foreground">
+        <div className="flag-rule" aria-hidden="true" />
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-3">
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <SchoolEmblem size="sm" />
                 <div>
-                  <div className="font-display text-base font-semibold leading-tight text-white">
+                  <div className="font-display text-base font-semibold leading-tight text-hero-foreground">
                     {t('brandShort')}
                   </div>
-                  <div className="text-xs text-white/60">
+                  <div className="text-xs text-hero-foreground/65">
                     {tr(
                       lang,
                       'Texniki-Humanitar Fənlər Liseyi',
@@ -631,11 +597,11 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                   </div>
                 </div>
               </div>
-              <p className="max-w-xs text-sm leading-relaxed text-white/65">{t('footerTagline')}</p>
+              <p className="max-w-xs text-sm leading-relaxed text-hero-foreground/75">{t('footerTagline')}</p>
             </div>
 
             <div className="space-y-2.5 text-sm">
-              <div className="mb-3 text-xs font-medium uppercase tracking-wider text-white/55">
+              <div className="mb-3 text-xs font-medium uppercase tracking-wider text-hero-foreground/60">
                 {t('footerLinks')}
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-2">
@@ -649,7 +615,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                     key={link.label}
                     type="button"
                     onClick={link.onClick}
-                    className="text-left text-white/80 transition-colors hover:text-white"
+                    className="text-left text-hero-foreground/85 transition-colors hover:text-hero-foreground"
                   >
                     {link.label}
                   </button>
@@ -657,7 +623,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPortal}
-                  className="text-left font-semibold text-lime underline underline-offset-4 transition-colors hover:text-lime/80"
+                  className="text-left font-semibold text-hero-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
                 >
                   {t('portalLogin')}
                 </button>
@@ -665,25 +631,25 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             </div>
 
             <div className="space-y-2.5 text-sm">
-              <div className="mb-3 text-xs font-medium uppercase tracking-wider text-white/55">
+              <div className="mb-3 text-xs font-medium uppercase tracking-wider text-hero-foreground/60">
                 {t('footerContact')}
               </div>
-              <div className="flex items-center gap-2.5 text-white/80">
-                <Mail className="h-4 w-4 shrink-0 text-white/55" />
+              <div className="flex items-center gap-2.5 text-hero-foreground/85">
+                <Mail className="h-4 w-4 shrink-0 text-hero-foreground/60" />
                 <span>info@147thfl.edu.az</span>
               </div>
-              <div className="flex items-center gap-2.5 text-white/80">
-                <Phone className="h-4 w-4 shrink-0 text-white/55" />
+              <div className="flex items-center gap-2.5 text-hero-foreground/85">
+                <Phone className="h-4 w-4 shrink-0 text-hero-foreground/60" />
                 <span className="font-mono">+994 12 490 14 70</span>
               </div>
-              <div className="flex items-center gap-2.5 text-white/80">
-                <MapPin className="h-4 w-4 shrink-0 text-white/55" />
+              <div className="flex items-center gap-2.5 text-hero-foreground/85">
+                <MapPin className="h-4 w-4 shrink-0 text-hero-foreground/60" />
                 <span>{t('addressText')}</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-xs text-white/55 sm:flex-row">
+          <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-hero-foreground/15 pt-6 text-xs text-hero-foreground/60 sm:flex-row">
             <span>{t('footerRights')}</span>
             <span>{t('ministryName')}</span>
           </div>
@@ -712,7 +678,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 exit={{ opacity: 0, scale: 0.98, y: 8 }}
                 transition={{ duration: 0.18 }}
                 onClick={(e) => e.stopPropagation()}
-                className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
+                className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-border bg-card shadow-2xl"
               >
                 {modalImg && (
                   <div className="aspect-[16/9] w-full shrink-0 overflow-hidden border-b border-border bg-muted">
@@ -747,7 +713,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                     </Button>
                   </div>
 
-                  <h3 className="font-display text-xl font-semibold leading-snug tracking-tight text-foreground sm:text-2xl">
+                  <h3 className="font-display text-xl font-semibold leading-snug text-foreground sm:text-2xl">
                     {locModal.title}
                   </h3>
                   <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80 sm:text-base">
