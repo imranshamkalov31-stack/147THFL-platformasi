@@ -48,7 +48,7 @@ export const AnimatedCounter: React.FC<{
   }, [isInView, target, durationMs]);
 
   return (
-    <span ref={ref} className="tabular-nums font-mono">
+    <span ref={ref} className="tabular-nums">
       {value}
       {suffix}
     </span>

@@ -114,9 +114,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
-      <div className="w-full border-b border-border bg-card">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Button type="button" variant="ghost" size="sm" onClick={onBackHome} className="-ml-3 text-muted-foreground">
+      <div className="w-full bg-hero text-hero-foreground">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Button type="button" variant="onHero" size="sm" onClick={onBackHome}>
             <ArrowLeft />
             <span>{t('backHome')}</span>
           </Button>
@@ -129,10 +129,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                 onClick={() => setLang(code)}
                 aria-pressed={lang === code}
                 className={cn(
-                  'rounded px-2.5 py-1 text-xs font-medium uppercase tracking-wide transition-colors',
+                  'rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors',
                   lang === code
-                    ? 'bg-secondary text-foreground ring-1 ring-border'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'bg-lime text-lime-foreground'
+                    : 'text-hero-foreground/80 hover:text-hero-foreground'
                 )}
               >
                 {code}
@@ -143,14 +143,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
       </div>
 
       <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-12">
+        <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-border bg-card lg:grid-cols-12">
           {/* Sign-in form */}
           <div className="flex flex-col justify-between gap-8 p-7 sm:p-10 lg:col-span-6">
             <div className="space-y-6">
               <div className="flex items-center gap-3.5 border-b border-border pb-6">
                 <SchoolEmblem size="md" />
                 <div className="min-w-0">
-                  <h1 className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                  <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                     {t('loginTitle')}
                   </h1>
                   <p className="mt-0.5 text-sm text-muted-foreground">{t('loginSubtitle')}</p>
@@ -204,7 +204,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                 {error && (
                   <div
                     role="alert"
-                    className="rounded-md border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
+                    className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
                   >
                     {error}
                   </div>
@@ -228,7 +228,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                         type="button"
                         disabled={submitting}
                         onClick={() => void quickLogin(btn.role)}
-                        className="rounded-md border border-border bg-card px-3 py-2 text-left text-foreground transition-colors hover:bg-accent disabled:opacity-60"
+                        className="rounded-xl border border-border bg-card px-3 py-2 text-left text-foreground transition-colors hover:bg-accent disabled:opacity-60"
                       >
                         <div className="text-sm font-medium">{btn.label}</div>
                         <div className="truncate text-xs text-muted-foreground">{btn.hint}</div>
@@ -238,7 +238,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                 </div>
               )}
 
-              <div className="space-y-1.5 rounded-lg border border-border bg-muted/60 p-4 text-sm text-muted-foreground">
+              <div className="space-y-1.5 rounded-2xl border border-border bg-muted/60 p-4 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2 font-medium text-foreground">
                   <BookOpen className="h-4 w-4 shrink-0 text-primary" />
                   <span>
@@ -262,7 +262,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
             </div>
 
             <div className="flex items-start gap-2 border-t border-border pt-5 text-sm text-muted-foreground">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
                 <span className="font-medium text-foreground">{t('securityNoticeTitle')}</span>{' '}
                 {t('securityNoticeBody')}
@@ -271,12 +271,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
           </div>
 
           {/* Institutional overview */}
-          <aside className="relative flex flex-col justify-between overflow-hidden bg-primary text-primary-foreground lg:col-span-6">
+          <aside className="relative flex flex-col justify-between overflow-hidden bg-hero text-hero-foreground lg:col-span-6">
             <img
               src={LIBRARY_IMAGE}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover opacity-[0.12] mix-blend-luminosity"
+              className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover opacity-[0.14] mix-blend-luminosity"
             />
 
             <div className="relative z-10 space-y-8 p-8 sm:p-10">

@@ -2,52 +2,60 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* =========================================================================
-   Design tokens (shadcn/ui convention)
-   One brand colour (petrol), a cool neutral scale, one restrained accent.
+   Design tokens
+   Purple brand surface, lime call-to-action, lilac-tinted neutrals.
    ========================================================================= */
 :root {
-  --background: #f7f8f9;
-  --foreground: #0f1b20;
+  --background: #faf6fb;
+  --foreground: #26092c;
   --card: #ffffff;
-  --card-foreground: #0f1b20;
+  --card-foreground: #26092c;
   --popover: #ffffff;
-  --popover-foreground: #0f1b20;
-  --primary: #14414e;
+  --popover-foreground: #26092c;
+  --primary: #8e1288;
   --primary-foreground: #ffffff;
-  --secondary: #eef1f3;
-  --secondary-foreground: #1f2d34;
-  --muted: #f0f2f4;
-  --muted-foreground: #5b6870;
-  --accent: #eef3f5;
-  --accent-foreground: #14414e;
+  --secondary: #f1e6f3;
+  --secondary-foreground: #3b1442;
+  --muted: #f5edf6;
+  --muted-foreground: #6f5877;
+  --accent: #efe2f2;
+  --accent-foreground: #6a0c65;
   --destructive: #c8344b;
-  --border: #e3e7ea;
-  --input: #d5dbdf;
-  --ring: #14414e;
-  --brass: #a98550;
-  --radius: 0.5rem;
+  --border: #e7d9ea;
+  --input: #d8c5dc;
+  --ring: #8e1288;
+  --hero: #8e1288;
+  --hero-soft: #a8449f;
+  --hero-foreground: #ffffff;
+  --lime: #b7f25b;
+  --lime-foreground: #2a0b30;
+  --radius: 0.75rem;
 }
 
 .dark {
-  --background: #0b1317;
-  --foreground: #eaeff1;
-  --card: #101b20;
-  --card-foreground: #eaeff1;
-  --popover: #101b20;
-  --popover-foreground: #eaeff1;
-  --primary: #2a7a8e;
+  --background: #1a0620;
+  --foreground: #f6ecf8;
+  --card: #270b2e;
+  --card-foreground: #f6ecf8;
+  --popover: #270b2e;
+  --popover-foreground: #f6ecf8;
+  --primary: #a62a9e;
   --primary-foreground: #ffffff;
-  --secondary: #17252b;
-  --secondary-foreground: #dfe6e9;
-  --muted: #17252b;
-  --muted-foreground: #92a2aa;
-  --accent: #17252b;
-  --accent-foreground: #cfe3e8;
+  --secondary: #331240;
+  --secondary-foreground: #ecd9f0;
+  --muted: #2f1138;
+  --muted-foreground: #bba2c2;
+  --accent: #3b1648;
+  --accent-foreground: #f0d5f5;
   --destructive: #e5576c;
-  --border: #1f2e35;
-  --input: #2a3b43;
-  --ring: #4a9db0;
-  --brass: #c9a76e;
+  --border: #3d1f48;
+  --input: #4d2a59;
+  --ring: #d98ad3;
+  --hero: #6e0c69;
+  --hero-soft: #85307f;
+  --hero-foreground: #ffffff;
+  --lime: #b7f25b;
+  --lime-foreground: #2a0b30;
 }
 
 @theme inline {
@@ -69,67 +77,50 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-brass: var(--brass);
+  --color-hero: var(--hero);
+  --color-hero-soft: var(--hero-soft);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-lime: var(--lime);
+  --color-lime-foreground: var(--lime-foreground);
 }
 
 @theme {
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --font-weight-medium: 500;
-  --font-weight-semibold: 560;
-  --font-weight-bold: 600;
-  --font-weight-extrabold: 650;
-  --font-weight-black: 650;
+  /* Lilac-tinted neutral scale: every slate-* utility used by the cabinets inherits it */
+  --color-slate-50: #faf6fb;
+  --color-slate-100: #f5edf6;
+  --color-slate-200: #e7d9ea;
+  --color-slate-300: #d3bfd8;
+  --color-slate-400: #a48cac;
+  --color-slate-500: #7c6584;
+  --color-slate-600: #5e4966;
+  --color-slate-700: #44304c;
+  --color-slate-800: #2e1a35;
+  --color-slate-900: #200a27;
+  --color-slate-950: #150318;
 
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.75rem;
-  --radius-3xl: 0.875rem;
-
-  --shadow-2xs: 0 1px 1px 0 rgb(15 27 32 / 0.03);
-  --shadow-xs: 0 1px 2px 0 rgb(15 27 32 / 0.04);
-  --shadow-sm: 0 1px 2px 0 rgb(15 27 32 / 0.05);
-  --shadow-md: 0 2px 6px -1px rgb(15 27 32 / 0.07);
-  --shadow-lg: 0 8px 20px -8px rgb(15 27 32 / 0.12);
-  --shadow-xl: 0 14px 32px -10px rgb(15 27 32 / 0.16);
-  --shadow-2xl: 0 24px 56px -16px rgb(15 27 32 / 0.22);
-
-  /* Cool, petrol-tinted neutral scale: every slate-* utility inherits it */
-  --color-slate-50: #f7f8f9;
-  --color-slate-100: #f0f2f4;
-  --color-slate-200: #e3e7ea;
-  --color-slate-300: #cdd4d9;
-  --color-slate-400: #94a0a8;
-  --color-slate-500: #66737b;
-  --color-slate-600: #4b5860;
-  --color-slate-700: #36424a;
-  --color-slate-800: #1f2d34;
-  --color-slate-900: #131e23;
-  --color-slate-950: #0b1317;
-
-  /* Brand scale (petrol) behind legacy blue/indigo utilities */
-  --color-blue-50: #eff5f7;
-  --color-blue-100: #dbe9ed;
-  --color-blue-200: #b7d3db;
-  --color-blue-300: #86b4c1;
-  --color-blue-400: #4f91a3;
-  --color-blue-500: #2a7a8e;
-  --color-blue-600: #1c5c6c;
-  --color-blue-700: #17505e;
-  --color-blue-800: #14414e;
-  --color-blue-900: #10343f;
-  --color-blue-950: #0a2027;
-  --color-indigo-50: #eff5f7;
-  --color-indigo-100: #dbe9ed;
-  --color-indigo-200: #b7d3db;
-  --color-indigo-400: #4f91a3;
-  --color-indigo-500: #2a7a8e;
-  --color-indigo-600: #1c5c6c;
-  --color-indigo-700: #17505e;
+  /* Brand scale (purple) behind legacy blue/indigo utilities */
+  --color-blue-50: #fbf1fb;
+  --color-blue-100: #f5ddf3;
+  --color-blue-200: #ebbce7;
+  --color-blue-300: #db8fd5;
+  --color-blue-400: #c45abc;
+  --color-blue-500: #a62a9e;
+  --color-blue-600: #8e1288;
+  --color-blue-700: #750f70;
+  --color-blue-800: #5e0b5a;
+  --color-blue-900: #490847;
+  --color-blue-950: #2d042b;
+  --color-indigo-50: #fbf1fb;
+  --color-indigo-100: #f5ddf3;
+  --color-indigo-200: #ebbce7;
+  --color-indigo-400: #c45abc;
+  --color-indigo-500: #a62a9e;
+  --color-indigo-600: #8e1288;
+  --color-indigo-700: #750f70;
 }
 
 @layer base {
@@ -160,7 +151,7 @@
   h4,
   .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.018em;
+    letter-spacing: -0.02em;
   }
 
   .font-mono {
@@ -172,14 +163,9 @@
     outline-offset: 2px;
   }
 
-  input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible {
-    outline-offset: 0;
-  }
-
   ::selection {
-    background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+    background-color: var(--lime);
+    color: var(--lime-foreground);
   }
 
   a[href],
@@ -206,24 +192,11 @@
   }
 }
 
-/* Shared surface used by public pages */
+/* Tables inside cabinets */
 @layer components {
-  .corp-card {
-    background-color: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 0.625rem;
-  }
-
-  .corp-header-bar {
-    background-color: var(--card);
-    border-bottom: 1px solid var(--border);
-  }
-
-  /* Tables inside cabinets: quiet header row, hairline separators */
   main table thead th {
     color: var(--muted-foreground);
     font-weight: 500;
-    letter-spacing: 0;
   }
 
   main table tbody tr {
@@ -231,7 +204,7 @@
   }
 }
 
-/* Clean subtle scrollbars */
+/* Scrollbars */
 :root,
 html:not(.dark),
 html:not(.dark) * {
@@ -259,11 +232,6 @@ html.dark * {
   background: var(--input);
   border-radius: 9999px;
   border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--muted-foreground);
   background-clip: content-box;
 }
 
@@ -312,11 +280,7 @@ html.dark * {
   }
 }
 
-/* =========================================================================
-   Readability floor: normalize overly tiny micro-fonts across the portal
-   (excluding printable transcript sheet stamps)
-   ========================================================================= */
-
+/* Readability floor for micro-fonts inside cabinets (not the printed transcript) */
 [class*="text-[9px]"]:not(#printable-transcript-sheet *),
 [class*="text-[10px]"]:not(#printable-transcript-sheet *),
 [class*="text-[11px]"]:not(#printable-transcript-sheet *) {

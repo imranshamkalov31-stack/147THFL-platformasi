@@ -25,7 +25,7 @@ export const LiveBellWidget: React.FC = () => {
 
   const barColor =
     status.state === 'lesson'
-      ? 'bg-emerald-600'
+      ? 'bg-emerald-500'
       : status.state === 'break'
       ? 'bg-amber-500'
       : 'bg-primary';
@@ -41,7 +41,7 @@ export const LiveBellWidget: React.FC = () => {
       <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex shrink-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-accent text-primary">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
               <Clock className="h-4 w-4" />
             </div>
             <div className="leading-tight">
@@ -118,7 +118,7 @@ export const LiveBellWidget: React.FC = () => {
                 <div
                   key={slot.period}
                   className={cn(
-                    'rounded-md border px-3 py-2.5 transition-colors',
+                    'rounded-2xl border px-3 py-2.5 transition-colors',
                     isCurrent ? 'border-primary bg-accent' : 'border-border bg-muted/50'
                   )}
                 >
