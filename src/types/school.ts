@@ -187,6 +187,7 @@ export interface NewsItem {
   imageUrl?: string;
   author: string;
   featured?: boolean;
+  pinned?: boolean;
 }
 
 export interface HonorsStudent {

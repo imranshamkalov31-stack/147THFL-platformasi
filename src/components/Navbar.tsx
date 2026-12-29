@@ -65,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="no-print sticky top-0 z-50 w-full px-3 sm:px-6 pt-3">
       <nav className="max-w-[1380px] w-full mx-auto px-4 sm:px-6 h-[68px] flex items-center justify-between gap-4 rounded-3xl bg-white/95 dark:bg-[#182032]/95 backdrop-blur-md border border-[#EEF0F6] dark:border-[#28324A] shadow-[0_14px_40px_-24px_rgba(30,41,59,0.16)]">
-        {/* Left: Emblem & Brand */}
+        {/* Left: School Emblem & Brand */}
         <Link
           to={PUBLIC_PATHS.home}
           onClick={(e) => {

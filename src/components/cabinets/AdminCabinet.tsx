@@ -21,6 +21,7 @@ import {
   MessageSquare,
   MessageSquarePlus,
   Newspaper,
+  Pin,
   Search,
   ShieldCheck,
   Trash2,
@@ -220,6 +221,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
   const [newsContentEn, setNewsContentEn] = useState('');
   const [newsImageUrl, setNewsImageUrl] = useState('');
   const [newsImageUploading, setNewsImageUploading] = useState(false);
+  const [newsPinned, setNewsPinned] = useState(false);
   const [newsLangTab, setNewsLangTab] = useState<'az' | 'ru' | 'en'>('az');
 
   // Director Own Password Change State
@@ -524,8 +526,18 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
           content: cleanContent || cleanSummary,
           contentRu: newsContentRu.trim() || undefined,
           contentEn: newsContentEn.trim() || undefined,
+          author: 'Lisey Rəhbərliyi',
           imageUrl: safeImg,
+          pinned: newsPinned,
+          featured: newsPinned,
         });
+        if (newsPinned) {
+          state.news.forEach((n) => {
+            if (n.id !== editingNewsId && (n.pinned || n.featured)) {
+              updateNewsItem({ ...n, pinned: false, featured: false });
+            }
+          });
+        }
       }
       setEditingNewsId(null);
     } else {
@@ -543,7 +555,16 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
         contentEn: newsContentEn.trim() || undefined,
         author: 'Lisey Rəhbərliyi',
         imageUrl: safeImg,
+        pinned: newsPinned,
+        featured: newsPinned,
       });
+      if (newsPinned) {
+        state.news.forEach((n) => {
+          if (n.pinned || n.featured) {
+            updateNewsItem({ ...n, pinned: false, featured: false });
+          }
+        });
+      }
     }
     setNewsTitle('');
     setNewsTitleRu('');
@@ -555,6 +576,34 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     setNewsContentRu('');
     setNewsContentEn('');
     setNewsImageUrl('');
+    setNewsPinned(false);
+  };
+
+  const togglePinNews = (item: NewsItem) => {
+    const nextPinned = !item.pinned && !item.featured;
+    state.news.forEach((n) => {
+      if (n.id === item.id) {
+        updateNewsItem({ ...n, pinned: nextPinned, featured: nextPinned });
+      } else if (nextPinned && (n.pinned || n.featured)) {
+        updateNewsItem({ ...n, pinned: false, featured: false });
+      }
+    });
+    showToast(
+      nextPinned
+        ? tr(
+            lang,
+            'Xəbər ana səhifədə böyük sabitləndi.',
+            'Новость закреплена крупно на главной странице.',
+            'News pinned large on home page.'
+          )
+        : tr(
+            lang,
+            'Sabitlənmə ləğv edildi.',
+            'Закрепление снято.',
+            'Pin removed.'
+          ),
+      'info'
+    );
   };
 
   const startEditNews = (item: NewsItem) => {
@@ -570,6 +619,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     setNewsContentRu(item.contentRu || '');
     setNewsContentEn(item.contentEn || '');
     setNewsImageUrl(item.imageUrl || '');
+    setNewsPinned(Boolean(item.pinned || item.featured));
   };
 
   const handleChangeOwnPassword = async (e: React.FormEvent) => {
@@ -1799,6 +1849,25 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 </div>
               )}
             </div>
+
+            <label className="flex items-center gap-2.5 cursor-pointer p-3 rounded-lg bg-[#F7F8FC] dark:bg-slate-900 border border-[#E8ECF5] dark:border-[#28324A] hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors">
+              <input
+                type="checkbox"
+                checked={newsPinned}
+                onChange={(e) => setNewsPinned(e.target.checked)}
+                className="w-4 h-4 rounded text-[#5B6CF9] focus:ring-[#5B6CF9] border-gray-300"
+              />
+              <span className="text-xs font-bold text-[#1F2430] dark:text-slate-200 inline-flex items-center gap-1.5">
+                <Pin className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                {tr(
+                  lang,
+                  'Ana səhifədə böyük sabitlənsin (Sabitlənmiş xəbər)',
+                  'Закрепить крупно на главной (Закреплённая новость)',
+                  'Pin large on home page (Featured news)'
+                )}
+              </span>
+            </label>
+
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -1824,6 +1893,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     setNewsContentRu('');
                     setNewsContentEn('');
                     setNewsImageUrl('');
+                    setNewsPinned(false);
                     setNewsLangTab('az');
                   }}
                   className="px-4 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-sm"
@@ -1870,11 +1940,34 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                               <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">EN</span>
                             )}
                           </span>
+                          {(item.pinned || item.featured) && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[10px] font-bold inline-flex items-center gap-1">
+                              <Pin className="w-2.5 h-2.5 fill-current" />
+                              {tr(lang, 'Sabitlənib', 'Закреплено', 'Pinned')}
+                            </span>
+                          )}
                         </div>
                         <div className="font-semibold text-sm truncate mt-0.5">{loc.title}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => togglePinNews(item)}
+                        title={
+                          item.pinned || item.featured
+                            ? tr(lang, 'Sabitlənməni ləğv et', 'Открепить', 'Unpin')
+                            : tr(lang, 'Ana səhifədə böyük sabitlə', 'Закрепить на главной', 'Pin on home page')
+                        }
+                        className={`p-2 rounded-lg border transition-colors ${
+                          item.pinned || item.featured
+                            ? 'bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300 shadow-xs'
+                            : 'border-[#E8ECF5] dark:border-slate-700 text-[#7A8296] hover:text-[#5B6CF9] hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                        aria-label="Pin news"
+                      >
+                        <Pin className={`w-4 h-4 ${item.pinned || item.featured ? 'fill-current' : ''}`} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => startEditNews(item)}

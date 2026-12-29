@@ -272,9 +272,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                 disabled={submitting}
                 className="w-full py-3.5 px-4 inline-flex justify-center items-center text-sm font-bold rounded-2xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white shadow-[0_14px_28px_-14px_rgba(91,108,249,0.75)] disabled:opacity-60 transition-colors"
               >
-                {submitting
-                  ? tr(lang, 'Yoxlanılır...', 'Проверка...', 'Signing in...')
-                  : t('signInBtn')}
+                {t('signInBtn')}
               </button>
 
               {isDemoLoginEnabled && (

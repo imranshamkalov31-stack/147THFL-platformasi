@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BookOpenCheck,
@@ -25,7 +25,7 @@ import { AppLanguage } from '../i18n/translations';
 import { localizeSubject, tr } from '../i18n/localize';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { getBakuBellStatus } from '../utils/grading';
-import { SchoolEmblem } from './MotionPrimitives';
+import { RoleCabinetLogo } from './MotionPrimitives';
 
 const MindAiAssistant = lazyWithRetry(() =>
   import('./MindAiAssistant').then((m) => ({ default: m.MindAiAssistant }))
@@ -136,11 +136,19 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   const [now, setNow] = useState<Date>(() => new Date());
   const [calOffset, setCalOffset] = useState(0);
+  const centerScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (centerScrollRef.current) {
+      centerScrollRef.current.scrollTo({ top: 0 });
+    }
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   useEffect(() => {
     if (isAssessmentLockActive && mindAiOpen) {
@@ -282,29 +290,29 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   };
 
   return (
-    <div className="academy-shell min-h-screen bg-[#EBF0FA] text-[#1F2430] dark:bg-[#0F172A] dark:text-[#F8FAFC] p-0 lg:p-4">
-      <div className="mx-auto max-w-[1600px] bg-white dark:bg-[#182032] lg:rounded-[28px] lg:shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] border border-[#EEF0F6]/80 dark:border-[#28324A] flex min-h-screen lg:min-h-[calc(100vh-2rem)] overflow-x-clip">
-        {/* LEFT SOFT WHITE SIDEBAR */}
+    <div className="academy-shell min-h-screen lg:h-screen lg:overflow-hidden print:h-auto print:overflow-visible bg-[#EBF0FA] text-[#1F2430] dark:bg-[#0F172A] dark:text-[#F8FAFC] p-0 lg:p-4">
+      <div className="mx-auto max-w-[1600px] bg-white dark:bg-[#182032] lg:rounded-[28px] lg:shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] border border-[#EEF0F6]/80 dark:border-[#28324A] flex min-h-screen lg:min-h-0 lg:h-[calc(100vh-2rem)] lg:overflow-hidden print:h-auto print:overflow-visible">
+        {/* LEFT SOFT WHITE SIDEBAR (Always stays visible on desktop) */}
         <aside
-          className={`no-print hidden lg:flex flex-col shrink-0 border-r border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] lg:rounded-l-[28px] transition-all duration-300 ${
-            collapsed ? 'w-[84px]' : 'w-[248px]'
+          className={`no-print hidden lg:flex flex-col h-full shrink-0 border-r border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] lg:rounded-l-[28px] transition-all duration-300 ${
+            collapsed ? 'w-[84px]' : 'w-[252px]'
           }`}
         >
           {/* Logo Header */}
-          <div className="flex items-center justify-between gap-2 px-5 py-6 shrink-0">
+          <div className="flex items-center justify-between gap-2 px-4 py-4 border-b border-[#EEF0F6] dark:border-[#28324A] shrink-0">
             <button
               type="button"
               onClick={onBackHome}
-              className="flex items-center gap-3 min-w-0 focus:outline-none"
+              className="flex items-center gap-2.5 min-w-0 focus:outline-none"
             >
-              <SchoolEmblem size="sm" />
+              <RoleCabinetLogo role={currentUser?.role} size="sm" />
               {!collapsed && (
                 <div className="text-left min-w-0 leading-tight">
-                  <div className="font-display text-base font-extrabold text-[#1F2430] dark:text-white truncate">
-                    147 THFL
-                  </div>
-                  <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 truncate">
+                  <div className="font-display text-[14.5px] font-extrabold text-[#1F2430] dark:text-white truncate">
                     {cabinetMeta.title}
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#5B6CF9] dark:text-indigo-300 truncate">
+                    147 THFL
                   </div>
                 </div>
               )}
@@ -324,7 +332,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </div>
 
           {/* Nav Items */}
-          <nav className="flex-1 min-h-0 px-3.5 pb-4 overflow-y-auto custom-scrollbar space-y-1">
+          <nav className="flex-1 min-h-0 px-3 py-3 overflow-y-auto custom-scrollbar space-y-0.5">
             {navItems.map((item, idx) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -376,39 +384,37 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             })}
           </nav>
 
-          {/* Bottom Mind AI Promo Card + Home/Logout */}
-          <div className="px-3.5 pb-5 pt-2 space-y-3 shrink-0">
+          {/* Bottom Compact Mind AI + Home/Logout */}
+          <div className="px-3 pb-3.5 pt-2.5 border-t border-[#EEF0F6] dark:border-[#28324A] space-y-2 shrink-0">
             {!collapsed ? (
-              <div className="rounded-3xl bg-[#ECEEFF] dark:bg-[#222A42] p-4 text-center space-y-2.5">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-white dark:bg-[#182032] text-[#5B6CF9] shadow-xs">
-                  {isAssessmentLockActive ? (
-                    <Lock className="w-5 h-5 text-amber-500" />
-                  ) : (
-                    <BrainCircuit className="w-5 h-5" />
-                  )}
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-[#1F2430] dark:text-white">
-                    {isAssessmentLockActive ? t('mindAiLockedShort') : 'Mind AI'}
-                  </div>
-                  <p className="text-[11px] leading-snug text-[#636B82] dark:text-slate-300 mt-0.5">
-                    {isAssessmentLockActive
-                      ? t('mindAiLockedTitle')
-                      : t('mindAiSubtitle')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={openMindAi}
-                  className={`w-full rounded-2xl py-2 text-xs font-semibold transition-colors ${
-                    isAssessmentLockActive
-                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 cursor-not-allowed'
-                      : 'bg-[#5B6CF9] hover:bg-[#4656E8] text-white'
-                  }`}
-                >
-                  {isAssessmentLockActive ? t('mindAiLockedShort') : t('mindAiBtn')}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={openMindAi}
+                className={`w-full flex items-center justify-between gap-2.5 rounded-2xl p-2.5 transition-colors ${
+                  isAssessmentLockActive
+                    ? 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200 cursor-not-allowed'
+                    : 'bg-[#ECEEFF] hover:bg-[#DFE3FF] text-[#1F2430] dark:bg-[#222A42] dark:hover:bg-[#2B3554] dark:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white dark:bg-[#182032] text-[#5B6CF9] shrink-0 shadow-xs">
+                    {isAssessmentLockActive ? (
+                      <Lock className="w-4 h-4 text-amber-500" />
+                    ) : (
+                      <BrainCircuit className="w-4 h-4" />
+                    )}
+                  </span>
+                  <span className="text-left min-w-0 leading-tight">
+                    <span className="block text-xs font-bold truncate">
+                      {isAssessmentLockActive ? t('mindAiLockedShort') : 'Mind AI'}
+                    </span>
+                    <span className="block text-[10px] font-medium text-[#636B82] dark:text-slate-300 truncate">
+                      {isAssessmentLockActive ? t('mindAiLockedTitle') : t('mindAiBtn')}
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#5B6CF9] shrink-0" />
+              </button>
             ) : (
               <button
                 type="button"
@@ -452,10 +458,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </div>
         </aside>
 
-        {/* CENTER WORKSPACE COLUMN */}
-        <div className="flex-1 min-w-0 flex flex-col">
+        {/* CENTER WORKSPACE COLUMN (Independently scrollable on desktop) */}
+        <div
+          ref={centerScrollRef}
+          className="flex-1 min-w-0 flex flex-col lg:h-full lg:overflow-y-auto custom-scrollbar print:h-auto print:overflow-visible"
+        >
           {/* Top Airy Header */}
-          <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-7 py-5 bg-white/95 dark:bg-[#182032]/95 backdrop-blur-sm border-b border-[#EEF0F6] lg:border-b-0 dark:border-[#28324A]">
+          <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-7 py-4 bg-white/95 dark:bg-[#182032]/95 backdrop-blur-sm border-b border-[#EEF0F6] lg:border-b-0 dark:border-[#28324A] shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -625,7 +634,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </div>
 
         {/* RIGHT PROFILE, CALENDAR & PROGRESS-RING RAIL */}
-        <aside className="no-print hidden xl:flex flex-col w-[296px] shrink-0 border-l border-[#EEF0F6] dark:border-[#28324A] p-6 gap-6 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
+        <aside className="no-print hidden xl:flex flex-col w-[296px] shrink-0 lg:h-full lg:overflow-y-auto custom-scrollbar border-l border-[#EEF0F6] dark:border-[#28324A] p-6 gap-6 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
           {/* Profile Block */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -795,10 +804,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <div className="min-h-0 flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2 px-5 py-5 border-b border-[#EEF0F6] dark:border-[#28324A] shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <SchoolEmblem size="sm" />
-                    <div className="min-w-0">
-                      <div className="font-display font-extrabold text-sm truncate">147 THFL</div>
-                      <div className="text-[11px] text-[#7A8296] truncate">{cabinetMeta.title}</div>
+                    <RoleCabinetLogo role={currentUser?.role} size="sm" />
+                    <div className="min-w-0 leading-tight">
+                      <div className="font-display font-extrabold text-sm truncate">
+                        {cabinetMeta.title}
+                      </div>
+                      <div className="text-[11px] font-semibold text-[#5B6CF9] dark:text-indigo-300 truncate">
+                        147 THFL
+                      </div>
                     </div>
                   </div>
                   <button

@@ -10,8 +10,9 @@ import {
   MapPin,
   Newspaper,
   Phone,
+  Pin,
   Search,
-  ShieldCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { useSchool } from '../context/SchoolContext';
@@ -58,6 +59,21 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
     });
   }, [state.news, newsCategory, searchQuery, lang]);
 
+  // Pinned/Featured news: explicitly pinned item, or defaults to the latest news item
+  const pinnedNews = useMemo(() => {
+    const explicitlyPinned = state.news.find((n) => n.pinned || n.featured);
+    if (explicitlyPinned) return explicitlyPinned;
+    return state.news[0] || null;
+  }, [state.news]);
+
+  const regularNews = useMemo(() => {
+    if (searchQuery.trim().length > 0 || newsCategory !== 'Hamısı') {
+      return filteredNews;
+    }
+    if (!pinnedNews) return filteredNews;
+    return filteredNews.filter((n) => n.id !== pinnedNews.id);
+  }, [filteredNews, pinnedNews, searchQuery, newsCategory]);
+
   useEffect(() => {
     if (!selectedNews) return;
     const prevOverflow = document.body.style.overflow;
@@ -95,10 +111,10 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
       onClick: onOpenPortal,
     },
     {
-      title: t('cabinetAdmin'),
-      meta: tr(lang, 'İdarəetmə və nəzarət', 'Управление и контроль', 'Management & oversight'),
-      desc: t('cabinetAdminDesc'),
-      icon: ShieldCheck,
+      title: t('cabinetParent'),
+      meta: tr(lang, 'İzləmə və nəzarət', 'Контроль и отслеживание', 'Tracking & oversight'),
+      desc: t('cabinetParentDesc'),
+      icon: Users,
       cardBg: 'bg-[#E8F3FE] dark:bg-[#1A293B]',
       iconBlock: 'bg-[#3B82F6] text-white',
       arrowBtn: 'bg-[#3B82F6] hover:bg-[#2563EB] text-white',
@@ -265,14 +281,91 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               ))}
             </div>
 
-            {/* Clean List Header */}
-            <div className="hidden sm:grid grid-cols-12 gap-3 px-3 text-[11px] font-semibold text-[#9AA3B5] dark:text-slate-500">
-              <div className="col-span-7">{tr(lang, 'Başlıq', 'Заголовок', 'Title')}</div>
-              <div className="col-span-3">{tr(lang, 'Kateqoriya', 'Категория', 'Category')}</div>
-              <div className="col-span-2 text-right">{tr(lang, 'Tarix', 'Дата', 'Date')}</div>
-            </div>
+            {/* LARGE FEATURED / PINNED NEWS CARD (Defaults to latest news) */}
+            {pinnedNews && !searchQuery.trim() && newsCategory === 'Hamısı' && (() => {
+              const locPinned = localizeNews(pinnedNews, lang);
+              const imgUrl = sanitizeSafeImageUrl(pinnedNews.imageUrl);
+              const isExplicit = Boolean(pinnedNews.pinned || pinnedNews.featured);
 
-            {filteredNews.length === 0 ? (
+              return (
+                <article
+                  onClick={() => setSelectedNews(pinnedNews)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') setSelectedNews(pinnedNews);
+                  }}
+                  className="group cursor-pointer rounded-3xl border border-[#EEF0F6] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-[#151C2C] hover:border-[#D4DBFF] dark:hover:border-[#5B6CF9]/40 p-4 sm:p-5 transition-all duration-200 shadow-xs hover:shadow-md grid sm:grid-cols-12 gap-5 items-center"
+                >
+                  <div className="sm:col-span-5 aspect-[16/10] sm:aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#ECEEFF] dark:bg-[#1E273B] shrink-0 relative">
+                    {imgUrl ? (
+                      <img
+                        src={imgUrl}
+                        alt={locPinned.title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-[#5B6CF9] gap-2 p-4">
+                        <Newspaper className="w-10 h-10" />
+                        <span className="text-xs font-bold text-center opacity-70">147 THFL</span>
+                      </div>
+                    )}
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/95 dark:bg-[#182032]/95 backdrop-blur-sm text-[11px] font-bold text-[#1F2430] dark:text-white shadow-xs">
+                      <Pin className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                      <span>
+                        {isExplicit
+                          ? tr(lang, 'Sabitlənmiş xəbər', 'Закреплённая новость', 'Pinned news')
+                          : tr(lang, 'Son xəbər', 'Свежая новость', 'Latest news')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-7 flex flex-col justify-between gap-3 min-w-0">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#7A8296] dark:text-slate-400">
+                        <span className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#222A42] text-[#5B6CF9] dark:text-indigo-200 shadow-xs">
+                          {categoryLabels[pinnedNews.category] || locPinned.category}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono">{pinnedNews.date}</span>
+                      </div>
+
+                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#1F2430] dark:text-white group-hover:text-[#5B6CF9] dark:group-hover:text-indigo-300 transition-colors line-clamp-2 leading-snug">
+                        {locPinned.title}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-[#636B82] dark:text-slate-300 line-clamp-3 leading-relaxed">
+                        {locPinned.summary}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 flex items-center justify-between border-t border-[#E8ECF5] dark:border-[#28324A] text-xs">
+                      <span className="text-[#7A8296] dark:text-slate-400 font-medium">
+                        {locPinned.author || '147 THFL'}
+                      </span>
+                      <span className="font-bold text-[#5B6CF9] dark:text-indigo-300 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                        <span>{tr(lang, 'Ətraflı oxu', 'Читать далее', 'Read more')}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })()}
+
+            {/* Clean List Header */}
+            {regularNews.length > 0 && (
+              <div className="hidden sm:grid grid-cols-12 gap-3 px-3 text-[11px] font-semibold text-[#9AA3B5] dark:text-slate-500 pt-1">
+                <div className="col-span-7">{tr(lang, 'Digər yazılar', 'Другие материалы', 'Other articles')}</div>
+                <div className="col-span-3">{tr(lang, 'Kateqoriya', 'Категория', 'Category')}</div>
+                <div className="col-span-2 text-right">{tr(lang, 'Tarix', 'Дата', 'Date')}</div>
+              </div>
+            )}
+
+            {regularNews.length === 0 && !pinnedNews ? (
               <div className="rounded-3xl bg-[#F7F8FC] dark:bg-[#1E273B] p-8 text-center space-y-2">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECEEFF] text-[#5B6CF9] dark:bg-[#222A42]">
                   <Newspaper className="w-6 h-6" />
@@ -282,7 +375,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               </div>
             ) : (
               <div className="space-y-2">
-                {filteredNews.map((item, idx) => {
+                {regularNews.map((item, idx) => {
                   const locItem = localizeNews(item, lang);
                   const imgUrl = sanitizeSafeImageUrl(item.imageUrl);
                   const tileStyle = newsIconStyles[idx % newsIconStyles.length];
