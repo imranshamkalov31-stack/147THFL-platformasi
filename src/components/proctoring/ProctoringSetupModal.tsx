@@ -234,7 +234,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={onCancel}
     >
       <div
@@ -244,14 +244,14 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] dark:text-blue-400">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B6B4F] dark:text-blue-400">
               <ShieldCheck className="w-4 h-4" />
               <span>
                 {tr(lang, 'Proktorinq icazələri', 'Разрешения прокторинга', 'Proctoring permissions')} ·{' '}
                 {quiz.assessmentType || 'KSQ'}
               </span>
             </div>
-            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white">
+            <h2 className="font-display text-xl font-bold text-[#101412] dark:text-white">
               {quiz.title}
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -275,10 +275,10 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
         {/* Preview Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Camera + Microphone Card */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 space-y-3">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F5F7F5] dark:bg-slate-950 p-4 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="inline-flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-[#2563EB]" />
+                <Camera className="w-4 h-4 text-[#1B6B4F]" />
                 {tr(lang, 'Kamera və mikrofon', 'Камера и микрофон', 'Camera & microphone')}
               </span>
               {camReady && micReady && (
@@ -323,7 +323,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
               className={`w-full py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                 camReady && micReady
                   ? 'border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white hover:opacity-95'
+                  : 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white hover:opacity-95'
               }`}
             >
               {requestingCam
@@ -335,10 +335,10 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
           </div>
 
           {/* Screen Share Card */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 space-y-3">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F5F7F5] dark:bg-slate-950 p-4 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="inline-flex items-center gap-1.5">
-                <Monitor className="w-4 h-4 text-[#2563EB]" />
+                <Monitor className="w-4 h-4 text-[#1B6B4F]" />
                 {tr(lang, 'Ekran paylaşımı', 'Демонстрация экрана', 'Screen share')}
               </span>
               {screenReady && (
@@ -379,7 +379,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
               className={`w-full py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                 screenReady
                   ? 'border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white hover:opacity-95'
+                  : 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white hover:opacity-95'
               }`}
             >
               {requestingScreen

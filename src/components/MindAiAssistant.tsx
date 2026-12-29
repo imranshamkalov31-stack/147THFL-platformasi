@@ -34,7 +34,7 @@ function renderInlineBold(line: string): React.ReactNode {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-[#0F172A] dark:text-white">
+        <strong key={idx} className="font-semibold text-[#101412] dark:text-white">
           {part.slice(2, -2)}
         </strong>
       );
@@ -55,7 +55,7 @@ function FormattedMindAiText({ text }: { text: string }) {
         if (line.trim().startsWith('- ') || line.trim().startsWith('• ')) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#2563EB] dark:bg-blue-400 shrink-0" />
+              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#1B6B4F] dark:bg-blue-400 shrink-0" />
               <span>{renderInlineBold(line.trim().slice(2))}</span>
             </div>
           );
@@ -271,7 +271,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="no-print fixed inset-0 z-50 bg-slate-950/60 flex justify-end"
+          className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end"
           onClick={onClose}
         >
           <motion.aside
@@ -283,7 +283,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
             className="w-full max-w-lg h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col"
           >
             {/* Header */}
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-[#0F172A] text-white shrink-0">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-[#101412] via-[#0F3D2E] to-[#1B6B4F] text-white shrink-0">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
@@ -353,11 +353,11 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                   <Lock className="w-8 h-8" />
                 </div>
                 <div className="space-y-2 max-w-sm">
-                  <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-white">
+                  <h3 className="font-display text-lg font-bold text-[#101412] dark:text-white">
                     {t('mindAiLockedTitle')}
                   </h3>
                   {activeAssessmentName && (
-                    <div className="text-xs font-mono font-semibold text-[#2563EB] dark:text-blue-400">
+                    <div className="text-xs font-mono font-semibold text-[#1B6B4F] dark:text-blue-400">
                       {activeAssessmentName}
                     </div>
                   )}
@@ -368,10 +368,10 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC] dark:bg-slate-950/60">
+                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F5F7F5] dark:bg-slate-950/60">
                   {/* Welcome Bubble */}
                   <div className="rounded-2xl border border-blue-200/70 dark:border-blue-900/60 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-400">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#0F3D2E] dark:text-blue-400">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>{t('mindAiName')}</span>
                     </div>
@@ -386,7 +386,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                             key={prompt}
                             type="button"
                             onClick={() => void sendPrompt(prompt)}
-                            className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:border-[#2563EB] dark:hover:border-blue-500 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+                            className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:border-[#1B6B4F] dark:hover:border-blue-500 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
                           >
                             {prompt}
                           </button>
@@ -406,7 +406,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                         <div
                           className={`max-w-[88%] rounded-2xl px-4 py-3 ${
                             isUser
-                              ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm'
+                              ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white text-sm'
                               : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 shadow-xs'
                           }`}
                         >
@@ -438,7 +438,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                   {loading && (
                     <div className="flex justify-start">
                       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                        <BrainCircuit className="w-4 h-4 text-[#2563EB] animate-spin" />
+                        <BrainCircuit className="w-4 h-4 text-[#1B6B4F] animate-spin" />
                         <span>{t('mindAiThinking')}</span>
                       </div>
                     </div>
@@ -471,12 +471,12 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                         }
                       }}
                       placeholder={t('mindAiPlaceholder')}
-                      className="flex-1 resize-none px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="flex-1 resize-none px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-[#1B6B4F]"
                     />
                     <button
                       type="submit"
                       disabled={!input.trim() || loading}
-                      className="h-10 px-4 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 hover:opacity-95 transition-opacity"
+                      className="h-10 px-4 rounded-xl bg-[#0F3D2E] dark:bg-[#1B6B4F] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 hover:opacity-95 transition-opacity"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{t('mindAiSend')}</span>

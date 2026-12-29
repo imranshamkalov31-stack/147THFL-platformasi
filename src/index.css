@@ -1,25 +1,42 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Sober institutional shape: small radii, almost no shadow */
 @theme {
-  --font-display: 'Source Serif 4', Georgia, serif;
-  --font-sans: 'Source Sans 3', system-ui, sans-serif;
-  --radius-md: 0.125rem;
-  --radius-lg: 0.25rem;
-  --radius-xl: 0.25rem;
-  --radius-2xl: 0.375rem;
-  --radius-3xl: 0.375rem;
-  --shadow-sm: none;
-  --shadow-lg: 0 1px 3px rgb(0 0 0 / 0.08);
-  --shadow-xl: 0 4px 12px rgb(0 0 0 / 0.1);
-  --shadow-2xl: 0 8px 24px rgb(0 0 0 / 0.14);
+  --font-sans: 'Fira Sans', system-ui, sans-serif;
+  --font-display: 'Fira Sans Condensed', 'Fira Sans', sans-serif;
+  --color-blue-50: #eef7f2;
+  --color-blue-100: #d6ece0;
+  --color-blue-200: #aedac3;
+  --color-blue-300: #7cc0a0;
+  --color-blue-400: #4ba07d;
+  --color-blue-500: #2a8464;
+  --color-blue-600: #1b6b4f;
+  --color-blue-700: #155640;
+  --color-blue-800: #114533;
+  --color-blue-900: #0f3d2e;
+  --color-blue-950: #07211a;
+  --color-indigo-50: #eef7f2;
+  --color-indigo-100: #d6ece0;
+  --color-indigo-200: #aedac3;
+  --color-indigo-300: #7cc0a0;
+  --color-indigo-400: #4ba07d;
+  --color-indigo-500: #2a8464;
+  --color-indigo-600: #1b6b4f;
+  --color-indigo-700: #155640;
+  --color-indigo-800: #114533;
+  --color-indigo-900: #0f3d2e;
+  --color-indigo-950: #07211a;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
 }
 
 @layer base {
   :root {
-    --font-display: 'Source Serif 4', Georgia, serif;
-    --font-sans: 'Source Sans 3', system-ui, sans-serif;
+    --font-display: 'Fira Sans Condensed', sans-serif;
+    --font-sans: 'Fira Sans', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
   }
 

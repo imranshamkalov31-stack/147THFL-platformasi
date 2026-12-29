@@ -63,8 +63,8 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
-            <ClipboardList className="w-6 h-6 text-[#2563EB]" />
+          <h1 className="font-display text-2xl font-bold text-[#101412] dark:text-white flex items-center gap-2">
+            <ClipboardList className="w-6 h-6 text-[#1B6B4F]" />
             <span>
               {child.fullName} — {tr(lang, 'Ev tapşırıqları izləmə', 'Контроль домашних заданий', 'Homework tracker')}
             </span>
@@ -158,7 +158,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-semibold text-[#2563EB] dark:text-blue-400">
+                      <span className="font-semibold text-[#1B6B4F] dark:text-blue-400">
                         {localizeSubject(hw.subject, lang)}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -168,7 +168,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                         {tr(lang, 'Son təhvil:', 'Срок сдачи:', 'Due:')} {hw.dueDate}
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-base text-[#0F172A] dark:text-white">
+                    <h3 className="font-display font-bold text-base text-[#101412] dark:text-white">
                       {hw.title}
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -178,7 +178,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {sub?.grade !== null && sub?.grade !== undefined && (
-                      <span className="px-2.5 py-1.5 rounded-xl bg-blue-500/12 text-[#1E3A8A] dark:text-blue-300 font-mono font-bold text-xs">
+                      <span className="px-2.5 py-1.5 rounded-xl bg-blue-500/12 text-[#0F3D2E] dark:text-blue-300 font-mono font-bold text-xs">
                         {tr(lang, 'Bal:', 'Балл:', 'Score:')} {sub.grade}/100
                       </span>
                     )}
@@ -207,8 +207,8 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                   </div>
                 </div>
                 {sub?.teacherFeedback && (
-                  <div className="rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs text-slate-600 dark:text-slate-300">
-                    <span className="font-semibold text-[#2563EB] dark:text-blue-400">
+                  <div className="rounded-xl bg-[#F5F7F5] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs text-slate-600 dark:text-slate-300">
+                    <span className="font-semibold text-[#1B6B4F] dark:text-blue-400">
                       {tr(lang, 'Müəllim rəyi:', 'Комментарий учителя:', 'Teacher feedback:')}{' '}
                     </span>
                     {sub.teacherFeedback}

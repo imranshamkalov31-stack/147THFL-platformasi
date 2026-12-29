@@ -106,21 +106,21 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       return {
         title: currentUser ? t('cabinetAdmin') : t('brandShort'),
         Icon: ShieldCheck,
-        badgeCls: 'from-[#0F172A] to-[#1E3A8A] dark:from-[#1E3A8A] dark:to-[#2563EB]',
+        badgeCls: 'from-[#101412] to-[#0F3D2E] dark:from-[#0F3D2E] dark:to-[#1B6B4F]',
       };
     }
     if (currentUser.role === 'teacher') {
       return {
         title: t('cabinetTeacher'),
         Icon: BookOpenCheck,
-        badgeCls: 'from-[#1E3A8A] to-[#2563EB]',
+        badgeCls: 'from-[#0F3D2E] to-[#1B6B4F]',
       };
     }
     if (currentUser.role === 'student') {
       return {
         title: t('cabinetStudent'),
         Icon: GraduationCap,
-        badgeCls: 'from-[#2563EB] to-[#0284C7]',
+        badgeCls: 'from-[#1B6B4F] to-[#0284C7]',
       };
     }
     return {
@@ -144,7 +144,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const unreadCount = userNotifications.filter((n) => !n.read).length;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100 flex">
+    <div className="min-h-screen bg-[#F5F7F5] dark:bg-[#0B100E] text-[#101412] dark:text-slate-100 flex">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`no-print hidden lg:flex flex-col h-screen sticky top-0 overflow-hidden border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all duration-200 shrink-0 ${
@@ -159,7 +159,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <CabinetIcon className="w-4 h-4" />
             </div>
             {!collapsed && (
-              <span className="font-bold text-sm text-[#0F172A] dark:text-white truncate">
+              <span className="font-bold text-sm text-[#101412] dark:text-white truncate">
                 {cabinetMeta.title}
               </span>
             )}
@@ -207,7 +207,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   title={collapsed ? item.label : undefined}
                   className={`cursor-pointer w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                     active
-                      ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white shadow-xs'
+                      ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   } ${collapsed ? 'justify-center px-0' : ''}`}
                 >
@@ -219,8 +219,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     <span
                       className={`min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
                         active
-                          ? 'bg-white text-[#1E3A8A]'
-                          : 'bg-[#2563EB] text-white'
+                          ? 'bg-white text-[#0F3D2E]'
+                          : 'bg-[#1B6B4F] text-white'
                       }`}
                     >
                       {badgeCount}
@@ -259,7 +259,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="no-print h-16 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="no-print h-16 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -270,7 +270,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <Menu className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <div className="font-bold text-sm sm:text-base text-[#0F172A] dark:text-white truncate">
+              <div className="font-bold text-sm sm:text-base text-[#101412] dark:text-white truncate">
                 {currentUser?.fullName}
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -294,7 +294,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 isAssessmentLockActive
                   ? 'border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 cursor-not-allowed opacity-80'
-                  : 'bg-[#1E3A8A] text-white shadow-xs hover:opacity-95'
+                  : 'bg-gradient-to-r from-[#0F3D2E] to-[#1B6B4F] text-white shadow-xs hover:opacity-95'
               }`}
             >
               {isAssessmentLockActive ? (
@@ -320,7 +320,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   onClick={() => setLang(code)}
                   className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
                     lang === code
-                      ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                      ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -357,7 +357,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#2563EB] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1B6B4F] text-white text-[10px] font-bold flex items-center justify-center">
                     {unreadCount}
                   </span>
                 )}
@@ -372,7 +372,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     <button
                       type="button"
                       onClick={markAllNotificationsRead}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6B4F] dark:text-blue-400 hover:underline"
                     >
                       <CheckCheck className="w-3.5 h-3.5" />
                       {t('markAllRead')}
@@ -394,7 +394,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[#0F172A] dark:text-white">
+                            <span className="text-xs font-bold text-[#101412] dark:text-white">
                               {n.title}
                             </span>
                             <span className="text-xs text-slate-500 dark:text-slate-400 shrink-0">
@@ -462,7 +462,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       >
                         <CabinetIcon className="w-4 h-4" />
                       </div>
-                      <span className="font-bold text-sm text-[#0F172A] dark:text-white truncate">
+                      <span className="font-bold text-sm text-[#101412] dark:text-white truncate">
                         {cabinetMeta.title}
                       </span>
                     </div>
@@ -505,7 +505,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                             }}
                             className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium ${
                               active
-                                ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                                ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
                                 : 'text-slate-700 dark:text-slate-300'
                             }`}
                           >
@@ -517,8 +517,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                               <span
                                 className={`min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
                                   active
-                                    ? 'bg-white text-[#1E3A8A]'
-                                    : 'bg-[#2563EB] text-white'
+                                    ? 'bg-white text-[#0F3D2E]'
+                                    : 'bg-[#1B6B4F] text-white'
                                 }`}
                               >
                                 {badgeCount}
@@ -539,7 +539,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                         onClick={() => setLang(code)}
                         className={`cursor-pointer flex-1 py-1.5 rounded-lg text-xs font-bold uppercase border ${
                           lang === code
-                            ? 'bg-[#1E3A8A] dark:bg-[#2563EB] border-transparent text-white'
+                            ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] border-transparent text-white'
                             : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
                         }`}
                       >

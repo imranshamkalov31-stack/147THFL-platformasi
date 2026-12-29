@@ -97,7 +97,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
       onClick={onClose}
     >
       <div
@@ -106,7 +106,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
       >
         {/* Top Modal Controls */}
         <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="font-display font-bold text-sm sm:text-base text-[#0F172A] dark:text-white">
+          <div className="font-display font-bold text-sm sm:text-base text-[#101412] dark:text-white">
             {t('transcriptBtn')} · {student.fullName}
           </div>
           <div className="flex items-center gap-2">
@@ -121,7 +121,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{t('printPdf')}</span>
@@ -141,17 +141,17 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
         <div className="overflow-y-auto p-4 sm:p-8 bg-slate-100/70 dark:bg-slate-950/60">
           <div
             id="printable-transcript-sheet"
-            className="bg-white text-[#0F172A] rounded-xl border border-slate-300 p-6 sm:p-10 shadow-xs space-y-6"
+            className="bg-white text-[#101412] rounded-xl border border-slate-300 p-6 sm:p-10 shadow-xs space-y-6"
           >
             {/* Official Letterhead */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-[#1E3A8A]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-[#0F3D2E]">
               <div className="flex items-center gap-4">
                 <SchoolEmblem size="lg" />
                 <div>
                   <div className="text-xs font-semibold text-slate-600 tracking-wide">
                     {t('ministryName')}
                   </div>
-                  <h2 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] mt-0.5">
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-[#101412] mt-0.5">
                     147 THFL — {t('transcriptTitle')}
                   </h2>
                   <div className="text-xs text-slate-600 mt-0.5">
@@ -163,7 +163,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
               <div className="text-left sm:text-right font-mono tabular-nums text-xs text-slate-600 space-y-0.5 shrink-0">
                 <div>
                   {t('transcriptDocNo')}:{' '}
-                  <span className="font-bold text-[#0F172A]">{docNumber}</span>
+                  <span className="font-bold text-[#101412]">{docNumber}</span>
                 </div>
                 <div>2026-12-09 · {tr(lang, 'Bakı', 'Баку', 'Baku')}</div>
               </div>
@@ -173,20 +173,20 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 px-4 rounded-xl bg-slate-50 border border-slate-200 text-xs">
               <div>
                 <div className="text-slate-500">{tr(lang, 'Şagird', 'Ученик', 'Student')}</div>
-                <div className="font-display font-bold text-sm text-[#0F172A] mt-0.5">
+                <div className="font-display font-bold text-sm text-[#101412] mt-0.5">
                   {student.fullName}
                 </div>
               </div>
               <div>
                 <div className="text-slate-500">{tr(lang, 'Sinif', 'Класс', 'Class')}</div>
-                <div className="font-bold text-sm text-[#0F172A] mt-0.5">
+                <div className="font-bold text-sm text-[#101412] mt-0.5">
                   {studentClass?.name || '—'} ·{' '}
                   {studentClass?.section === 'Rus' ? t('ruSection') : t('azSection')}
                 </div>
               </div>
               <div>
                 <div className="text-slate-500">{t('previewGpa')}</div>
-                <div className="font-mono tabular-nums font-bold text-base text-[#1E3A8A] mt-0.5">
+                <div className="font-mono tabular-nums font-bold text-base text-[#0F3D2E] mt-0.5">
                   {gpa.toFixed(2)} / 5.00
                 </div>
               </div>
@@ -202,7 +202,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-[#1E3A8A] text-white text-xs">
+                  <tr className="bg-[#0F3D2E] text-white text-xs">
                     <th className="py-3 px-4 font-semibold">{t('transcriptSubject')}</th>
                     <th className="py-3 px-3 font-semibold">{t('transcriptDaily')}</th>
                     <th className="py-3 px-3 font-semibold">KSQ</th>
@@ -237,7 +237,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
                           key={rec.id}
                           className={idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}
                         >
-                          <td className="py-2.5 px-4 font-semibold text-[#0F172A]">
+                          <td className="py-2.5 px-4 font-semibold text-[#101412]">
                             {localizeSubject(rec.subject, lang)}
                           </td>
                           <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-slate-600">
@@ -254,7 +254,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
                           <td className="py-2.5 px-3 font-mono tabular-nums text-right">
                             {rec.bsq !== null ? rec.bsq : '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-right font-bold text-[#0F172A]">
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-right font-bold text-[#101412]">
                             {sem !== null ? sem.toFixed(1) : '—'}
                           </td>
                           <td className="py-2.5 px-4 text-center">
@@ -291,7 +291,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
             <div className="pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-6 items-center">
               <div className="text-xs space-y-2">
                 <div className="text-slate-500">{t('transcriptDirector')}</div>
-                <div className="font-display font-bold text-sm text-[#0F172A]">
+                <div className="font-display font-bold text-sm text-[#101412]">
                   {director?.fullName || 'Kəmalə Şahmirova'}
                 </div>
                 <div className="w-36 border-b border-slate-400 pt-2" />
@@ -299,7 +299,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
 
               <div className="text-xs space-y-2">
                 <div className="text-slate-500">{t('transcriptHomeroom')}</div>
-                <div className="font-display font-bold text-sm text-[#0F172A]">
+                <div className="font-display font-bold text-sm text-[#101412]">
                   {homeroomTeacher?.fullName || 'Quliyeva Sevinc'}
                 </div>
                 <div className="w-36 border-b border-slate-400 pt-2" />
@@ -307,7 +307,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
 
               {/* Vector Stamp / Seal */}
               <div className="flex sm:justify-end">
-                <div className="w-28 h-28 rounded-full border-2 border-[#1E3A8A]/70 flex flex-col items-center justify-center text-center p-2 text-[#1E3A8A] rotate-[-6deg] select-none bg-blue-50/30">
+                <div className="w-28 h-28 rounded-full border-2 border-[#0F3D2E]/70 flex flex-col items-center justify-center text-center p-2 text-[#0F3D2E] rotate-[-6deg] select-none bg-blue-50/30">
                   <div className="text-[8px] font-bold tracking-wide leading-tight">
                     {tr(lang, 'Azərbaycan Respublikası', 'Азербайджанская Республика', 'Republic of Azerbaijan')}
                   </div>

@@ -276,7 +276,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
           <div className="text-xs text-slate-500 flex items-center gap-1.5">
-            <Video className="w-3.5 h-3.5 text-[#2563EB]" />
+            <Video className="w-3.5 h-3.5 text-[#1B6B4F]" />
             <span>{tr(lang, 'Ümumi qeydlər', 'Всего записей', 'Total recordings')}</span>
           </div>
           <div className="font-mono tabular-nums text-2xl font-bold mt-1">{recordings.length}</div>
@@ -324,13 +324,13 @@ export const ProctoringRecordingsPanel: React.FC = () => {
               'Поиск ученика, экзамена или предмета...',
               'Search student, exam, or subject...'
             )}
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-xs"
           />
         </div>
         <select
           value={classFilter}
           onChange={(e) => setClassFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-xs font-semibold"
         >
           <option value="ALL">{tr(lang, 'Bütün siniflər', 'Все классы', 'All classes')}</option>
           {state.classes.map((c) => (
@@ -342,7 +342,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as 'ALL' | 'KSQ' | 'BSQ' | 'Practice')}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-xs font-semibold"
         >
           <option value="ALL">{tr(lang, 'Bütün növlər', 'Все типы', 'All types')}</option>
           <option value="KSQ">KSQ</option>
@@ -378,7 +378,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
       ) : (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F8FAFC] dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-xs">
+            <thead className="bg-[#F5F7F5] dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-xs">
               <tr>
                 <th className="py-3 px-4 font-bold">{tr(lang, 'Şagird / Sinif', 'Ученик / Класс', 'Student / Class')}</th>
                 <th className="py-3 px-4 font-bold">{tr(lang, 'İmtahan', 'Экзамен', 'Exam')}</th>
@@ -395,12 +395,12 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                 return (
                   <tr key={rec.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-[#0F172A] dark:text-white">{rec.studentName}</div>
+                      <div className="font-bold text-[#101412] dark:text-white">{rec.studentName}</div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">{rec.className}</div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold max-w-[240px] truncate">{rec.quizTitle}</div>
-                      <div className="text-xs text-[#2563EB] dark:text-blue-400 font-mono">
+                      <div className="text-xs text-[#1B6B4F] dark:text-blue-400 font-mono">
                         {rec.assessmentType} · {localizeSubject(rec.subject, lang)}
                       </div>
                     </td>
@@ -438,7 +438,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setActiveRec(rec)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white text-xs font-semibold hover:opacity-95"
                             >
                               <Play className="w-3 h-3" />
                               <span>{tr(lang, 'İzlə', 'Смотреть', 'Watch')}</span>
@@ -495,7 +495,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
       {/* Playback Modal */}
       {activeRec && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setActiveRec(null)}
         >
           <div
@@ -504,7 +504,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-display font-bold text-lg text-[#0F172A] dark:text-white">
+                <h3 className="font-display font-bold text-lg text-[#101412] dark:text-white">
                   {activeRec.studentName} · {activeRec.className}
                 </h3>
                 <p className="text-xs text-slate-500">

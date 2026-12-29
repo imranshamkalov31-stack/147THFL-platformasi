@@ -61,8 +61,8 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
-            <CalendarClock className="w-5 h-5 text-[#2563EB]" />
+          <h2 className="font-display text-xl font-bold text-[#101412] dark:text-white flex items-center gap-2">
+            <CalendarClock className="w-5 h-5 text-[#1B6B4F]" />
             <span>{tr(lang, 'Valideyn müraciətləri və təcili elanlar', 'Обращения родителей и срочные объявления', 'Parent appeals & urgent broadcasts')}</span>
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -81,7 +81,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
             onClick={() => setSubTab('appeals')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'appeals'
-                ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -92,7 +92,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
             onClick={() => setSubTab('broadcast')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'broadcast'
-                ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -139,7 +139,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="text-xs text-slate-500">
-                        <strong className="text-[#0F172A] dark:text-white">{app.parentName}</strong> ·{' '}
+                        <strong className="text-[#101412] dark:text-white">{app.parentName}</strong> ·{' '}
                         {tr(lang, 'Şagird:', 'Ученик:', 'Student:')} {app.studentName} ·{' '}
                         <span className="font-mono">
                           {app.preferredDate} {app.preferredTime}
@@ -165,7 +165,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                   <p className="text-sm text-slate-600 dark:text-slate-300">{app.notes}</p>
 
                   {app.directorReply && (
-                    <div className="rounded-xl bg-blue-500/10 px-3.5 py-2 text-xs text-[#1E3A8A] dark:text-blue-300">
+                    <div className="rounded-xl bg-blue-500/10 px-3.5 py-2 text-xs text-[#0F3D2E] dark:text-blue-300">
                       {tr(lang, 'Cavabınız:', 'Ваш ответ:', 'Your reply:')} {app.directorReply}
                     </div>
                   )}
@@ -178,7 +178,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                         setReplyDrafts((p) => ({ ...p, [app.id]: e.target.value }))
                       }
                       placeholder={tr(lang, 'Görüş tarixi və ya cavab qeydi...', 'Дата встречи или комментарий...', 'Meeting time or reply note...')}
-                      className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
+                      className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-xs"
                     />
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -203,7 +203,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                             replyDrafts[app.id] || app.directorReply || tr(lang, 'Görüş baş tutdu.', 'Встреча состоялась.', 'Meeting completed.')
                           )
                         }
-                        className="px-3 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold"
+                        className="px-3 py-2 rounded-xl bg-[#1B6B4F] text-white text-xs font-semibold"
                       >
                         {localizeStatus('Tamamlandı', lang)}
                       </button>
@@ -243,7 +243,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
               <select
                 value={scope}
                 onChange={(e) => setScope(e.target.value as 'all' | 'teachers' | 'class')}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm font-semibold"
               >
                 <option value="all">{tr(lang, 'Bütün məktəb (şagirdlər, müəllimlər, valideynlər)', 'Вся школа (ученики, учителя, родители)', 'Entire school (students, teachers, parents)')}</option>
                 <option value="teachers">{tr(lang, 'Yalnız müəllim heyəti', 'Только педагогический состав', 'Teaching staff only')}</option>
@@ -257,7 +257,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                 <select
                   value={classId}
                   onChange={(e) => setClassId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm font-semibold"
                 >
                   {state.classes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -276,7 +276,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={tr(lang, 'Məs: Sabahkı dərs cədvəli haqqında mühüm bildiriş', 'Напр.: Важное уведомление о расписании на завтра', 'e.g. Important update regarding tomorrow’s schedule')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -288,7 +288,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={tr(lang, 'Bütün istifadəçilərin bildiriş panelinə dərhal çatdırılacaq mətn...', 'Текст, который мгновенно появится в уведомлениях...', 'Text delivered immediately to recipients’ notification feed...')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -314,7 +314,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                 urgentHistory.map((n) => (
                   <div key={n.id} className="px-5 py-3.5 space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-[#0F172A] dark:text-white">
+                      <span className="font-bold text-[#101412] dark:text-white">
                         {n.title}
                       </span>
                       <span className="font-mono text-slate-500 dark:text-slate-400 shrink-0">{n.date}</span>

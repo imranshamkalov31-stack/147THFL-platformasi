@@ -339,15 +339,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
   const langs: AppLanguage[] = ['az', 'ru', 'en'];
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F8FAFC] dark:bg-[#0B1120]">
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F5F7F5] dark:bg-[#0B100E]">
       {/* LEFT SIDE: Anchored Login Form & Credentials */}
-      <div className="lg:col-span-5 xl:col-span-4 min-h-screen flex flex-col justify-between bg-white dark:bg-[#0F172A] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 px-6 py-8 sm:px-10 lg:px-9 xl:px-11">
+      <div className="lg:col-span-5 xl:col-span-4 min-h-screen flex flex-col justify-between bg-white dark:bg-[#101412] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 px-6 py-8 sm:px-10 lg:px-9 xl:px-11">
         {/* Top Navigation Row */}
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1E3A8A] dark:text-blue-400 hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F3D2E] dark:text-blue-400 hover:underline"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{t('backHome')}</span>
@@ -365,7 +365,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                 onClick={() => setLang(code)}
                 className={`px-2 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
                   lang === code
-                    ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
+                    ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -385,7 +385,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
           <div className="flex items-center gap-3.5">
             <SchoolEmblem size="md" />
             <div className="min-w-0">
-              <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+              <h1 className="font-display text-2xl font-bold text-[#101412] dark:text-white tracking-tight">
                 {t('loginTitle')}
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
@@ -415,7 +415,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                     'name.surname@147thfl.edu.az',
                     'name.surname@147thfl.edu.az'
                   )}
-                  className="login-clean-input w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/25 transition-all"
+                  className="login-clean-input w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm text-[#101412] placeholder:text-slate-400 focus:outline-none focus:border-[#1B6B4F] focus:ring-2 focus:ring-[#1B6B4F]/25 transition-all"
                 />
               </div>
             </div>
@@ -435,7 +435,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="login-clean-input w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/25 transition-all"
+                  className="login-clean-input w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm text-[#101412] placeholder:text-slate-400 focus:outline-none focus:border-[#1B6B4F] focus:ring-2 focus:ring-[#1B6B4F]/25 transition-all"
                 />
                 <button
                   type="button"
@@ -457,7 +457,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-xl bg-[#1E3A8A] hover:bg-[#172E6E] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white font-semibold text-sm transition-colors shadow-xs"
+              className="w-full py-3 rounded-xl bg-[#0F3D2E] hover:bg-[#172E6E] dark:bg-[#1B6B4F] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white font-semibold text-sm transition-colors shadow-xs"
             >
               {t('signInBtn')}
             </button>
@@ -468,7 +468,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <UserCheck className="w-3.5 h-3.5 text-[#1B6B4F]" />
                   {t('demoLoginTitle')}
                 </span>
               </div>
@@ -480,9 +480,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                     type="button"
                     disabled={submitting}
                     onClick={() => void quickLogin(btn.role)}
-                    className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#2563EB] dark:hover:border-blue-500 disabled:opacity-60 bg-slate-50/60 dark:bg-slate-950 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 transition-all"
+                    className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#1B6B4F] dark:hover:border-blue-500 disabled:opacity-60 bg-slate-50/60 dark:bg-slate-950 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 transition-all"
                   >
-                    <div className="text-xs font-bold text-[#0F172A] dark:text-white">
+                    <div className="text-xs font-bold text-[#101412] dark:text-white">
                       {btn.label}
                     </div>
                     <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
@@ -496,7 +496,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
 
           {/* Concise Sign-in note */}
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 p-3.5 flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-            <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+            <ShieldCheck className="w-4 h-4 text-[#1B6B4F] shrink-0 mt-0.5" />
             <div className="space-y-1">
               <div>
                 <span className="font-semibold text-slate-900 dark:text-white">
@@ -524,7 +524,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
             target="_blank"
             rel="noopener noreferrer"
             title="https://one47thfl-platformasi-1.onrender.com"
-            className="text-[#1E3A8A] dark:text-blue-400 hover:underline max-w-full truncate"
+            className="text-[#0F3D2E] dark:text-blue-400 hover:underline max-w-full truncate"
           >
             https://one47thfl-platformasi-1.onrender.com
           </a>
@@ -651,7 +651,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                   {currentSlide.metrics.map((metric) => (
                     <div
                       key={metric.label}
-                      className="rounded-xl border border-white/15 bg-white/[0.07] px-3 py-2.5"
+                      className="rounded-xl border border-white/15 bg-white/[0.07] backdrop-blur-xs px-3 py-2.5"
                     >
                       <div className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
                         {metric.value}

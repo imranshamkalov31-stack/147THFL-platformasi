@@ -63,8 +63,8 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
-            <Award className="w-6 h-6 text-[#2563EB]" />
+          <h1 className="font-display text-2xl font-bold text-[#101412] dark:text-white flex items-center gap-2">
+            <Award className="w-6 h-6 text-[#1B6B4F]" />
             <span>
               {child.fullName} — {tr(lang, 'Tərif, intizam və nailiyyətlər', 'Поощрения, дисциплина и достижения', 'Praise, discipline & achievements')}
             </span>
@@ -125,7 +125,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
           <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'Tamamlanmış onlayn testlər', 'Пройденные онлайн-тесты', 'Completed online quizzes')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#1E3A8A] dark:text-blue-400 mt-1">
+          <div className="font-mono tabular-nums text-2xl font-bold text-[#0F3D2E] dark:text-blue-400 mt-1">
             {quizAttempts.length}
           </div>
         </div>
@@ -228,7 +228,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                         {at.completedAt} · {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {at.grade5}
                       </div>
                     </div>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#2563EB] dark:text-blue-400 shrink-0">
+                    <span className="font-mono tabular-nums text-sm font-bold text-[#1B6B4F] dark:text-blue-400 shrink-0">
                       {at.percentage}% ({at.score}/{at.maxScore})
                     </span>
                   </div>
