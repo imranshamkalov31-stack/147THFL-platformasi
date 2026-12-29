@@ -12,7 +12,6 @@ import {
   Phone,
   Search,
   ShieldCheck,
-  Users,
   X,
 } from 'lucide-react';
 import { useSchool } from '../context/SchoolContext';
@@ -96,10 +95,10 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
       onClick: onOpenPortal,
     },
     {
-      title: t('cabinetParent'),
-      meta: tr(lang, 'İzləmə və idarəetmə', 'Контроль и управление', 'Tracking & management'),
-      desc: t('cabinetParentDesc'),
-      icon: Users,
+      title: t('cabinetAdmin'),
+      meta: tr(lang, 'İdarəetmə və nəzarət', 'Управление и контроль', 'Management & oversight'),
+      desc: t('cabinetAdminDesc'),
+      icon: ShieldCheck,
       cardBg: 'bg-[#E8F3FE] dark:bg-[#1A293B]',
       iconBlock: 'bg-[#3B82F6] text-white',
       arrowBtn: 'bg-[#3B82F6] hover:bg-[#2563EB] text-white',
@@ -160,33 +159,6 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 <span>{t('viewTimetable')}</span>
               </button>
             </div>
-
-            <div className="flex items-center gap-6 pt-3 border-t border-[#EEF0F6] dark:border-[#28324A]">
-              <div>
-                <div className="font-display text-xl font-extrabold text-[#1F2430] dark:text-white font-mono">
-                  1450+
-                </div>
-                <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
-                  {t('statStudents')}
-                </div>
-              </div>
-              <div>
-                <div className="font-display text-xl font-extrabold text-[#1F2430] dark:text-white font-mono">
-                  98%
-                </div>
-                <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
-                  {t('statAdmission')}
-                </div>
-              </div>
-              <div>
-                <div className="font-display text-xl font-extrabold text-[#5B6CF9] dark:text-indigo-300 font-mono">
-                  AZ / RU
-                </div>
-                <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
-                  {tr(lang, 'Bölmələr', 'Сектора', 'Sections')}
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Right: 3 Pastel Vertical Cards */}
@@ -231,7 +203,15 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
           </div>
         </section>
 
-        {/* LOWER 2-COLUMN SECTION: NEWS LIST ("My Courses" style) + LIVE BELL & HONORS */}
+        {/* LIVE BELL SECTION ABOVE NEWS */}
+        <section id="bell" className="pt-2 border-t border-[#EEF0F6] dark:border-[#28324A] space-y-3">
+          <h2 className="font-display text-lg font-extrabold text-[#1F2430] dark:text-white">
+            {tr(lang, 'Canlı zəng cədvəli', 'Расписание звонков', 'Live Bell Status')}
+          </h2>
+          <LiveBellWidget />
+        </section>
+
+        {/* LOWER 2-COLUMN SECTION: NEWS LIST ("My Courses" style) + HONORS */}
         <div className="grid lg:grid-cols-12 gap-8 items-start pt-2 border-t border-[#EEF0F6] dark:border-[#28324A]">
           {/* Left: News & Announcements clean horizontal list */}
           <section id="news" className="lg:col-span-8 space-y-5">
@@ -358,15 +338,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             )}
           </section>
 
-          {/* Right Rail: Live Bell Ring Card + Honors Stack + Admin Card */}
+          {/* Right Rail: Honors Stack */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="space-y-3">
-              <h3 className="font-display text-lg font-extrabold text-[#1F2430] dark:text-white">
-                {tr(lang, 'Canlı zəng cədvəli', 'Расписание звонков', 'Live Bell Status')}
-              </h3>
-              <LiveBellWidget />
-            </div>
-
             {/* Honors Stack */}
             <section id="honors" className="space-y-3">
               <div className="flex items-center justify-between">
@@ -406,26 +379,6 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 </div>
               )}
             </section>
-
-            {/* Director / Admin quick card */}
-            <button
-              type="button"
-              onClick={onOpenPortal}
-              className="w-full text-left rounded-2xl bg-[#E6F7F0] dark:bg-emerald-950/40 p-4 flex items-center gap-3 hover:opacity-95 transition-opacity"
-            >
-              <div className="h-10 w-10 rounded-2xl bg-[#10B981] text-white flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold text-[#1F2430] dark:text-white truncate">
-                  {t('cabinetAdmin')}
-                </div>
-                <div className="text-[11px] text-[#4B6B5E] dark:text-emerald-200/80 truncate">
-                  {t('cabinetAdminDesc')}
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-[#10B981] shrink-0" />
-            </button>
           </div>
         </div>
 

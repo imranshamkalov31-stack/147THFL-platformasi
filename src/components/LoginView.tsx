@@ -3,7 +3,6 @@ import { ArrowLeft, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { useSchool } from '../context/SchoolContext';
 import { AppLanguage } from '../i18n/translations';
 import { UserRole } from '../types/school';
-import { SchoolEmblem } from './MotionPrimitives';
 import { sanitizePlainText } from '../utils/sanitize';
 import { tr } from '../i18n/localize';
 
@@ -67,14 +66,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
               <ArrowLeft className="size-4" />
               <span>{t('backHome')}</span>
             </button>
-            <SchoolEmblem size="sm" />
           </div>
 
           {/* Clean Flat Soft Academy SVG Illustration */}
-          <div className="py-2 flex items-center justify-center">
+          <div className="py-1 flex items-center justify-center">
             <svg
               viewBox="0 0 320 230"
-              className="w-full max-w-[280px] h-auto"
+              className="w-full max-w-[360px] h-auto"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
@@ -121,7 +119,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
 
           <div className="space-y-1.5">
             <h1 className="font-display text-2xl font-extrabold text-[#1F2430] dark:text-white leading-tight">
-              147 THFL
+              {tr(lang, 'Elektron kabinet', 'Электронный кабинет', 'Electronic Cabinet')}
             </h1>
             <p className="text-xs sm:text-sm text-[#636B82] dark:text-slate-300 leading-relaxed">
               {tr(
