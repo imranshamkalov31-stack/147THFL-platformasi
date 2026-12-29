@@ -162,7 +162,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
       {/* Header & Class Selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#112127] dark:text-white flex items-center gap-2.5">
+          <h1 className="font-display text-2xl font-bold text-foreground dark:text-white flex items-center gap-2.5">
             <ShieldAlert className="w-6 h-6 text-amber-500 shrink-0" />
             <span>{t('riskTitle')}</span>
           </h1>
@@ -176,7 +176,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             <select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-[#112127] dark:text-white"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-foreground dark:text-white"
             >
               <option value="ALL">{t('riskAll')} ({state.classes.length})</option>
               {state.classes.map((cls) => (
@@ -206,7 +206,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <AlertTriangle className="w-4 h-4 text-rose-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#112127] dark:text-white mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-foreground dark:text-white mt-2">
             {counts.critical}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -229,7 +229,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <TrendingDown className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#112127] dark:text-white mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-foreground dark:text-white mt-2">
             {counts.watch}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -252,7 +252,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#112127] dark:text-white mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-foreground dark:text-white mt-2">
             {counts.stable}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -277,7 +277,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             onClick={() => setRiskFilter(tab.id)}
             className={`px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
               riskFilter === tab.id
-                ? 'bg-[#10323C] dark:bg-[#1C5C6C] border-[#10323C] dark:border-[#1C5C6C] text-white'
+                ? 'bg-primary dark:bg-primary border-primary dark:border-primary text-white'
                 : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
@@ -321,7 +321,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
               >
                 <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-display font-bold text-base text-[#112127] dark:text-white">
+                    <span className="font-display font-bold text-base text-foreground dark:text-white">
                       {rep.student.fullName}
                     </span>
                     <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -341,7 +341,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
                         className={
                           rep.gpa > 0 && rep.gpa < 3.2
                             ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-[#10323C] dark:text-blue-400'
+                            : 'text-primary dark:text-blue-400'
                         }
                       >
                         {rep.gpa > 0 ? rep.gpa.toFixed(2) : '—'}
@@ -401,7 +401,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setTranscriptStudent(rep.student)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#10323C] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-primary dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>{t('riskOpenTabel')}</span>

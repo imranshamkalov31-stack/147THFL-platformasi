@@ -148,7 +148,7 @@ export const MessagingCenter: React.FC = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#112127] dark:text-white">
+        <h1 className="font-display text-2xl font-bold text-foreground dark:text-white">
           {t('chatTitle')}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -167,7 +167,7 @@ export const MessagingCenter: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('chatSearchPlaceholder')}
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#1C5C6C]"
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-background dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
           </div>
@@ -195,7 +195,7 @@ export const MessagingCenter: React.FC = () => {
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-sm text-[#112127] dark:text-white truncate">
+                      <div className="font-semibold text-sm text-foreground dark:text-white truncate">
                         {item.user.fullName}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -209,7 +209,7 @@ export const MessagingCenter: React.FC = () => {
                       )}
                     </div>
                     {item.unread > 0 && (
-                      <span className="min-w-[20px] h-5 px-1.5 rounded-md bg-[#1C5C6C] text-white font-mono tabular-nums text-[11px] font-bold flex items-center justify-center shrink-0">
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-md bg-primary text-white font-mono tabular-nums text-[11px] font-bold flex items-center justify-center shrink-0">
                         {item.unread}
                       </span>
                     )}
@@ -226,7 +226,7 @@ export const MessagingCenter: React.FC = () => {
             <>
               <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-display font-bold text-base text-[#112127] dark:text-white">
+                  <div className="font-display font-bold text-base text-foreground dark:text-white">
                     {activeContact.user.fullName}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -235,7 +235,7 @@ export const MessagingCenter: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex-1 p-5 space-y-3 overflow-y-auto max-h-[380px] bg-[#F4F5F6]/60 dark:bg-slate-950/40">
+              <div className="flex-1 p-5 space-y-3 overflow-y-auto max-h-[380px] bg-background/60 dark:bg-slate-950/40">
                 {conversation.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center py-12 text-slate-400">
                     <MessageSquare className="w-8 h-8 mb-2 opacity-60" />
@@ -259,14 +259,14 @@ export const MessagingCenter: React.FC = () => {
                         <div
                           className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-2xs ${
                             isMine
-                              ? 'bg-[#10323C] dark:bg-[#1C5C6C] text-white rounded-br-sm'
-                              : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#112127] dark:text-slate-100 rounded-bl-sm'
+                              ? 'bg-primary dark:bg-primary text-white rounded-br-sm'
+                              : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-foreground dark:text-slate-100 rounded-bl-sm'
                           }`}
                         >
                           {m.studentName && (
                             <div
                               className={`text-[11px] font-semibold mb-1 ${
-                                isMine ? 'text-blue-200' : 'text-[#1C5C6C] dark:text-blue-400'
+                                isMine ? 'text-blue-200' : 'text-primary dark:text-blue-400'
                               }`}
                             >
                               {t('chatParentStudentPrefix')} {m.studentName}
@@ -278,7 +278,7 @@ export const MessagingCenter: React.FC = () => {
                           <span>{m.createdAt}</span>
                           {isMine &&
                             (m.readByRecipient ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-[#1C5C6C]" />
+                              <CheckCheck className="w-3.5 h-3.5 text-primary" />
                             ) : (
                               <Check className="w-3.5 h-3.5" />
                             ))}
@@ -299,12 +299,12 @@ export const MessagingCenter: React.FC = () => {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={t('chatInputPlaceholder')}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-[#1C5C6C]"
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-background dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <button
                   type="submit"
                   disabled={!draft.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] disabled:opacity-50 text-white text-sm font-semibold transition-colors shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary dark:bg-primary disabled:opacity-50 text-white text-sm font-semibold transition-colors shrink-0"
                 >
                   <Send className="w-4 h-4" />
                   <span className="hidden sm:inline">{t('sendBtn')}</span>

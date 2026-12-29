@@ -61,7 +61,7 @@ export const PWAInstallButton: React.FC = () => {
         type="button"
         onClick={handleInstall}
         title={tr(lang, 'Tətbiqi quraşdır', 'Установить приложение', 'Install app')}
-        className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/50 text-[#10323C] dark:text-blue-300 text-xs font-semibold hover:bg-[#10323C] hover:text-white dark:hover:bg-[#1C5C6C] dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+        className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent sm:inline-flex"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span>{tr(lang, 'Tətbiqi yüklə', 'Установить', 'Install App')}</span>
@@ -76,7 +76,7 @@ export const PWAInstallButton: React.FC = () => {
           type="button"
           onClick={() => setShowIOSGuide(true)}
           title={tr(lang, 'Ana ekrana əlavə et', 'Добавить на экран «Домой»', 'Add to Home Screen')}
-          className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+          className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline">
@@ -90,11 +90,11 @@ export const PWAInstallButton: React.FC = () => {
             onClick={() => setShowIOSGuide(false)}
           >
             <div
-              className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl space-y-3"
+              className="w-full max-w-sm space-y-3 rounded-xl border border-border bg-card p-5 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-[#112127] dark:text-white">
+                <h3 className="font-display text-base font-bold text-foreground dark:text-white">
                   {tr(lang, 'iPhone / iPad üçün quraşdırma', 'Установка на iPhone / iPad', 'Install on iPhone / iPad')}
                 </h3>
                 <button
@@ -113,7 +113,7 @@ export const PWAInstallButton: React.FC = () => {
                   '1. Tap the Share button in the Safari toolbar.\n2. Scroll down and tap Add to Home Screen.'
                 )}
               </p>
-              <div className="flex items-center gap-2 text-xs text-[#10323C] dark:text-blue-400 font-medium">
+              <div className="flex items-center gap-2 text-xs text-primary font-medium">
                 <Share className="w-4 h-4 shrink-0" />
                 <span>147 THFL Elektron Məktəb Portalı</span>
               </div>

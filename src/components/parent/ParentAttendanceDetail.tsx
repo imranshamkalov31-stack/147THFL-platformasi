@@ -59,8 +59,8 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#112127] dark:text-white flex items-center gap-2">
-          <Clock className="w-6 h-6 text-[#1C5C6C]" />
+        <h1 className="font-display text-2xl font-bold text-foreground dark:text-white flex items-center gap-2">
+          <Clock className="w-6 h-6 text-primary" />
           <span>
             {child.fullName} — {tr(lang, 'Davamiyyət tarixçəsi', 'История посещаемости', 'Attendance history')}
           </span>
@@ -97,7 +97,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="text-xs text-slate-500">{tr(lang, 'Ümumi davamiyyət', 'Общая посещаемость', 'Overall attendance')}</div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#10323C] dark:text-blue-400 mt-1">
+          <div className="font-mono tabular-nums text-2xl font-bold text-primary dark:text-blue-400 mt-1">
             {ratePct}%
           </div>
         </div>
@@ -117,13 +117,13 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={tr(lang, 'Fənn, tarix və ya səbəb...', 'Предмет, дата или причина...', 'Subject, date, or reason...')}
-                className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-xs w-44"
+                className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-background dark:bg-slate-950 text-xs w-44"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | AttendanceStatus)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-xs font-semibold"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-background dark:bg-slate-950 text-xs font-semibold"
             >
               <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
               <option value="present">{tr(lang, 'İştirak edir', 'Присутствует', 'Present')}</option>
@@ -148,7 +148,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
                   className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div>
-                    <div className="font-semibold text-sm text-[#112127] dark:text-white">
+                    <div className="font-semibold text-sm text-foreground dark:text-white">
                       {localizeSubject(att.subject, lang)} · {att.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                     </div>
                     <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
@@ -187,7 +187,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
                       <button
                         type="button"
                         onClick={() => onRequestExcuse(att.date, att.subject)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-[#10323C] dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-primary dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
                       >
                         <FilePlus2 className="w-3.5 h-3.5" />
                         <span>{tr(lang, 'İcazə ərizəsi yaz', 'Написать заявление', 'Write excuse note')}</span>

@@ -108,7 +108,7 @@ export const FeedbackWidget: React.FC = () => {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('feedbackBtn')}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-blue-200/80 dark:border-blue-800/70 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-3.5 py-2.5 text-xs font-semibold text-[#10323C] dark:text-blue-300 shadow-lg shadow-slate-900/10 dark:shadow-black/30 hover:bg-[#10323C] hover:text-white dark:hover:bg-[#1C5C6C] dark:hover:text-white hover:border-transparent transition-all duration-200 cursor-pointer"
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-blue-200/80 dark:border-blue-800/70 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-3.5 py-2.5 text-xs font-semibold text-primary dark:text-blue-300 shadow-lg shadow-slate-900/10 dark:shadow-black/30 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white hover:border-transparent transition-all duration-200 cursor-pointer"
       >
         <MessageSquarePlus className="w-4 h-4 shrink-0" />
         <span className="hidden sm:inline">{t('feedbackBtn')}</span>
@@ -128,13 +128,13 @@ export const FeedbackWidget: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#10323C] dark:text-blue-400 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-400 flex items-center justify-center shrink-0">
                   <MessageSquarePlus className="w-4 h-4" />
                 </div>
                 <div>
                   <h2
                     id="feedback-modal-title"
-                    className="font-display text-base font-bold text-[#112127] dark:text-white"
+                    className="font-display text-base font-bold text-foreground dark:text-white"
                   >
                     {t('feedbackModalTitle')}
                   </h2>
@@ -158,11 +158,11 @@ export const FeedbackWidget: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 text-xs">
                   <span className="text-slate-500 dark:text-slate-400">
                     {t('feedbackSendingAs')}:{' '}
-                    <strong className="text-[#112127] dark:text-white font-semibold">
+                    <strong className="text-foreground dark:text-white font-semibold">
                       {currentUser.fullName}
                     </strong>
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950 text-[#10323C] dark:text-blue-300 font-semibold">
+                  <span className="px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950 text-primary dark:text-blue-300 font-semibold">
                     {getRoleLabel(currentUser.role)}
                   </span>
                 </div>
@@ -178,7 +178,7 @@ export const FeedbackWidget: React.FC = () => {
                       onChange={(e) => setSenderName(e.target.value)}
                       maxLength={100}
                       placeholder={t('feedbackNamePlaceholder')}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-[#112127] dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-foreground dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     />
                   </div>
                   <div>
@@ -191,7 +191,7 @@ export const FeedbackWidget: React.FC = () => {
                       onChange={(e) => setSenderClass(e.target.value)}
                       maxLength={40}
                       placeholder={t('feedbackClassPlaceholder')}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-[#112127] dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-foreground dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     />
                   </div>
                 </div>
@@ -211,7 +211,7 @@ export const FeedbackWidget: React.FC = () => {
                         onClick={() => setCategory(value)}
                         className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                           active
-                            ? 'bg-[#10323C] dark:bg-[#1C5C6C] text-white border-transparent shadow-sm'
+                            ? 'bg-primary dark:bg-primary text-white border-transparent shadow-sm'
                             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                         }`}
                       >
@@ -242,7 +242,7 @@ export const FeedbackWidget: React.FC = () => {
                   rows={4}
                   required
                   placeholder={t('feedbackMessagePlaceholder')}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-[#112127] dark:text-white resize-y focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-foreground dark:text-white resize-y focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                 />
               </div>
 
@@ -264,7 +264,7 @@ export const FeedbackWidget: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary dark:bg-primary text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{submitting ? t('feedbackSendingBtn') : t('feedbackSendBtn')}</span>

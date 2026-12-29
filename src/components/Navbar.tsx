@@ -16,6 +16,8 @@ import {
 import { useSchool } from '../context/SchoolContext';
 import { AppLanguage } from '../i18n/translations';
 import { tr } from '../i18n/localize';
+import { cn } from '../lib/utils';
+import { buttonVariants } from './ui/button';
 import { SchoolEmblem } from './MotionPrimitives';
 import { PWAInstallButton } from './PWAInstallButton';
 import { getCabinetUrl, getPublicPath, PUBLIC_PATHS, PublicPage } from '../utils/routes';
@@ -28,6 +30,9 @@ interface NavbarProps {
   onNavigatePage: (page: PublicPage, sectionId?: string) => void;
   onOpenPortal: () => void;
 }
+
+const isPlainClick = (e: React.MouseEvent) =>
+  !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
 
 export const Navbar: React.FC<NavbarProps> = ({
   activePage,
@@ -51,9 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     item: (typeof navItems)[number]
   ) => {
     setMobileOpen(false);
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-      return;
-    }
+    if (!isPlainClick(e)) return;
     e.preventDefault();
     onNavigatePage(item.page, item.sectionId);
   };
@@ -64,48 +67,72 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const langs: AppLanguage[] = ['az', 'ru', 'en'];
 
+  const isItemActive = (item: (typeof navItems)[number]) =>
+    item.page === 'timetable'
+      ? activePage === 'timetable'
+      : activePage === 'home' && (activeSectionId || 'hero') === item.sectionId;
+
+  const roleIcon = (className: string) => {
+    if (!currentUser) return null;
+    switch (currentUser.role) {
+      case 'admin':
+        return <ShieldCheck className={className} />;
+      case 'teacher':
+        return <BookOpenCheck className={className} />;
+      case 'student':
+        return <GraduationCap className={className} />;
+      default:
+        return <Users className={className} />;
+    }
+  };
+
+  const onPortalClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    setMobileOpen(false);
+    if (!isPlainClick(e)) return;
+    e.preventDefault();
+    onOpenPortal();
+  };
+
   return (
     <header className="no-print sticky top-0 z-40 w-full">
-      {/* Official Institutional Top Utility Bar */}
-      <div className="bg-[#10323C] text-slate-200 border-b border-[#B08D57]/70">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-4 min-w-0">
-            <span className="font-medium text-slate-100 truncate">
-              {t('ministryName')}
-            </span>
-          </div>
+      {/* Institutional utility strip */}
+      <div className="border-b border-border bg-secondary">
+        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-4 px-4 text-xs text-muted-foreground sm:px-6 lg:px-8">
+          <span className="truncate font-medium text-foreground/80">{t('ministryName')}</span>
 
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex shrink-0 items-center gap-5">
             <a
               href="tel:+994124901470"
-              className="hidden md:inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"
+              className="hidden items-center gap-1.5 transition-colors hover:text-foreground md:inline-flex"
             >
-              <Phone className="w-3 h-3 text-[#C9A76E]" />
+              <Phone className="h-3 w-3" />
               <span className="font-mono">+994 12 490 14 70</span>
             </a>
             <a
               href="mailto:info@147thfl.edu.az"
-              className="hidden lg:inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"
+              className="hidden items-center gap-1.5 transition-colors hover:text-foreground lg:inline-flex"
             >
-              <Mail className="w-3 h-3 text-[#C9A76E]" />
+              <Mail className="h-3 w-3" />
               <span>info@147thfl.edu.az</span>
             </a>
 
             <div
               role="group"
               aria-label="Language"
-              className="inline-flex items-center divide-x divide-white/20"
+              className="inline-flex items-center gap-0.5"
             >
               {langs.map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setLang(code)}
-                  className={`px-2 py-0.5 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                  aria-pressed={lang === code}
+                  className={cn(
+                    'rounded px-2 py-0.5 text-xs font-medium uppercase tracking-wide transition-colors',
                     lang === code
-                      ? 'text-[#E0C289]'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
+                      ? 'bg-card text-foreground ring-1 ring-border'
+                      : 'hover:text-foreground'
+                  )}
                 >
                   {code}
                 </button>
@@ -115,25 +142,24 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Main Corporate Navigation Bar */}
-      <div className="corp-header-bar w-full">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
-          {/* Left: Official Emblem + Lyceum Name */}
+      {/* Main navigation */}
+      <div className="w-full border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             to={PUBLIC_PATHS.home}
             onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              if (!isPlainClick(e)) return;
               e.preventDefault();
               onNavigatePage('home', 'hero');
             }}
-            className="flex items-center gap-3 text-left shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10323C]"
+            className="flex shrink-0 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <SchoolEmblem size="md" />
             <div className="leading-tight">
-              <div className="font-display text-base sm:text-lg font-bold tracking-tight text-[#10323C] dark:text-white whitespace-nowrap">
+              <div className="font-display text-base font-semibold tracking-tight text-foreground whitespace-nowrap">
                 {t('brandShort')}
               </div>
-              <div className="hidden sm:block text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
+              <div className="hidden whitespace-nowrap text-xs text-muted-foreground sm:block">
                 {tr(
                   lang,
                   'Texniki-Humanitar Fənlər Liseyi',
@@ -144,43 +170,36 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </Link>
 
-          {/* Center: Clean Horizontal Corporate Navigation */}
-          <nav className="hidden md:flex items-center h-full gap-1 lg:gap-2">
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
             {navItems.map((item) => {
-              const targetPath = getPublicPath(item.page, item.sectionId);
-              const isActive =
-                item.page === 'timetable'
-                  ? activePage === 'timetable'
-                  : activePage === 'home' && (activeSectionId || 'hero') === item.sectionId;
+              const active = isItemActive(item);
               return (
                 <Link
                   key={item.label}
-                  to={targetPath}
+                  to={getPublicPath(item.page, item.sectionId)}
                   onClick={(e) => handleLinkClick(e, item)}
-                  className={`relative h-full inline-flex items-center px-3 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                    isActive
-                      ? 'text-[#10323C] dark:text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-[#10323C] dark:hover:text-white'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {isActive && (
-                    <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#10323C] dark:bg-[#C9A76E]" />
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    active
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
                   )}
+                >
+                  {item.label}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right: Controls & Portal Button */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
-              className="w-9 h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+              className={cn(buttonVariants({ variant: 'outline', size: 'icon' }))}
             >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              {theme === 'light' ? <Moon /> : <Sun />}
             </button>
 
             <PWAInstallButton />
@@ -188,34 +207,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             {currentUser ? (
               <Link
                 to={portalHref}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                  e.preventDefault();
-                  onOpenPortal();
-                }}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-[#10323C] hover:bg-[#174653] dark:bg-white dark:hover:bg-slate-100 text-white dark:text-[#10323C] text-xs font-semibold transition-colors"
+                onClick={onPortalClick}
+                className={cn(buttonVariants({ variant: 'default' }), 'gap-2')}
               >
-                <span className="w-5 h-5 rounded flex items-center justify-center bg-white/15 dark:bg-[#10323C]/10 shrink-0">
-                  {currentUser.role === 'admin' && <ShieldCheck className="w-3.5 h-3.5" />}
-                  {currentUser.role === 'teacher' && <BookOpenCheck className="w-3.5 h-3.5" />}
-                  {currentUser.role === 'student' && <GraduationCap className="w-3.5 h-3.5" />}
-                  {currentUser.role === 'parent' && <Users className="w-3.5 h-3.5" />}
+                {roleIcon('h-4 w-4')}
+                <span className="hidden max-w-[130px] truncate sm:inline">
+                  {currentUser.fullName}
                 </span>
-                <span className="hidden sm:inline max-w-[130px] truncate">{currentUser.fullName}</span>
-                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                <ArrowRight />
               </Link>
             ) : (
               <Link
                 to={portalHref}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                  e.preventDefault();
-                  onOpenPortal();
-                }}
-                className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#10323C] hover:bg-[#174653] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                onClick={onPortalClick}
+                className={cn(buttonVariants({ variant: 'default' }), 'hidden sm:inline-flex')}
               >
                 <span>{t('portalLogin')}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight />
               </Link>
             )}
 
@@ -223,30 +231,28 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => setMobileOpen((p) => !p)}
               aria-label="Toggle menu"
-              className="md:hidden w-9 h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200"
+              aria-expanded={mobileOpen}
+              className={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'md:hidden')}
             >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileOpen ? <X /> : <Menu />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Dropdown Drawer */}
+      {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-white dark:bg-[#0F2229] border-b border-slate-200 dark:border-slate-800 shadow-lg px-4 py-4 space-y-2">
+        <div className="space-y-3 border-b border-border bg-card px-4 py-4 shadow-lg md:hidden">
           {currentUser && (
-            <div className="p-3 rounded-md bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center gap-3 mb-2">
-              <div className="w-8 h-8 rounded bg-[#10323C] text-white flex items-center justify-center shrink-0">
-                {currentUser.role === 'admin' && <ShieldCheck className="w-4 h-4" />}
-                {currentUser.role === 'teacher' && <BookOpenCheck className="w-4 h-4" />}
-                {currentUser.role === 'student' && <GraduationCap className="w-4 h-4" />}
-                {currentUser.role === 'parent' && <Users className="w-4 h-4" />}
+            <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/60 p-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                {roleIcon('h-4 w-4')}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-semibold text-sm text-slate-900 dark:text-white truncate">
+                <div className="truncate text-sm font-medium text-foreground">
                   {currentUser.fullName}
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <div className="truncate text-xs text-muted-foreground">
                   {currentUser.role === 'admin'
                     ? t('roleAdmin')
                     : currentUser.role === 'teacher'
@@ -259,23 +265,21 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-md overflow-hidden">
+          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
             {navItems.map((item) => {
-              const targetPath = getPublicPath(item.page, item.sectionId);
-              const isActive =
-                item.page === 'timetable'
-                  ? activePage === 'timetable'
-                  : activePage === 'home' && (activeSectionId || 'hero') === item.sectionId;
+              const active = isItemActive(item);
               return (
                 <Link
                   key={item.label}
-                  to={targetPath}
+                  to={getPublicPath(item.page, item.sectionId)}
                   onClick={(e) => handleLinkClick(e, item)}
-                  className={`block w-full text-left px-4 py-3 text-sm font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-[#10323C] text-white'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
-                  }`}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'block w-full px-4 py-3 text-left text-sm font-medium transition-colors',
+                    active
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-foreground hover:bg-accent/60'
+                  )}
                 >
                   {item.label}
                 </Link>
@@ -285,16 +289,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <Link
             to={portalHref}
-            onClick={(e) => {
-              setMobileOpen(false);
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-              e.preventDefault();
-              onOpenPortal();
-            }}
-            className="w-full mt-2 px-4 py-3 rounded-md bg-[#10323C] hover:bg-[#174653] text-white text-sm font-semibold text-center flex items-center justify-center gap-2"
+            onClick={onPortalClick}
+            className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full')}
           >
             <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight />
           </Link>
         </div>
       )}

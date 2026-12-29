@@ -20,6 +20,10 @@ import { PublicPage } from './Navbar';
 import { lazyWithRetry, PanelLoaderFallback } from '../utils/lazyWithRetry';
 import { sanitizePlainText, sanitizeSafeImageUrl } from '../utils/sanitize';
 import { localizeHonorCategory, localizeNews, tr } from '../i18n/localize';
+import { cn } from '../lib/utils';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 const OlympiadStemLeague = lazyWithRetry(() =>
   import('./OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague }))
@@ -91,26 +95,44 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
   const remainingNews = filteredNews.slice(1);
   const hasLeagueData = state.olympiads.length > 0 || state.stemProjects.length > 0;
 
+  const sectionHeader = (title: string, desc: string, aside?: React.ReactNode) => (
+    <div className="mb-8 flex flex-col justify-between gap-6 border-b border-border pb-6 lg:flex-row lg:items-end">
+      <div>
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          {title}
+        </h2>
+        <p className="mt-1.5 text-sm text-muted-foreground">{desc}</p>
+      </div>
+      {aside}
+    </div>
+  );
+
+  const newsCardProps = (item: NewsItem) => ({
+    onClick: () => setSelectedNews(item),
+    role: 'button' as const,
+    tabIndex: 0,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') setSelectedNews(item);
+    },
+  });
+
+  const cardBase =
+    'group cursor-pointer rounded-xl border border-border bg-card transition-colors hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
   return (
-    <div className="overflow-x-clip bg-[#F4F5F6] dark:bg-[#0A171C]">
-      {/* 1. OFFICIAL CORPORATE INSTITUTIONAL HERO */}
-      <section
-        id="hero"
-        className="w-full bg-[#10323C] text-white border-b-2 border-[#B08D57]"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-          <div className="max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#E0C289]">
-              <span className="w-6 h-[1px] bg-[#E0C289]" aria-hidden="true" />
+    <div className="overflow-x-clip bg-background">
+      {/* 1. HERO */}
+      <section id="hero" className="w-full border-b border-border bg-card">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+          <div className="max-w-3xl space-y-7">
+            <Badge variant="secondary" className="gap-2 px-2.5 py-1 uppercase tracking-wider">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
               <span>{t('sinceYear')}</span>
-            </div>
+            </Badge>
 
             <h1
-              className="font-display font-bold tracking-tight text-white leading-[1.12]"
-              style={{
-                fontSize: 'clamp(2rem, 3.8vw, 3.15rem)',
-                textWrap: 'balance',
-              }}
+              className="font-display font-semibold leading-[1.1] tracking-tight text-foreground"
+              style={{ fontSize: 'clamp(2rem, 4vw, 3.25rem)', textWrap: 'balance' }}
             >
               {tr(
                 lang,
@@ -120,7 +142,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               )}
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+            <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               {tr(
                 lang,
                 'Azərbaycan və rus bölmələri üzrə 5–11-ci siniflərdə texniki və humanitar istiqamətli ümumi təhsil, elmi-tədqiqat və olimpiada hazırlığı.',
@@ -129,33 +151,24 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               )}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={onOpenPortal}
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-md bg-white hover:bg-slate-100 text-[#10323C] text-sm font-bold transition-colors whitespace-nowrap"
-              >
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="lg" onClick={onOpenPortal}>
                 <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigatePage('timetable')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-md border border-white/30 hover:bg-white/10 text-white text-sm font-semibold transition-colors whitespace-nowrap"
-              >
-                <Calendar className="w-4 h-4 text-[#E0C289]" />
+                <ArrowRight />
+              </Button>
+              <Button size="lg" variant="outline" onClick={() => onNavigatePage('timetable')}>
+                <Calendar />
                 <span>{t('viewTimetable')}</span>
-              </button>
+              </Button>
             </div>
 
-            <div className="pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs sm:text-sm text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-border pt-6 text-sm text-muted-foreground">
               <div className="inline-flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#E0C289] shrink-0" />
+                <MapPin className="h-4 w-4 shrink-0" />
                 <span>{t('addressText')}</span>
               </div>
               <div className="inline-flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#E0C289] shrink-0" />
+                <Phone className="h-4 w-4 shrink-0" />
                 <span className="font-mono">+994 12 490 14 70</span>
               </div>
             </div>
@@ -163,138 +176,124 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         </div>
       </section>
 
-      {/* 2. OFFICIAL LIVE BELL SCHEDULE BAR */}
+      {/* 2. LIVE BELL SCHEDULE */}
       <LiveBellWidget />
 
-      {/* 3. OFFICIAL NEWS & ANNOUNCEMENTS */}
-      <section
-        id="news"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16"
-      >
+      {/* 3. NEWS */}
+      <section id="news" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
         <RevealSection>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-5 border-b border-slate-200 dark:border-slate-800 mb-8">
-            <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#10323C] dark:text-white tracking-tight">
-                {t('newsHeading')}
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
-                {t('newsSubheading')}
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              {/* Corporate Underline Tabs */}
-              <div className="inline-flex items-center gap-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-md p-1 overflow-x-auto">
-                {(['Hamısı', 'Xəbərlər', 'Elanlar', 'Nailiyyətlər'] as const).map(
-                  (cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setNewsCategory(cat)}
-                      className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                        newsCategory === cat
-                          ? 'bg-[#10323C] dark:bg-white text-white dark:text-[#10323C]'
-                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {categoryLabels[cat]}
-                    </button>
-                  )
-                )}
+          {sectionHeader(
+            t('newsHeading'),
+            t('newsSubheading'),
+            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+              <div
+                role="tablist"
+                className="inline-flex items-center gap-1 overflow-x-auto rounded-lg border border-border bg-muted p-1"
+              >
+                {(['Hamısı', 'Xəbərlər', 'Elanlar', 'Nailiyyətlər'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={newsCategory === cat}
+                    onClick={() => setNewsCategory(cat)}
+                    className={cn(
+                      'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                      newsCategory === cat
+                        ? 'bg-card text-foreground shadow-xs ring-1 ring-border'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {categoryLabels[cat]}
+                  </button>
+                ))}
               </div>
 
-              {/* Search Input */}
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
                   type="text"
                   maxLength={120}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t('searchNewsPlaceholder')}
-                  className="w-full sm:w-56 pl-9 pr-8 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#10323C] dark:focus:border-blue-500"
+                  className="w-full pl-9 pr-8 sm:w-56"
                 />
                 {searchQuery.trim().length > 0 && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label={t('clearSearchLabel')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
             </div>
-          </div>
+          )}
 
           {filteredNews.length === 0 ? (
-            <div className="corp-card px-6 py-8 flex items-center gap-4 text-slate-600 dark:text-slate-400">
-              <div className="w-10 h-10 rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                <Newspaper className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+            <div className="flex items-center gap-4 rounded-xl border border-border bg-card px-6 py-8">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted">
+                <Newspaper className="h-5 w-5 text-muted-foreground" />
               </div>
               <div>
-                <div className="font-semibold text-sm text-slate-900 dark:text-white">
-                  {t('noNewsFound')}
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {t('noNewsHint')}
-                </p>
+                <div className="text-sm font-medium text-foreground">{t('noNewsFound')}</div>
+                <p className="mt-0.5 text-sm text-muted-foreground">{t('noNewsHint')}</p>
               </div>
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
                 {leadNews && (() => {
                   const locLead = localizeNews(leadNews, lang);
+                  const leadImg = sanitizeSafeImageUrl(leadNews.imageUrl);
                   return (
                     <article
-                      onClick={() => setSelectedNews(leadNews)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') setSelectedNews(leadNews);
-                      }}
-                      className={`group cursor-pointer corp-card overflow-hidden flex flex-col transition-colors hover:border-slate-400 dark:hover:border-slate-600 ${
+                      {...newsCardProps(leadNews)}
+                      className={cn(
+                        cardBase,
+                        'flex flex-col overflow-hidden',
                         remainingNews.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'
-                      }`}
+                      )}
                     >
-                      <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                        {sanitizeSafeImageUrl(leadNews.imageUrl) ? (
+                      <div className="aspect-[16/9] w-full overflow-hidden border-b border-border bg-muted">
+                        {leadImg ? (
                           <img
-                            src={sanitizeSafeImageUrl(leadNews.imageUrl)}
+                            src={leadImg}
                             alt={locLead.title}
                             loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                           />
                         ) : (
-                          <div className="w-full h-full min-h-[220px] flex items-center justify-center bg-[#10323C] text-white">
-                            <Newspaper className="w-10 h-10 text-[#E0C289]" />
+                          <div className="flex h-full min-h-[220px] w-full items-center justify-center bg-primary text-primary-foreground">
+                            <Newspaper className="h-10 w-10 opacity-70" />
                           </div>
                         )}
                       </div>
-                      <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
+                      <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
                         <div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2.5">
-                            <span className="px-2 py-0.5 rounded bg-[#10323C]/8 dark:bg-blue-950/60 text-[#10323C] dark:text-blue-300 font-semibold">
+                          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                            <Badge variant="secondary">
                               {categoryLabels[leadNews.category] || locLead.category}
-                            </span>
+                            </Badge>
                             <span>{leadNews.date}</span>
                             <span aria-hidden="true">·</span>
                             <span>{locLead.author}</span>
                           </div>
-                          <h3 className="font-display text-xl sm:text-2xl font-bold text-[#10323C] dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                          <h3 className="font-display text-xl font-semibold leading-snug tracking-tight text-foreground sm:text-2xl">
                             {locLead.title}
                           </h3>
-                          <p className="text-sm text-slate-600 dark:text-slate-400 mt-2.5 leading-relaxed">
+                          <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
                             {locLead.summary}
                           </p>
                         </div>
-                        <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#10323C] dark:text-blue-400">
+                        <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
                           <span>{t('readMore')}</span>
-                          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                         </div>
                       </div>
                     </article>
@@ -302,39 +301,34 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 })()}
 
                 {remainingNews.length > 0 && (
-                  <div className="lg:col-span-5 flex flex-col gap-4">
+                  <div className="flex flex-col gap-4 lg:col-span-5">
                     {remainingNews.slice(0, 3).map((item) => {
                       const locItem = localizeNews(item, lang);
                       return (
                         <article
                           key={item.id}
-                          onClick={() => setSelectedNews(item)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') setSelectedNews(item);
-                          }}
-                          className="group flex-1 cursor-pointer corp-card p-5 flex flex-col justify-between transition-colors hover:border-slate-400 dark:hover:border-slate-600"
+                          {...newsCardProps(item)}
+                          className={cn(cardBase, 'flex flex-1 flex-col justify-between p-5')}
                         >
                           <div>
-                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2">
-                              <span className="text-[#10323C] dark:text-blue-300 font-semibold">
+                            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                              <span className="font-medium text-primary">
                                 {categoryLabels[item.category] || locItem.category}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{item.date}</span>
                             </div>
-                            <h3 className="font-display text-base sm:text-lg font-bold text-[#10323C] dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                            <h3 className="font-display text-base font-semibold leading-snug text-foreground sm:text-lg">
                               {locItem.title}
                             </h3>
-                            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
+                            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                               {locItem.summary}
                             </p>
                           </div>
-                          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold">
-                            <span className="text-slate-500 dark:text-slate-400">{locItem.author}</span>
-                            <span className="inline-flex items-center gap-1 text-[#10323C] dark:text-blue-400">
-                              {t('readMore')} <ArrowRight className="w-3.5 h-3.5" />
+                          <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
+                            <span className="text-muted-foreground">{locItem.author}</span>
+                            <span className="inline-flex items-center gap-1 font-medium text-primary">
+                              {t('readMore')} <ArrowRight className="h-3.5 w-3.5" />
                             </span>
                           </div>
                         </article>
@@ -345,57 +339,53 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               </div>
 
               {remainingNews.length > 3 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {remainingNews.slice(3).map((item) => {
                     const locItem = localizeNews(item, lang);
+                    const img = sanitizeSafeImageUrl(item.imageUrl);
                     return (
                       <article
                         key={item.id}
-                        onClick={() => setSelectedNews(item)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') setSelectedNews(item);
-                        }}
-                        className="group cursor-pointer corp-card overflow-hidden flex flex-col transition-colors hover:border-slate-400 dark:hover:border-slate-600"
+                        {...newsCardProps(item)}
+                        className={cn(cardBase, 'flex flex-col overflow-hidden')}
                       >
-                        <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                          {sanitizeSafeImageUrl(item.imageUrl) ? (
+                        <div className="aspect-[16/10] w-full overflow-hidden border-b border-border bg-muted">
+                          {img ? (
                             <img
-                              src={sanitizeSafeImageUrl(item.imageUrl)}
+                              src={img}
                               alt={locItem.title}
                               loading="lazy"
                               decoding="async"
                               referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                             />
                           ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-[#10323C] text-white text-center">
-                              <Newspaper className="w-7 h-7 text-[#E0C289] mb-2" />
-                              <span className="text-xs font-semibold tracking-wide">147 THFL</span>
+                            <div className="flex h-full w-full flex-col items-center justify-center bg-primary p-6 text-center text-primary-foreground">
+                              <Newspaper className="mb-2 h-7 w-7 opacity-70" />
+                              <span className="text-xs font-medium tracking-wide">147 THFL</span>
                             </div>
                           )}
                         </div>
-                        <div className="p-5 flex-1 flex flex-col justify-between">
+                        <div className="flex flex-1 flex-col justify-between p-5">
                           <div>
-                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2">
-                              <span className="text-[#10323C] dark:text-blue-300 font-semibold">
+                            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                              <span className="font-medium text-primary">
                                 {categoryLabels[item.category] || locItem.category}
                               </span>
                               <span>·</span>
                               <span>{item.date}</span>
                             </div>
-                            <h3 className="font-display text-base font-bold text-[#10323C] dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                            <h3 className="font-display text-base font-semibold leading-snug text-foreground">
                               {locItem.title}
                             </h3>
-                            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
+                            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                               {locItem.summary}
                             </p>
                           </div>
-                          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold">
-                            <span className="text-slate-500 dark:text-slate-400">{locItem.author}</span>
-                            <span className="inline-flex items-center gap-1 text-[#10323C] dark:text-blue-400">
-                              {t('readMore')} <ArrowRight className="w-3.5 h-3.5" />
+                          <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
+                            <span className="text-muted-foreground">{locItem.author}</span>
+                            <span className="inline-flex items-center gap-1 font-medium text-primary">
+                              {t('readMore')} <ArrowRight className="h-3.5 w-3.5" />
                             </span>
                           </div>
                         </div>
@@ -409,29 +399,19 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         </RevealSection>
       </section>
 
-      {/* 4. HONORS & OLYMPIAD ACHIEVEMENTS */}
-      <section
-        id="honors"
-        className="w-full bg-white dark:bg-[#0F2229] border-y border-[#DDE2E5] dark:border-slate-800"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+      {/* 4. HONORS */}
+      <section id="honors" className="w-full border-y border-border bg-card">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
           <RevealSection>
-            <div className="pb-5 border-b border-slate-200 dark:border-slate-800 mb-8">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#10323C] dark:text-white tracking-tight">
-                {t('honorsHeading')}
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
-                {t('honorsSubheading')}
-              </p>
-            </div>
+            {sectionHeader(t('honorsHeading'), t('honorsSubheading'))}
 
             {state.honors.length === 0 ? (
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F4F5F6] dark:bg-slate-900 px-6 py-8 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
-                  <Award className="w-5 h-5 text-[#B08D57]" />
+              <div className="flex items-center gap-4 rounded-xl border border-border bg-background px-6 py-8">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-card">
+                  <Award className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <div>
-                  <div className="font-semibold text-sm text-slate-900 dark:text-white">
+                  <div className="text-sm font-medium text-foreground">
                     {tr(
                       lang,
                       'Şərəf lövhəsi üzrə hələlik qeyd əlavə edilməyib',
@@ -439,7 +419,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                       'No entries on the honor board yet'
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     {tr(
                       lang,
                       'Rəhbərlik tərəfindən yeni nailiyyətlər dərc edildikdə burada göstəriləcək.',
@@ -450,27 +430,25 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {state.honors.map((student) => (
                   <div
                     key={student.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 border-t-2 border-t-[#10323C] dark:border-t-[#C9A76E] bg-[#F4F5F6] dark:bg-slate-900 p-5 flex flex-col justify-between"
+                    className="flex flex-col justify-between rounded-xl border border-border bg-background p-5"
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">
+                      <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span>
                           {student.className} · {localizeHonorCategory(student.category, lang)}
                         </span>
-                        <Award className="w-4 h-4 text-[#B08D57] shrink-0" />
+                        <Award className="h-4 w-4 shrink-0" />
                       </div>
-                      <h3 className="font-display text-base font-bold text-[#10323C] dark:text-white">
+                      <h3 className="font-display text-base font-semibold text-foreground">
                         {student.fullName}
                       </h3>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-                        {student.achievement}
-                      </p>
+                      <p className="mt-1 text-sm text-muted-foreground">{student.achievement}</p>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                    <div className="mt-4 border-t border-border pt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                       {student.metric}
                     </div>
                   </div>
@@ -479,7 +457,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             )}
 
             {hasLeagueData && (
-              <div className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800">
+              <div className="mt-10 border-t border-border pt-8">
                 <Suspense fallback={<PanelLoaderFallback />}>
                   <OlympiadStemLeague mode="public" onOpenPortal={onOpenPortal} />
                 </Suspense>
@@ -489,55 +467,50 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         </div>
       </section>
 
-      {/* 5. ABOUT 147 THFL, KEY FIGURES & FAQ */}
+      {/* 5. ABOUT, FIGURES & FAQ */}
       <section
         id="about"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-12"
+        className="mx-auto max-w-7xl space-y-12 px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
       >
         <RevealSection>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-            {/* Official Dark Navy Profile Block */}
-            <div className="lg:col-span-5 bg-[#10323C] text-white p-8 sm:p-10 flex flex-col justify-between gap-8">
+          <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-12">
+            <div className="flex flex-col justify-between gap-8 bg-primary p-8 text-primary-foreground sm:p-10 lg:col-span-5">
               <div className="space-y-4">
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                   {t('aboutHeading')}
                 </h2>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                <p className="text-sm leading-relaxed text-white/75 sm:text-base">
                   {t('aboutDesc')}
                 </p>
               </div>
-              <div className="flex flex-col gap-2.5 text-sm text-slate-200 pt-6 border-t border-white/15">
+              <div className="flex flex-col gap-2.5 border-t border-white/15 pt-6 text-sm text-white/85">
                 <div className="inline-flex items-center gap-2.5">
-                  <MapPin className="w-4 h-4 text-[#E0C289] shrink-0" />
+                  <MapPin className="h-4 w-4 shrink-0 text-white/60" />
                   <span>{t('addressText')}</span>
                 </div>
                 <div className="inline-flex items-center gap-2.5">
-                  <Phone className="w-4 h-4 text-[#E0C289] shrink-0" />
+                  <Phone className="h-4 w-4 shrink-0 text-white/60" />
                   <span className="font-mono">+994 12 490 14 70</span>
                 </div>
                 <div className="inline-flex items-center gap-2.5">
-                  <Mail className="w-4 h-4 text-[#E0C289] shrink-0" />
+                  <Mail className="h-4 w-4 shrink-0 text-white/60" />
                   <span>info@147thfl.edu.az</span>
                 </div>
               </div>
             </div>
 
-            {/* Structured Institutional Figures Grid */}
-            <div className="lg:col-span-7 grid grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-800">
+            <div className="grid grid-cols-2 divide-x divide-y divide-border lg:col-span-7">
               {[
                 { label: t('statStudents'), value: 1450, suffix: '+' },
                 { label: t('statTeachers'), value: 95, suffix: '+' },
                 { label: t('statAdmission'), value: 98, suffix: '%' },
                 { label: t('statMedals'), value: 45, suffix: '+' },
               ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="p-7 sm:p-10 flex flex-col justify-between bg-white dark:bg-slate-900"
-                >
-                  <div className="font-display text-3xl sm:text-5xl font-bold text-[#10323C] dark:text-white tracking-tight">
+                <div key={stat.label} className="flex flex-col justify-between bg-card p-7 sm:p-10">
+                  <div className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
                     <AnimatedCounter target={stat.value} suffix={stat.suffix} />
                   </div>
-                  <div className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                  <div className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
                     {stat.label}
                   </div>
                 </div>
@@ -546,32 +519,33 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
           </div>
         </RevealSection>
 
-        {/* Frequently Asked Questions */}
         <RevealSection>
-          <div className="pb-4 border-b border-slate-200 dark:border-slate-800 mb-6">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#10323C] dark:text-white tracking-tight">
+          <div className="mb-6 border-b border-border pb-4">
+            <h2 className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               {t('faqHeading')}
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             {faqItems.map((faq, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
-                <div key={idx} className="corp-card overflow-hidden">
+                <div key={idx} className="overflow-hidden rounded-xl border border-border bg-card">
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left font-display font-semibold text-sm sm:text-base text-[#10323C] dark:text-white"
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-display text-sm font-medium text-foreground transition-colors hover:bg-accent/50 sm:text-base"
                   >
                     <span>{faq.q}</span>
                     <ChevronDown
-                      className={`w-4 h-4 shrink-0 text-slate-500 transition-transform ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
+                      className={cn(
+                        'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
+                        isOpen && 'rotate-180'
+                      )}
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-5 pb-4 pt-1 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <div className="border-t border-border px-5 pb-4 pt-3 text-sm leading-relaxed text-muted-foreground">
                       {faq.a}
                     </div>
                   )}
@@ -582,21 +556,18 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         </RevealSection>
       </section>
 
-      {/* 6. OFFICIAL FULL-WIDTH CORPORATE FOOTER */}
-      <footer
-        id="contact"
-        className="w-full bg-[#10323C] text-slate-300 border-t-2 border-[#B08D57]"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-start">
+      {/* 6. FOOTER */}
+      <footer id="contact" className="w-full bg-primary text-primary-foreground">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-3">
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <SchoolEmblem size="sm" />
                 <div>
-                  <div className="font-display text-base font-bold text-white leading-tight">
+                  <div className="font-display text-base font-semibold leading-tight text-white">
                     {t('brandShort')}
                   </div>
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-white/60">
                     {tr(
                       lang,
                       'Texniki-Humanitar Fənlər Liseyi',
@@ -606,48 +577,33 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                   </div>
                 </div>
               </div>
-              <p className="text-sm text-slate-400 leading-relaxed max-w-xs">
-                {t('footerTagline')}
-              </p>
+              <p className="max-w-xs text-sm leading-relaxed text-white/65">{t('footerTagline')}</p>
             </div>
 
             <div className="space-y-2.5 text-sm">
-              <div className="font-semibold text-white uppercase tracking-wider text-xs mb-3">
+              <div className="mb-3 text-xs font-medium uppercase tracking-wider text-white/55">
                 {t('footerLinks')}
               </div>
-              <div className="grid grid-cols-2 gap-y-2 gap-x-4">
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('home', 'news')}
-                  className="text-left text-slate-300 hover:text-white transition-colors"
-                >
-                  {t('navNews')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('timetable')}
-                  className="text-left text-slate-300 hover:text-white transition-colors"
-                >
-                  {t('ttHeading')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('home', 'honors')}
-                  className="text-left text-slate-300 hover:text-white transition-colors"
-                >
-                  {t('navHonors')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('home', 'about')}
-                  className="text-left text-slate-300 hover:text-white transition-colors"
-                >
-                  {t('navAbout')}
-                </button>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                {[
+                  { label: t('navNews'), onClick: () => onNavigatePage('home', 'news') },
+                  { label: t('ttHeading'), onClick: () => onNavigatePage('timetable') },
+                  { label: t('navHonors'), onClick: () => onNavigatePage('home', 'honors') },
+                  { label: t('navAbout'), onClick: () => onNavigatePage('home', 'about') },
+                ].map((link) => (
+                  <button
+                    key={link.label}
+                    type="button"
+                    onClick={link.onClick}
+                    className="text-left text-white/80 transition-colors hover:text-white"
+                  >
+                    {link.label}
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={onOpenPortal}
-                  className="text-left text-[#E0C289] hover:text-white font-semibold transition-colors"
+                  className="text-left font-medium text-white underline underline-offset-4 transition-colors hover:text-white/80"
                 >
                   {t('portalLogin')}
                 </button>
@@ -655,25 +611,25 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             </div>
 
             <div className="space-y-2.5 text-sm">
-              <div className="font-semibold text-white uppercase tracking-wider text-xs mb-3">
+              <div className="mb-3 text-xs font-medium uppercase tracking-wider text-white/55">
                 {t('footerContact')}
               </div>
-              <div className="flex items-center gap-2.5 text-slate-300">
-                <Mail className="w-4 h-4 shrink-0 text-[#E0C289]" />
+              <div className="flex items-center gap-2.5 text-white/80">
+                <Mail className="h-4 w-4 shrink-0 text-white/55" />
                 <span>info@147thfl.edu.az</span>
               </div>
-              <div className="flex items-center gap-2.5 text-slate-300">
-                <Phone className="w-4 h-4 shrink-0 text-[#E0C289]" />
+              <div className="flex items-center gap-2.5 text-white/80">
+                <Phone className="h-4 w-4 shrink-0 text-white/55" />
                 <span className="font-mono">+994 12 490 14 70</span>
               </div>
-              <div className="flex items-center gap-2.5 text-slate-300">
-                <MapPin className="w-4 h-4 shrink-0 text-[#E0C289]" />
+              <div className="flex items-center gap-2.5 text-white/80">
+                <MapPin className="h-4 w-4 shrink-0 text-white/55" />
                 <span>{t('addressText')}</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+          <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-xs text-white/55 sm:flex-row">
             <span>{t('footerRights')}</span>
             <span>{t('ministryName')}</span>
           </div>
@@ -684,58 +640,63 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
       <AnimatePresence>
         {selectedNews && (() => {
           const locModal = localizeNews(selectedNews, lang);
+          const modalImg = sanitizeSafeImageUrl(selectedNews.imageUrl);
           return (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
               onClick={() => setSelectedNews(null)}
             >
               <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-label={locModal.title}
                 initial={{ opacity: 0, scale: 0.98, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.98, y: 8 }}
                 transition={{ duration: 0.18 }}
                 onClick={(e) => e.stopPropagation()}
-                className="max-w-2xl w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
+                className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
               >
-                {sanitizeSafeImageUrl(selectedNews.imageUrl) && (
-                  <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+                {modalImg && (
+                  <div className="aspect-[16/9] w-full shrink-0 overflow-hidden border-b border-border bg-muted">
                     <img
-                      src={sanitizeSafeImageUrl(selectedNews.imageUrl)}
+                      src={modalImg}
                       alt={locModal.title}
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   </div>
                 )}
-                <div className="p-6 sm:p-8 overflow-y-auto space-y-4">
+                <div className="space-y-4 overflow-y-auto p-6 sm:p-8">
                   <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                      <span className="px-2 py-0.5 rounded bg-[#10323C]/8 dark:bg-blue-950/60 text-[#10323C] dark:text-blue-300 font-semibold">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <Badge variant="secondary">
                         {categoryLabels[selectedNews.category] || locModal.category}
-                      </span>
+                      </Badge>
                       <span>{selectedNews.date}</span>
                       <span aria-hidden="true">·</span>
                       <span>{locModal.author}</span>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="icon"
                       onClick={() => setSelectedNews(null)}
-                      className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                       aria-label={t('closeBtn')}
+                      className="h-8 w-8 shrink-0"
                     >
-                      <X className="w-4 h-4" />
-                    </button>
+                      <X />
+                    </Button>
                   </div>
 
-                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#10323C] dark:text-white leading-snug">
+                  <h3 className="font-display text-xl font-semibold leading-snug tracking-tight text-foreground sm:text-2xl">
                     {locModal.title}
                   </h3>
-                  <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80 sm:text-base">
                     {locModal.content}
                   </p>
                 </div>

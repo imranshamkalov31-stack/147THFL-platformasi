@@ -80,7 +80,7 @@ export const AdminFeedbackPanel: React.FC = () => {
     }
     return {
       icon: Lightbulb,
-      cls: 'bg-blue-50 dark:bg-blue-950/50 text-[#10323C] dark:text-blue-300 border-blue-200 dark:border-blue-900/60',
+      cls: 'bg-blue-50 dark:bg-blue-950/50 text-primary dark:text-blue-300 border-blue-200 dark:border-blue-900/60',
     };
   };
 
@@ -108,8 +108,8 @@ export const AdminFeedbackPanel: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#112127] dark:text-white flex items-center gap-2">
-            <MessageSquarePlus className="w-5 h-5 text-[#1C5C6C]" />
+          <h2 className="font-display text-xl font-bold text-foreground dark:text-white flex items-center gap-2">
+            <MessageSquarePlus className="w-5 h-5 text-primary" />
             <span>{t('feedbackAdminTitle')}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -139,14 +139,14 @@ export const AdminFeedbackPanel: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('feedbackSearchPlaceholder')}
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-[#112127] dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-foreground dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           />
         </div>
 
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | FeedbackCategory)}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-[#112127] dark:text-white"
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-foreground dark:text-white"
         >
           <option value="ALL">{t('feedbackCategoryLabel')}: {t('feedbackFilterAll')}</option>
           <option value="Təklif">{t('feedbackCatSuggestion')}</option>
@@ -157,7 +157,7 @@ export const AdminFeedbackPanel: React.FC = () => {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | FeedbackStatus)}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-[#112127] dark:text-white"
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-foreground dark:text-white"
         >
           <option value="ALL">{t('feedbackFilterAll')}</option>
           <option value="Yeni">{t('feedbackStatusNew')}</option>
@@ -211,14 +211,14 @@ export const AdminFeedbackPanel: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                      <span className="font-semibold text-[#112127] dark:text-white">
+                      <span className="font-semibold text-foreground dark:text-white">
                         {item.senderName}
                       </span>
                       <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium">
                         {getRoleLabel(item.senderRole)}
                       </span>
                       {item.senderClass && (
-                        <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[#10323C] dark:text-blue-300 text-[11px] font-mono">
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-primary dark:text-blue-300 text-[11px] font-mono">
                           {item.senderClass}
                         </span>
                       )}
