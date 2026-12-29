@@ -1,104 +1,20 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* TailAdmin palette */
-@theme {
-  --color-brand-50: #ecf3ff;
-  --color-brand-100: #dde9ff;
-  --color-brand-200: #c2d6ff;
-  --color-brand-300: #9cb9ff;
-  --color-brand-400: #7592ff;
-  --color-brand-500: #465fff;
-  --color-brand-600: #3641f5;
-  --color-brand-700: #2a31d8;
-  --color-brand-800: #252dae;
-  --color-brand-900: #262e89;
-  --color-brand-950: #161950;
-  --color-blue-50: #ecf3ff;
-  --color-blue-100: #dde9ff;
-  --color-blue-200: #c2d6ff;
-  --color-blue-300: #9cb9ff;
-  --color-blue-400: #7592ff;
-  --color-blue-500: #465fff;
-  --color-blue-600: #3641f5;
-  --color-blue-700: #2a31d8;
-  --color-blue-800: #252dae;
-  --color-blue-900: #262e89;
-  --color-blue-950: #161950;
-  --color-indigo-50: #ecf3ff;
-  --color-indigo-100: #dde9ff;
-  --color-indigo-200: #c2d6ff;
-  --color-indigo-300: #9cb9ff;
-  --color-indigo-400: #7592ff;
-  --color-indigo-500: #465fff;
-  --color-indigo-600: #3641f5;
-  --color-indigo-700: #2a31d8;
-  --color-indigo-800: #252dae;
-  --color-indigo-900: #262e89;
-  --color-indigo-950: #161950;
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f2f4f7;
-  --color-gray-200: #e4e7ec;
-  --color-gray-300: #d0d5dd;
-  --color-gray-400: #98a2b3;
-  --color-gray-500: #667085;
-  --color-gray-600: #475467;
-  --color-gray-700: #344054;
-  --color-gray-800: #1d2939;
-  --color-gray-900: #101828;
-  --color-gray-950: #0c111d;
-  --color-slate-50: #f9fafb;
-  --color-slate-100: #f2f4f7;
-  --color-slate-200: #e4e7ec;
-  --color-slate-300: #d0d5dd;
-  --color-slate-400: #98a2b3;
-  --color-slate-500: #667085;
-  --color-slate-600: #475467;
-  --color-slate-700: #344054;
-  --color-slate-800: #1d2939;
-  --color-slate-900: #101828;
-  --color-slate-950: #0c111d;
-  --font-sans: Outfit, system-ui, sans-serif;
-  --font-display: Outfit, system-ui, sans-serif;
-  --shadow-sm: 0 1px 3px 0 rgb(16 24 40 / 0.1), 0 1px 2px 0 rgb(16 24 40 / 0.06);
-}
-
 @layer base {
   :root {
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --corp-navy: #465fff;
-    --corp-navy-soft: #3641f5;
-    --corp-gold: #465fff;
-    --corp-bg: #f9fafb;
-    --corp-surface: #FFFFFF;
-    --corp-border: #e4e7ec;
-    --corp-ink: #1d2939;
-    --corp-muted: #475569;
-    --corp-accent: #3641f5;
+    --font-display: 'Outfit', sans-serif;
+    --font-sans: 'Plus Jakarta Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
   }
 
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    background-color: var(--corp-bg);
-    color: var(--corp-ink);
-  }
-
-  body {
-    font-family: var(--font-sans);
-    background-color: var(--corp-bg);
-    color: var(--corp-ink);
-  }
-
-  html.dark,
-  html.dark body {
-    background-color: #0c111d;
-    color: #f9fafb;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
   }
 
   .font-mono {
@@ -129,84 +45,107 @@
   }
 }
 
-/* Official corporate input styling on login form regardless of OS dark mode or autofill */
+/* Force clean white input styling on login form regardless of OS dark mode or browser autofill */
 .login-clean-input {
   background-color: #FFFFFF !important;
-  color: #1d2939 !important;
-  border: 1px solid #CBD5E1 !important;
-  border-radius: 0.5rem !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
   color-scheme: light !important;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .login-clean-input:focus {
-  background-color: #FFFFFF !important;
-  border-color: #465fff !important;
-  box-shadow: 0 0 0 3px rgba(70, 95, 255, 0.14) !important;
-  outline: none !important;
+  border-color: #2563EB !important;
 }
 .login-clean-input:-webkit-autofill,
 .login-clean-input:-webkit-autofill:hover,
 .login-clean-input:-webkit-autofill:focus,
 .login-clean-input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-  -webkit-text-fill-color: #1d2939 !important;
-  caret-color: #1d2939 !important;
+  -webkit-text-fill-color: #0F172A !important;
+  caret-color: #0F172A !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Clean subtle scrollbars */
+/* Theme-matched black & white scrollbars across the entire site */
 :root,
 html:not(.dark),
 html:not(.dark) * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: #cbd5e1 #ffffff;
 }
 
 html.dark,
 html.dark * {
   color-scheme: dark;
   scrollbar-width: thin;
-  scrollbar-color: #334155 transparent;
+  scrollbar-color: #27272a #000000;
 }
 
 *::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 
 *::-webkit-scrollbar-track {
-  background: transparent;
+  background: #ffffff;
 }
 
 *::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
+  border: 2px solid #ffffff;
 }
 
 *::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
+*::-webkit-scrollbar-corner {
+  background: #ffffff;
+}
+
+html.dark *::-webkit-scrollbar-track {
+  background: #000000;
+}
+
 html.dark *::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #27272a;
   border-radius: 9999px;
+  border: 2px solid #000000;
 }
 
 html.dark *::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #52525b;
 }
 
+html.dark *::-webkit-scrollbar-corner {
+  background: #000000;
+}
+
+/* Custom thin scrollbar for sidebars and scrollable panels */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #ffffff;
 }
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+  border: 1px solid #ffffff;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: #000000;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border: 1px solid #000000;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
 }
 
 @media print {
@@ -218,7 +157,7 @@ html.dark *::-webkit-scrollbar-thumb:hover {
   }
   body {
     background: #ffffff !important;
-    color: #1d2939 !important;
+    color: #0f172a !important;
   }
   body.transcript-print-mode * {
     visibility: hidden;
@@ -237,62 +176,6 @@ html.dark *::-webkit-scrollbar-thumb:hover {
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
-    color: #1d2939 !important;
+    color: #0f172a !important;
   }
 }
-
-/* =========================================================================
-   Official Corporate Institutional Design System
-   ========================================================================= */
-
-.corp-card {
-  background-color: #FFFFFF;
-  border: 1px solid #e4e7ec;
-  border-radius: 1rem;
-}
-
-html.dark .corp-card {
-  background-color: #101828;
-  border-color: #1d2939;
-}
-
-.corp-header-bar {
-  background-color: #FFFFFF;
-  border-bottom: 1px solid #e4e7ec;
-}
-
-html.dark .corp-header-bar {
-  background-color: #101828;
-  border-bottom-color: #1d2939;
-}
-
-/* =========================================================================
-   Readability Floor: normalize overly tiny micro-fonts across the portal
-   (excluding printable transcript sheet stamps)
-   ========================================================================= */
-
-body :not(#printable-transcript-sheet):not(#printable-transcript-sheet *) {
-  --micro-floor: 0.78125rem; /* 12.5px minimum readable UI size */
-}
-
-[class*="text-[9px]"]:not(#printable-transcript-sheet *),
-[class*="text-[10px]"]:not(#printable-transcript-sheet *),
-[class*="text-[11px]"]:not(#printable-transcript-sheet *) {
-  font-size: 0.78125rem !important;
-  line-height: 1.4 !important;
-}
-
-main .text-xs:not(#printable-transcript-sheet *) {
-  font-size: 0.8125rem; /* 13px comfortable labels, table cells, metadata */
-  line-height: 1.45;
-}
-
-main table th {
-  font-size: 0.8125rem !important;
-  font-weight: 600;
-}
-
-main table td {
-  font-size: 0.875rem;
-}
-

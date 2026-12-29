@@ -64,16 +64,16 @@ export const AdminApprovalsCenter: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-brand-500" />
+          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#2563EB]" />
             <span>{tr(lang, 'Təsdiq və nəzarət mərkəzi', 'Центр согласования и контроля', 'Approval & oversight center')}</span>
           </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {tr(
               lang,
-              'Müəllimlərin sınaq imtahanları, rəsmi tədbir elanları və valideyn icazə sorğularının təsdiq axını',
-              'Поток согласования пробных экзаменов, официальных объявлений и родительских заявлений',
-              'Approval workflow for teacher mock exams, official event notices, and parent excuse requests'
+              'Sınaq imtahanları, tədbir elanları və valideyn icazə sorğuları.',
+              'Пробные экзамены, объявления о мероприятиях и заявления родителей.',
+              'Mock exams, event notices, and parent excuse requests.'
             )}
           </p>
         </div>
@@ -100,7 +100,7 @@ export const AdminApprovalsCenter: React.FC = () => {
               onClick={() => setKindFilter(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 kindFilter === tab.id
-                  ? 'bg-brand-500 dark:bg-brand-500 text-white'
+                  ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -113,7 +113,7 @@ export const AdminApprovalsCenter: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ApprovalStatus)}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs font-semibold"
+            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
           >
             <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
             <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
@@ -128,7 +128,7 @@ export const AdminApprovalsCenter: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(lang, 'Axtarış...', 'Поиск...', 'Search...')}
-              className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs w-48"
+              className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-48"
             />
           </div>
         </div>
@@ -152,7 +152,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-brand-500 dark:text-blue-400">
+                      <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                         {kindLabel(req.kind)}
                       </span>
                       <span>·</span>
@@ -167,7 +167,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                       <span className="font-mono tabular-nums">{req.date}</span>
                     </div>
 
-                    <div className="font-display font-bold text-base text-gray-800 dark:text-white">
+                    <div className="font-display font-bold text-base text-[#0F172A] dark:text-white">
                       {req.title}
                     </div>
                     <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -180,7 +180,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                       </div>
                     )}
                     {req.reviewedBy && req.reviewedAt && (
-                      <div className="text-[11px] font-mono text-slate-400 pt-0.5">
+                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400 pt-0.5">
                         {tr(lang, 'Baxdı:', 'Рассмотрел(а):', 'Reviewed by:')} {req.reviewedBy} · {req.reviewedAt}
                       </div>
                     )}
@@ -237,7 +237,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                       value={rejectionReason}
                       onChange={(e) => setRejectionReason(e.target.value)}
                       placeholder={tr(lang, 'Rədd edilmə səbəbini qeyd edin...', 'Укажите причину отклонения...', 'Enter rejection reason...')}
-                      className="flex-1 px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-gray-50 dark:bg-slate-950 text-xs"
+                      className="flex-1 px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
                     />
                     <button
                       type="button"

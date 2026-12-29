@@ -128,8 +128,8 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-brand-500" />
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+            <BarChart3 className="w-6 h-6 text-[#2563EB]" />
             <span>
               {tr(
                 lang,
@@ -139,12 +139,12 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
               )}
             </span>
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {tr(
               lang,
-              'Dərs dediyiniz siniflər üzrə orta müvəffəqiyyət, həftəlik dərs yükü və sürətli keçidlər',
-              'Средняя успеваемость по вашим классам, недельная нагрузка и быстрые переходы',
-              'Average performance across your classes, weekly teaching load, and quick links'
+              'Dərs dediyiniz siniflərin göstəriciləri və həftəlik dərs yükü.',
+              'Показатели ваших классов и недельная учебная нагрузка.',
+              'Performance across your classes and weekly teaching load.'
             )}
           </p>
         </div>
@@ -190,53 +190,53 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
       {/* 4 Teacher KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
             <span>{tr(lang, 'Dərs dediyim siniflər', 'Мои классы', 'Classes I teach')}</span>
-            <Users className="w-4 h-4 text-brand-500" />
+            <Users className="w-4 h-4 text-[#2563EB]" />
           </div>
           <div className="font-mono tabular-nums text-3xl font-bold mt-2">
             {teachingClasses.length}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {taughtStudentsCount} {tr(lang, 'aktiv şagird', 'активных учеников', 'active students')}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
             <span>{tr(lang, 'Həftəlik dərs saatım', 'Недельная нагрузка', 'Weekly teaching load')}</span>
             <Clock className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="font-mono tabular-nums text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">
             {weeklyHours} {tr(lang, 'saat', 'ч.', 'hrs')}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {tr(lang, 'Norma: 18 saat / həftə', 'Норма: 18 ч. / неделю', 'Standard: 18 hrs / week')}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
             <span>{tr(lang, 'Hazırladığım testlər', 'Созданные тесты', 'Quizzes created')}</span>
-            <ClipboardCheck className="w-4 h-4 text-brand-500" />
+            <ClipboardCheck className="w-4 h-4 text-[#2563EB]" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-gray-800 dark:text-blue-400 mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#1E3A8A] dark:text-blue-400 mt-2">
             {myQuizzesCount}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {tr(lang, 'Onlayn KSQ/BSQ və məşq', 'Онлайн МСО/БСО и тренажёры', 'Online KSQ/BSQ & practice')}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
             <span>{tr(lang, 'Cavab gözləyən müraciət', 'Ожидающие обращения', 'Pending inquiries')}</span>
             <CheckCircle2 className="w-4 h-4 text-amber-500" />
           </div>
           <div className="font-mono tabular-nums text-3xl font-bold text-amber-600 dark:text-amber-400 mt-2">
             {pendingParentMessages}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {tr(lang, 'Valideyn icazə və sorğuları', 'Заявления и запросы родителей', 'Parent excuses & inquiries')}
           </div>
         </div>
@@ -246,7 +246,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2 font-display font-bold text-base">
-            <BookOpen className="w-4 h-4 text-brand-500" />
+            <BookOpen className="w-4 h-4 text-[#2563EB]" />
             <span>
               {tr(lang, 'Siniflər üzrə müvəffəqiyyət', 'Успеваемость по классам', 'Class performance')} (
               {subjectFilter === 'ALL'
@@ -279,10 +279,10 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
               classPerformanceRows.map((row) => (
                 <tr key={row.cls.id}>
                   <td className="py-3.5 px-5">
-                    <div className="font-semibold text-gray-800 dark:text-white">
+                    <div className="font-semibold text-[#0F172A] dark:text-white">
                       {row.cls.name}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
                       {tr(lang, 'Otaq', 'Каб.', 'Room')} {row.cls.room} · GPA {row.avgGpa > 0 ? row.avgGpa.toFixed(2) : '—'}
                     </div>
                   </td>
@@ -293,7 +293,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
                     <div className="flex items-center gap-2.5">
                       <div className="w-24 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div
-                          className="h-full bg-brand-500 rounded-full"
+                          className="h-full bg-[#2563EB] rounded-full"
                           style={{ width: `${Math.min(100, row.avgScore)}%` }}
                         />
                       </div>
@@ -313,7 +313,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
                       <button
                         type="button"
                         onClick={() => onSelectClassAndTab(row.cls.id, 'journal')}
-                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-gray-800 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800"
                       >
                         {tr(lang, 'Jurnal', 'Журнал', 'Journal')}
                       </button>

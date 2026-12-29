@@ -63,18 +63,18 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-            <Award className="w-6 h-6 text-brand-500" />
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+            <Award className="w-6 h-6 text-[#2563EB]" />
             <span>
               {child.fullName} — {tr(lang, 'Tərif, intizam və nailiyyətlər', 'Поощрения, дисциплина и достижения', 'Praise, discipline & achievements')}
             </span>
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {tr(
               lang,
-              'Müəllim və direktor təşəkkürnamələri, intizam qeydləri, olimpiada medalları və onlayn test nəticələri',
-              'Благодарности учителей и директора, дисциплинарные записи, олимпиадные медали и результаты онлайн-тестов',
-              'Teacher and director commendations, discipline notes, olympiad medals, and online quiz scores'
+              'Təşəkkürnamələr, intizam qeydləri, olimpiada medalları və test nəticələri.',
+              'Благодарности, дисциплинарные записи, олимпиадные медали и результаты тестов.',
+              'Commendations, discipline notes, olympiad medals, and quiz scores.'
             )}
           </p>
         </div>
@@ -106,7 +106,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'Tərif və olimpiada qeydləri', 'Поощрения и олимпиады', 'Praise & olympiad records')}
           </div>
           <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
@@ -114,7 +114,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'İntizam xəbərdarlıqları', 'Дисциплинарные замечания', 'Discipline warnings')}
           </div>
           <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
@@ -122,10 +122,10 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'Tamamlanmış onlayn testlər', 'Пройденные онлайн-тесты', 'Completed online quizzes')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-gray-800 dark:text-blue-400 mt-1">
+          <div className="font-mono tabular-nums text-2xl font-bold text-[#1E3A8A] dark:text-blue-400 mt-1">
             {quizAttempts.length}
           </div>
         </div>
@@ -167,7 +167,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                     <span className="text-slate-500">{rec.issuedBy}</span>
                   </div>
                   <div className="font-display font-bold text-base">{rec.title}</div>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">{rec.description}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">{rec.description}</p>
                 </div>
               </div>
             );
@@ -228,7 +228,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                         {at.completedAt} · {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {at.grade5}
                       </div>
                     </div>
-                    <span className="font-mono tabular-nums text-sm font-bold text-brand-500 dark:text-blue-400 shrink-0">
+                    <span className="font-mono tabular-nums text-sm font-bold text-[#2563EB] dark:text-blue-400 shrink-0">
                       {at.percentage}% ({at.score}/{at.maxScore})
                     </span>
                   </div>

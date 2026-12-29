@@ -43,18 +43,18 @@ export const TeacherScheduleAndSubs: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-brand-500" />
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+            <Calendar className="w-6 h-6 text-[#2563EB]" />
             <span>
               {tr(lang, 'Şəxsi dərs cədvəlim və əvəzetmələr', 'Моё расписание и замены', 'My timetable & substitutions')}
             </span>
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {tr(
               lang,
-              `Həftə ərzində bütün siniflərdəki dərs saatlarınız (${mySlots.length} saat/həftə) və əvəzetmə cədvəli`,
-              `Ваши учебные часы по всем классам за неделю (${mySlots.length} ч./нед.) и график замен`,
-              `Your weekly lessons across all classes (${mySlots.length} hrs/week) and substitution schedule`
+              `Həftəlik dərs saatlarınız (${mySlots.length} saat) və əvəzetmələr.`,
+              `Ваши учебные часы (${mySlots.length} ч./нед.) и замены.`,
+              `Your weekly lessons (${mySlots.length} hrs) and substitutions.`
             )}
           </p>
         </div>
@@ -74,7 +74,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
       {/* Substitutions Involving Current Teacher */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold text-base">
-          <ArrowRightLeft className="w-4 h-4 text-brand-500" />
+          <ArrowRightLeft className="w-4 h-4 text-[#2563EB]" />
           <span>
             {tr(lang, 'Mənə aid əvəzetmələr', 'Мои замены', 'My substitutions')} ({mySubstitutions.length})
           </span>
@@ -154,7 +154,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {daySlots.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-400">
+                  <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                     {tr(lang, 'Dərs yoxdur', 'Уроков нет', 'No lessons')}
                   </div>
                 ) : (
@@ -168,7 +168,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
                         className="px-5 py-3 flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-brand-500 dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                             {slot.period}
                           </span>
                           <div className="min-w-0">

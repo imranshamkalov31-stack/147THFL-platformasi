@@ -70,7 +70,7 @@ const StudentJournalRow = React.memo(function StudentJournalRow({
 
   return (
     <tr className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
-      <td className="py-3.5 px-5 font-semibold text-gray-800 dark:text-white">
+      <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-white">
         {localizeSubject(rec.subject, lang)}
       </td>
       <td className="py-3.5 px-4">
@@ -121,7 +121,7 @@ const StudentJournalRow = React.memo(function StudentJournalRow({
         <button
           type="button"
           onClick={() => onLoadCalculator(rec.ksq, rec.bsq)}
-          className="text-xs font-semibold text-brand-500 dark:text-blue-400 hover:underline whitespace-nowrap"
+          className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline whitespace-nowrap"
         >
           {tr(lang, 'Kalkulyatora yüklə', 'В калькулятор', 'Load to calculator')}
         </button>
@@ -362,15 +362,15 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl font-bold text-gray-800 dark:text-white">
+              <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white">
                 {tr(lang, 'Şagird icmalı', 'Обзор ученика', 'Student overview')} · {classObj?.name}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-slate-600 dark:text-slate-300">
                 {tr(
                   lang,
-                  'Gündəlik dərsləriniz, akademik göstəriciləriniz və qarşıdan gələn imtahanlar',
-                  'Ваши уроки на день, академическая успеваемость и предстоящие экзамены',
-                  'Your daily lessons, academic metrics, and upcoming exams'
+                  'Bugünkü dərslər, ballar və qarşıdakı imtahanlar.',
+                  'Уроки на сегодня, оценки и предстоящие экзамены.',
+                  'Today’s lessons, scores, and upcoming exams.'
                 )}
               </p>
             </div>
@@ -378,7 +378,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={() => setActiveTab('quiz')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-blue-950/30 text-gray-800 dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-blue-950/30 text-[#1E3A8A] dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t('kioskModeBadge')}</span>
@@ -386,7 +386,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={() => setTranscriptOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>{t('transcriptBtn')}</span>
@@ -400,7 +400,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {tr(lang, 'Ümumi orta bal (GPA)', 'Средний балл (GPA)', 'Overall GPA')}
               </div>
-              <div className="font-mono tabular-nums text-3xl font-bold text-gray-800 dark:text-blue-400 mt-1.5">
+              <div className="font-mono tabular-nums text-3xl font-bold text-[#1E3A8A] dark:text-blue-400 mt-1.5">
                 {gpa > 0 ? gpa.toFixed(2) : '—'}
               </div>
               <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-medium">
@@ -412,7 +412,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {tr(lang, 'Bu aykı qayıb sayı', 'Пропуски за месяц', 'Absences this month')}
               </div>
-              <div className="font-mono tabular-nums text-3xl font-bold text-gray-800 dark:text-white mt-1.5">
+              <div className="font-mono tabular-nums text-3xl font-bold text-[#0F172A] dark:text-white mt-1.5">
                 {absencesCount}
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -448,7 +448,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 <button
                   type="button"
                   onClick={() => setActiveTab('schedule')}
-                  className="text-xs font-semibold text-brand-500 dark:text-blue-400 hover:underline"
+                  className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
                 >
                   {tr(lang, 'Tam cədvəl', 'Всё расписание', 'Full schedule')}
                 </button>
@@ -468,7 +468,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                         <span
                           className={`w-7 h-7 rounded-lg font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0 ${
                             isCurrent
-                              ? 'bg-brand-500 text-white'
+                              ? 'bg-[#2563EB] text-white'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                           }`}
                         >
@@ -478,7 +478,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           <div className="font-semibold text-sm truncate">
                             {localizeSubject(lesson.subject, lang)}
                             {isCurrent && (
-                              <span className="ml-2 text-[11px] font-semibold text-brand-500 dark:text-blue-400">
+                              <span className="ml-2 text-xs font-semibold text-[#2563EB] dark:text-blue-400">
                                 · {tr(lang, 'Hazırda gedir', 'Идёт сейчас', 'In progress')}
                               </span>
                             )}
@@ -517,7 +517,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 <button
                   type="button"
                   onClick={() => setActiveTab('journal')}
-                  className="text-xs font-semibold text-brand-500 dark:text-blue-400 hover:underline"
+                  className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
                 >
                   {tr(lang, 'Jurnala keç', 'В журнал', 'Go to journal')}
                 </button>
@@ -531,14 +531,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     grade5 === 5
                       ? 'bg-emerald-500'
                       : grade5 === 4
-                      ? 'bg-brand-500'
+                      ? 'bg-[#2563EB]'
                       : grade5 === 3
                       ? 'bg-amber-500'
                       : 'bg-rose-500';
                   return (
                     <div key={rec.id} className="space-y-1">
                       <div className="flex items-center justify-between text-xs sm:text-sm">
-                        <span className="font-medium text-gray-800 dark:text-slate-200">
+                        <span className="font-medium text-[#0F172A] dark:text-slate-200">
                           {localizeSubject(rec.subject, lang)}
                         </span>
                         <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
@@ -567,12 +567,12 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             <h1 className="font-display text-2xl font-bold">
               {tr(lang, 'Həftəlik dərs cədvəli', 'Недельное расписание уроков', 'Weekly timetable')} · {classObj?.name}
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {tr(
                 lang,
-                'Bazar ertəsi – Şənbə günləri üzrə fənlər, müəllimlər və sinif otaqları',
-                'Предметы, учителя и кабинеты с понедельника по субботу',
-                'Subjects, teachers, and classrooms from Monday to Saturday'
+                'Bazar ertəsi – Şənbə günləri üzrə fənlər, müəllimlər və otaqlar.',
+                'Предметы, учителя и кабинеты с понедельника по субботу.',
+                'Subjects, teachers, and classrooms from Monday to Saturday.'
               )}
             </p>
           </div>
@@ -621,7 +621,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           className="px-5 py-3 flex items-center justify-between gap-3"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-brand-500 dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
+                            <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                               {slot.period}
                             </span>
                             <div className="min-w-0">
@@ -679,7 +679,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={() => setTranscriptOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
               >
                 <Printer className="w-4 h-4" />
                 <span>{t('transcriptBtn')}</span>
@@ -717,19 +717,19 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
           {/* Interactive Trial Calculator */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-brand-500 dark:text-blue-400 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-[#2563EB] dark:text-blue-400 flex items-center justify-center">
                 <Calculator className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="font-display font-bold text-lg">
-                  {tr(lang, 'İnteraktiv qiymət sınaq kalkulyatoru', 'Интерактивный калькулятор оценок', 'Interactive grade trial calculator')}
+                  {tr(lang, 'Qiymət hesablayıcısı', 'Калькулятор оценок', 'Grade calculator')}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   {tr(
                     lang,
-                    '"Hansı BSQ balını alsam yarımillik 5 çıxar?" — KSQ və BSQ ballarınızı yazaraq dərhal yoxlayın',
-                    '«Сколько баллов БСО нужно для оценки 5?» — введите баллы МСО и БСО и сразу проверьте',
-                    '"What BSQ score do I need for a semester 5?" — enter your KSQ & BSQ scores to check instantly'
+                    'KSQ və BSQ ballarını daxil edib yarımillik balı hesablayın.',
+                    'Введите баллы МСО и БСО для расчёта полугодовой оценки.',
+                    'Enter KSQ and BSQ scores to calculate your semester grade.'
                   )}
                 </p>
               </div>
@@ -754,7 +754,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       value={inp.val}
                       onChange={(e) => inp.set(e.target.value)}
                       placeholder="0–100"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                   </div>
                 ))}
@@ -765,7 +765,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   <span className="text-slate-600 dark:text-slate-300">
                     {tr(lang, 'Hesablanan yarımillik bal:', 'Расчётный полугодовой балл:', 'Calculated semester score:')}
                   </span>
-                  <span className="font-mono tabular-nums font-bold text-lg text-gray-800 dark:text-white">
+                  <span className="font-mono tabular-nums font-bold text-lg text-[#0F172A] dark:text-white">
                     {calcSemester !== null ? `${calcSemester.toFixed(1)} / 100` : '—'}
                     {calcFinalGrade !== null && ` (${tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} ${calcFinalGrade})`}
                   </span>
@@ -817,12 +817,12 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             <h1 className="font-display text-2xl font-bold">
               {tr(lang, 'Davamiyyət jurnalı', 'Журнал посещаемости', 'Attendance log')}
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {tr(
                 lang,
-                'Aylıq iştirak, üzrlü və üzrsüz qayıblar üzrə ətraflı hesabat',
-                'Подробный отчёт по присутствию, уважительным и неуважительным пропускам',
-                'Detailed monthly report of attendance, excused, and unexcused absences'
+                'Aylıq iştirak, üzrlü və üzrsüz qayıblar.',
+                'Посещаемость, уважительные и неуважительные пропуски.',
+                'Monthly attendance, excused, and unexcused absences.'
               )}
             </p>
           </div>
@@ -867,7 +867,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     value={attSearch}
                     onChange={(e) => setAttSearch(e.target.value)}
                     placeholder={tr(lang, 'Fənn və ya tarix...', 'Предмет или дата...', 'Subject or date...')}
-                    className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs w-40"
+                    className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-40"
                   />
                 </div>
                 <select
@@ -875,7 +875,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   onChange={(e) =>
                     setAttFilter(e.target.value as 'ALL' | 'present' | 'absent' | 'excused')
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs font-semibold"
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
                   <option value="present">{tr(lang, 'İştirak edir', 'Присутствует', 'Present')}</option>
@@ -966,7 +966,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={() => setActiveTab('quiz')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>{t('tabQuiz')} ({t('kioskModeBadge')})</span>
@@ -983,14 +983,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-2">
-                      <span className="font-semibold text-brand-500 dark:text-blue-400">
+                      <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                         {ex.type} · {localizeSubject(ex.subject, lang)}
                       </span>
                       <span className="font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
                         {daysLeft} {tr(lang, 'gün qalıb', 'дн. осталось', 'days left')}
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-lg text-gray-800 dark:text-white">
+                    <h3 className="font-display font-bold text-lg text-[#0F172A] dark:text-white">
                       {ex.title}
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
@@ -1018,12 +1018,12 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <h1 className="font-display text-2xl font-bold">
                 {tr(lang, 'Ev tapşırıqları', 'Домашние задания', 'Homework')}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-slate-600 dark:text-slate-300">
                 {tr(
                   lang,
-                  'Tamamladığınız tapşırıqları işarələyin — status yaddaşda saxlanılır',
-                  'Отмечайте выполненные задания — статус сохраняется',
-                  'Mark completed tasks — status is saved automatically'
+                  'Tamamladığınız tapşırıqları işarələyin.',
+                  'Отмечайте выполненные задания.',
+                  'Mark completed tasks.'
                 )}
               </p>
             </div>
@@ -1065,7 +1065,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <span className="font-semibold text-brand-500 dark:text-blue-400">
+                        <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                           {localizeSubject(hw.subject, lang)}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -1075,7 +1075,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           {tr(lang, 'Son təhvil:', 'Сдать до:', 'Due:')} {hw.dueDate}
                         </span>
                         {hw.requiresFileSubmission && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-gray-800 dark:text-blue-300 font-semibold text-[11px]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-[#1E3A8A] dark:text-blue-300 font-semibold text-xs">
                             <Upload className="w-3 h-3" />
                             <span>{tr(lang, 'Fayl təhvili', 'С файлом', 'File submission')}</span>
                           </span>
@@ -1102,7 +1102,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                 hw.attachmentFileName || 'tapsiriq'
                               )
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/30 text-xs font-semibold text-gray-800 dark:text-blue-300 hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/30 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
                           >
                             <Paperclip className="w-3.5 h-3.5" />
                             <span>
@@ -1137,7 +1137,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
 
                   {/* File Submission & Teacher Review Area */}
                   {(hw.requiresFileSubmission || submission) && (
-                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4 space-y-3">
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 space-y-3">
                       {submission && (
                         <div className="space-y-2 pb-3 border-b border-slate-200/70 dark:border-slate-800">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1147,11 +1147,11 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                 onClick={() =>
                                   downloadProtectedFile(submission.fileId, submission.fileName)
                                 }
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-gray-800 dark:text-blue-300"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300"
                               >
                                 <Download className="w-3.5 h-3.5" />
                                 <span className="truncate max-w-[200px]">{submission.fileName}</span>
-                                <span className="text-[10px] font-mono text-slate-400">
+                                <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                                   (
                                   {submission.sizeBytes >= 1024 * 1024
                                     ? `${(submission.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
@@ -1159,14 +1159,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                   )
                                 </span>
                               </button>
-                              <span className="text-[11px] font-mono text-slate-400">
+                              <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                                 {submission.submittedAt}
                               </span>
                             </div>
 
                             <div className="flex items-center gap-2">
                               {submission.grade !== null && submission.grade !== undefined && (
-                                <span className="px-2.5 py-1 rounded-lg bg-blue-500/12 text-gray-800 dark:text-blue-300 font-mono font-bold text-xs">
+                                <span className="px-2.5 py-1 rounded-lg bg-blue-500/12 text-[#1E3A8A] dark:text-blue-300 font-mono font-bold text-xs">
                                   {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {submission.grade}/100
                                 </span>
                               )}
@@ -1186,7 +1186,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
 
                           {submission.teacherFeedback && (
                             <div className="text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 text-slate-700 dark:text-slate-200">
-                              <span className="font-semibold text-brand-500 dark:text-blue-400">
+                              <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                                 {tr(lang, 'Müəllim rəyi:', 'Комментарий учителя:', 'Teacher feedback:')}{' '}
                               </span>
                               {submission.teacherFeedback}
@@ -1222,7 +1222,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors shrink-0 ${
                             isUploadingThis
                               ? 'bg-slate-200 dark:bg-slate-800 text-slate-500 cursor-not-allowed'
-                              : 'bg-brand-500 dark:bg-brand-500 hover:bg-brand-600 text-white'
+                              : 'bg-[#1E3A8A] dark:bg-[#2563EB] hover:bg-[#1E40AF] text-white'
                           }`}
                         >
                           <Upload className="w-3.5 h-3.5" />
@@ -1256,7 +1256,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           />
                         </label>
                       </div>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {tr(
                           lang,
                           'Dəstəklənən formatlar: PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP (maks. 200 MB)',
@@ -1279,14 +1279,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="font-display text-2xl font-bold">
-                {tr(lang, 'Rəqəmsal kitabxana', 'Цифровая библиотека', 'Digital library')}
+                {tr(lang, 'Elektron kitabxana', 'Электронная библиотека', 'Digital library')}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-slate-600 dark:text-slate-300">
                 {tr(
                   lang,
-                  'Fənlər üzrə elektron dərs vəsaitləri, konspektlər və olimpiada materialları',
-                  'Электронные учебные пособия, конспекты и олимпиадные материалы по предметам',
-                  'Electronic study guides, summaries, and olympiad resources by subject'
+                  'Fənlər üzrə dərs vəsaitləri, konspektlər və olimpiada materialları.',
+                  'Учебные пособия, конспекты и олимпиадные материалы.',
+                  'Study guides, summaries, and olympiad resources by subject.'
                 )}
               </p>
             </div>
@@ -1309,7 +1309,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     onClick={() => setLibSubjectFilter(sub)}
                     className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                       libSubjectFilter === sub
-                        ? 'bg-brand-500 border-brand-500 text-white'
+                        ? 'bg-[#2563EB] border-[#2563EB] text-white'
                         : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
@@ -1328,7 +1328,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               >
                 <div>
                   <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-                    <span className="font-semibold text-brand-500 dark:text-blue-400">
+                    <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                       {localizeSubject(item.subject, lang)}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -1370,7 +1370,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                             )
                           }
                           title={tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/80 dark:bg-blue-950/40 text-brand-500 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 font-semibold text-xs transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 font-semibold text-xs transition-colors"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>{tr(lang, 'Endir', 'Скачать', 'Download')}</span>
@@ -1392,7 +1392,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     <button
                       type="button"
                       onClick={() => setSelectedLibraryItem(item)}
-                      className="inline-flex items-center gap-1.5 font-semibold text-brand-500 dark:text-blue-400 hover:underline"
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>{tr(lang, 'Materialı oxu', 'Читать материал', 'Read material')}</span>
@@ -1413,7 +1413,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 className="max-w-xl w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 shadow-2xl"
               >
                 <div className="flex items-center justify-between gap-4">
-                  <div className="text-xs font-semibold text-brand-500 dark:text-blue-400">
+                  <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
                     {localizeSubject(selectedLibraryItem.subject, lang)} · {selectedLibraryItem.gradeLevel}
                   </div>
                   <button
@@ -1456,7 +1456,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                             selectedLibraryItem.attachmentFileName || `${selectedLibraryItem.title}.pdf`
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>{tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}</span>

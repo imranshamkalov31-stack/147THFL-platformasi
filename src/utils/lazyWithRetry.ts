@@ -42,7 +42,7 @@ export function PanelLoaderFallback() {
         'rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 flex items-center justify-center gap-3 text-sm text-slate-500 dark:text-slate-400',
     },
     React.createElement('div', {
-      className: 'w-5 h-5 rounded-full border-2 border-[#1C5C6C] border-t-transparent animate-spin',
+      className: 'w-5 h-5 rounded-full border-2 border-[#2563EB] border-t-transparent animate-spin',
     }),
     React.createElement('span', null, 'Modul yüklənir...')
   );

@@ -34,7 +34,7 @@ function renderInlineBold(line: string): React.ReactNode {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-gray-800 dark:text-white">
+        <strong key={idx} className="font-semibold text-[#0F172A] dark:text-white">
           {part.slice(2, -2)}
         </strong>
       );
@@ -55,7 +55,7 @@ function FormattedMindAiText({ text }: { text: string }) {
         if (line.trim().startsWith('- ') || line.trim().startsWith('• ')) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-brand-500 dark:bg-blue-400 shrink-0" />
+              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#2563EB] dark:bg-blue-400 shrink-0" />
               <span>{renderInlineBold(line.trim().slice(2))}</span>
             </div>
           );
@@ -156,7 +156,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
       setErrorMsg(
         tr(
           lang,
-          'Gündəlik 10 Mind AI sorğu limitinə çatmısınız. Sabah yenidən cəhd edə bilərsiniz.',
+          'Gündəlik 10 sorğu limitinə çatdınız. Sabah yenidən yoxlayın.',
           'Вы достигли дневного лимита в 10 запросов к Mind AI. Попробуйте завтра.',
           'You have reached the daily limit of 10 Mind AI requests. Please try again tomorrow.'
         )
@@ -210,7 +210,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
           data.error ||
             tr(
               lang,
-              'Gündəlik 10 sorğu limiti və ya müvəqqəti sorğu sıxlığı aşılıb. Bir az sonra yenidən cəhd edin.',
+              'Gündəlik sorğu limiti dolub. Bir az sonra yenidən yoxlayın.',
               'Превышен дневной лимит (10 запросов) или временная нагрузка. Попробуйте позже.',
               'Daily limit of 10 requests or temporary rate limit reached. Please try again later.'
             )
@@ -223,7 +223,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
           data.error ||
             tr(
               lang,
-              'Mind AI hazırda cavab verə bilmədi. Zəhmət olmasa bir az sonra yenidən cəhd edin.',
+              'Hazırda cavab almaq mümkün olmadı. Bir az sonra yenidən yoxlayın.',
               'Mind AI сейчас не смог сформировать ответ. Пожалуйста, попробуйте позже.',
               'Mind AI could not respond right now. Please try again shortly.'
             )
@@ -280,25 +280,25 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
             exit={{ x: 420 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg h-full bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col"
+            className="w-full max-w-lg h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col"
           >
             {/* Header */}
-            <div className="px-5 py-4 border-b-2 border-brand-500 bg-brand-500 text-white shrink-0">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#2563EB] text-white shrink-0">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-md bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                    <BrainCircuit className="w-5 h-5 text-brand-300" />
+                  <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <BrainCircuit className="w-5 h-5 text-white" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h2 className="font-display font-bold text-base tracking-tight">
                         {t('mindAiName')}
                       </h2>
-                      <span className="px-2 py-0.5 rounded-md bg-white/12 text-xs font-semibold tracking-wide text-brand-300">
+                      <span className="px-2 py-0.5 rounded-md bg-white/15 text-xs font-semibold tracking-wide">
                         {roleDescriptor}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-200 truncate">
+                    <p className="text-xs text-blue-100 truncate">
                       {t('mindAiSubtitle')}
                     </p>
                   </div>
@@ -331,11 +331,11 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-950/60 border border-white/15 text-xs font-medium text-slate-100">
-                  <ShieldCheck className="w-3.5 h-3.5 text-brand-300 shrink-0" />
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/35 border border-white/15 text-xs font-medium text-blue-100">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                   <span>{t('mindAiSocraticBadge')}</span>
                 </div>
-                <div className="px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-xs font-semibold text-white">
+                <div className="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 text-xs font-semibold text-white">
                   {tr(
                     lang,
                     `Gündəlik qalıq: ${remainingDaily}/${DAILY_AI_LIMIT}`,
@@ -353,25 +353,25 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                   <Lock className="w-8 h-8" />
                 </div>
                 <div className="space-y-2 max-w-sm">
-                  <h3 className="font-display text-lg font-bold text-gray-800 dark:text-white">
+                  <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-white">
                     {t('mindAiLockedTitle')}
                   </h3>
                   {activeAssessmentName && (
-                    <div className="text-xs font-mono font-semibold text-brand-500 dark:text-blue-400">
+                    <div className="text-xs font-mono font-semibold text-[#2563EB] dark:text-blue-400">
                       {activeAssessmentName}
                     </div>
                   )}
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     {t('mindAiLockedDesc')}
                   </p>
                 </div>
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50 dark:bg-gray-950">
+                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC] dark:bg-slate-950/60">
                   {/* Welcome Bubble */}
-                  <div className="rounded-lg border border-blue-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-gray-800 dark:text-brand-300">
+                  <div className="rounded-2xl border border-blue-200/70 dark:border-blue-900/60 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-400">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>{t('mindAiName')}</span>
                     </div>
@@ -386,7 +386,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                             key={prompt}
                             type="button"
                             onClick={() => void sendPrompt(prompt)}
-                            className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:border-brand-500 dark:hover:border-blue-500 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+                            className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:border-[#2563EB] dark:hover:border-blue-500 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
                           >
                             {prompt}
                           </button>
@@ -406,8 +406,8 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                         <div
                           className={`max-w-[88%] rounded-2xl px-4 py-3 ${
                             isUser
-                              ? 'bg-brand-500 dark:bg-brand-500 text-white text-sm'
-                              : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-slate-700 dark:text-slate-200 shadow-xs'
+                              ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm'
+                              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 shadow-xs'
                           }`}
                         >
                           {isUser ? (
@@ -419,7 +419,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                                 <button
                                   type="button"
                                   onClick={() => handleCopy(msg)}
-                                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-gray-800 dark:hover:text-slate-200 transition-colors"
+                                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
                                 >
                                   {copiedId === msg.id ? (
                                     <Check className="w-3 h-3 text-emerald-500" />
@@ -437,8 +437,8 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
 
                   {loading && (
                     <div className="flex justify-start">
-                      <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-3 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                        <BrainCircuit className="w-4 h-4 text-brand-500 animate-spin" />
+                      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                        <BrainCircuit className="w-4 h-4 text-[#2563EB] animate-spin" />
                         <span>{t('mindAiThinking')}</span>
                       </div>
                     </div>
@@ -457,7 +457,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                 {/* Input Bar */}
                 <form
                   onSubmit={handleSubmit}
-                  className="p-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0"
+                  className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0"
                 >
                   <div className="flex items-end gap-2">
                     <textarea
@@ -471,12 +471,12 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                         }
                       }}
                       placeholder={t('mindAiPlaceholder')}
-                      className="flex-1 resize-none px-3.5 py-2.5 rounded-md border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="flex-1 resize-none px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                     <button
                       type="submit"
                       disabled={!input.trim() || loading}
-                      className="h-10 px-4 rounded-md bg-brand-500 hover:bg-brand-600 dark:bg-brand-500 dark:hover:bg-brand-600 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                      className="h-10 px-4 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 hover:opacity-95 transition-opacity"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{t('mindAiSend')}</span>

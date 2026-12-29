@@ -989,7 +989,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       feedbacks: [],
     }));
 
-    showToast('Sistemdən təhlükəsiz çıxış edildi', 'info');
+    showToast('Çıxış edildi', 'info');
   }, [showToast]);
 
   const addDailyGrade = useCallback(
@@ -1084,7 +1084,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           });
         }
       });
-      showToast('Qiymət uğurla yadda saxlanıldı', 'success');
+      showToast('Qiymət yadda saxlandı', 'success');
     },
     [apiRequest, showToast]
   );
@@ -1168,7 +1168,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           body: { classId, date, period, subject, entries },
         }
       );
-      showToast('Davamiyyət jurnalı yadda saxlanıldı', 'success');
+      showToast('Davamiyyət yadda saxlandı', 'success');
     },
     [apiRequest, showToast]
   );
@@ -1564,7 +1564,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
         );
         if (res && res.ok !== false) {
-          showToast('İstifadəçi şifrəsi uğurla yeniləndi', 'success');
+          showToast('İstifadəçi şifrəsi yeniləndi', 'success');
           return { ok: true };
         }
         const errMsg = res?.error || 'Şifrə yenilənmədi.';
@@ -1601,7 +1601,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (!res.ok || !data.ok) {
           return { ok: false, error: data.error || 'Şifrə dəyişdirilmədi.' };
         }
-        showToast('Şifrəniz uğurla yeniləndi', 'success');
+        showToast('Şifrəniz yeniləndi', 'success');
         return { ok: true };
       } catch {
         return { ok: false, error: 'Serverə qoşularkən xəta baş verdi.' };
@@ -1663,7 +1663,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const full = await apiRequest<{ state?: SchoolState }>('/api/school/state', { method: 'GET', silentError: true });
           if (full?.state) setState(full.state);
         }
-        showToast(`${params.name} sinfi və təyinatlar uğurla yaradıldı`, 'success');
+        showToast(`${params.name} sinfi yaradıldı`, 'success');
         return { ok: true };
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Sinif yaradılarkən xəta baş verdi.';
@@ -1717,7 +1717,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         bellSchedule: [...slots].sort((a, b) => a.period - b.period),
       }));
       void apiRequest('/api/school/bell-schedule', { body: { slots } });
-      showToast('Zəng cədvəli yeniləndi — Ana səhifədə aktivləşdi', 'success');
+      showToast('Zəng cədvəli yeniləndi', 'success');
     },
     [apiRequest, showToast]
   );
@@ -1752,7 +1752,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         method: 'PUT',
         body: item,
       });
-      showToast('Yazı uğurla redaktə edildi', 'success');
+      showToast('Yazı yeniləndi', 'success');
     },
     [apiRequest, showToast]
   );
@@ -1995,10 +1995,10 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const assessmentType = serverAttempt.assessmentType || 'Practice';
       showToast(
         serverAttempt.pendingManualReview
-          ? 'Test təhvil verildi! Açıq suallar müəllim tərəfindən yoxlanıldıqdan sonra yekun bal hesablanacaq.'
+          ? 'Test göndərildi. Açıq suallar yoxlanıldıqdan sonra yekun bal görünəcək.'
           : serverAttempt.syncedToJournal
           ? `${assessmentType} tamamlandı: ${serverAttempt.percentage}% (${serverAttempt.grade5}) — Jurnala yazıldı`
-          : `Test tamamlandı! Nəticə: ${serverAttempt.percentage}% (Qiymət: ${serverAttempt.grade5})`,
+          : `Test tamamlandı: ${serverAttempt.percentage}% (Qiymət: ${serverAttempt.grade5})`,
         'success'
       );
 
@@ -2146,7 +2146,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }));
         }
       });
-      showToast('STEM layihəsi uğurla qeydə alındı', 'success');
+      showToast('STEM layihəsi qeydə alındı', 'success');
     },
     [state.classes, apiRequest, showToast]
   );
@@ -2429,7 +2429,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         };
       });
       await apiRequest('/api/school/students/transfer', { body: { studentId, newClassId } });
-      showToast('Şagird yeni sinfə köçürüldü və bütün tarixçə daşındı', 'success');
+      showToast('Şagird yeni sinfə köçürüldü', 'success');
     },
     [apiRequest, appendLocalAudit, showToast]
   );
@@ -2467,7 +2467,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         body: { studentId, archived, archiveReason },
       });
       showToast(
-        archived ? 'Şagird tarixçəsi qorunmaqla arxivə keçirildi' : 'Şagird aktiv siyahıya bərpa edildi',
+        archived ? 'Şagird arxivə keçirildi' : 'Şagird aktiv siyahıya bərpa edildi',
         'info'
       );
     },
@@ -2870,7 +2870,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         '/api/school/notifications/urgent',
         { body: payload }
       );
-      showToast('Təcili elan seçilmiş auditoriyaya dərhal göndərildi', 'success');
+      showToast('Təcili elan göndərildi', 'success');
     },
     [apiRequest, appendLocalAudit, showToast]
   );
@@ -3474,7 +3474,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ),
         };
       });
-      showToast('Tapşırıq faylı müəllimə uğurla təhvil verildi', 'success');
+      showToast('Tapşırıq faylı göndərildi', 'success');
       return true;
     },
     [apiRequest, showToast, uploadSchoolFile]
@@ -3515,7 +3515,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ? [res.notification, ...prev.notifications]
           : prev.notifications,
       }));
-      showToast('Şagirdin tapşırığı yoxlanıldı və qiymətləndirildi', 'success');
+      showToast('Tapşırıq qiymətləndirildi', 'success');
       return true;
     },
     [apiRequest, showToast]
@@ -3549,7 +3549,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...prev,
         library: [newItem, ...prev.library.filter((l) => l.id !== newItem.id)],
       }));
-      showToast('Material rəqəmsal kitabxanaya əlavə edildi', 'success');
+      showToast('Material kitabxanaya əlavə edildi', 'success');
       return { ok: true, item: newItem };
     },
     [apiRequest, showToast]

@@ -151,15 +151,15 @@ export const AdminAnalyticsDashboard: React.FC = () => {
       {/* Header + Filter Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-gray-800 dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white">
             {tr(lang, 'Ümumi statistika və akademik analitika', 'Общая статистика и академическая аналитика', 'General statistics & academic analytics')}
           </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {tr(
               lang,
-              'Məktəb üzrə şagird-müəllim sayı, davamiyyət faizi, sinif GPA müqayisəsi və fənn müvəffəqiyyəti',
-              'Численность учеников и учителей, процент посещаемости, сравнение GPA по классам и успеваемость по предметам',
-              'School-wide student and teacher counts, attendance rate, class GPA comparison, and subject performance'
+              'Şagird-müəllim sayı, davamiyyət, sinif GPA və fənn nəticələri.',
+              'Численность, посещаемость, GPA по классам и успеваемость.',
+              'Student/teacher counts, attendance rate, class GPA, and subject performance.'
             )}
           </p>
         </div>
@@ -183,7 +183,7 @@ export const AdminAnalyticsDashboard: React.FC = () => {
                 onClick={() => setSectionFilter(sec)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                   sectionFilter === sec
-                    ? 'bg-brand-500 dark:bg-brand-500 text-white'
+                    ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -203,9 +203,9 @@ export const AdminAnalyticsDashboard: React.FC = () => {
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>{tr(lang, 'Aktiv şagird sayı', 'Активных учеников', 'Active students')}</span>
-            <GraduationCap className="w-4 h-4 text-brand-500" />
+            <GraduationCap className="w-4 h-4 text-[#2563EB]" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-gray-800 dark:text-white mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#0F172A] dark:text-white mt-2">
             {activeStudents.length}
           </div>
           <div className="text-xs text-slate-500 mt-1">
@@ -218,7 +218,7 @@ export const AdminAnalyticsDashboard: React.FC = () => {
             <span>{tr(lang, 'Müəllim heyəti', 'Педагогический состав', 'Teaching staff')}</span>
             <Users className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-gray-800 dark:text-white mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#0F172A] dark:text-white mt-2">
             {activeTeachers.length}
           </div>
           <div className="text-xs text-slate-500 mt-1">
@@ -243,9 +243,9 @@ export const AdminAnalyticsDashboard: React.FC = () => {
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>{tr(lang, 'Məktəb orta balı (GPA)', 'Средний балл школы (GPA)', 'School average (GPA)')}</span>
-            <BarChart3 className="w-4 h-4 text-brand-500" />
+            <BarChart3 className="w-4 h-4 text-[#2563EB]" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-gray-800 dark:text-blue-400 mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#1E3A8A] dark:text-blue-400 mt-2">
             {schoolAvgGpa > 0 ? schoolAvgGpa.toFixed(2) : '—'}
           </div>
           <div className="text-xs text-slate-500 mt-1">
@@ -289,10 +289,10 @@ export const AdminAnalyticsDashboard: React.FC = () => {
                   classStats.map((row) => (
                     <tr key={row.cls.id}>
                       <td className="py-3.5 px-5">
-                        <div className="font-semibold text-gray-800 dark:text-white">
+                        <div className="font-semibold text-[#0F172A] dark:text-white">
                           {row.cls.name}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-600 dark:text-slate-300">
                           {row.cls.section === 'Az'
                             ? tr(lang, 'Az bölməsi', 'Аз. сектор', 'Az section')
                             : tr(lang, 'Rus bölməsi', 'Рус. сектор', 'Rus section')}{' '}
@@ -306,11 +306,11 @@ export const AdminAnalyticsDashboard: React.FC = () => {
                         <div className="flex items-center gap-2.5">
                           <div className="w-28 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                             <div
-                              className="h-full bg-brand-500 rounded-full"
+                              className="h-full bg-[#2563EB] rounded-full"
                               style={{ width: `${Math.min(100, (row.avgGpa / 5) * 100)}%` }}
                             />
                           </div>
-                          <span className="font-mono tabular-nums text-xs font-bold text-gray-800 dark:text-blue-400">
+                          <span className="font-mono tabular-nums text-xs font-bold text-[#1E3A8A] dark:text-blue-400">
                             {row.avgGpa > 0 ? row.avgGpa.toFixed(2) : '—'}
                           </span>
                         </div>
@@ -324,7 +324,7 @@ export const AdminAnalyticsDashboard: React.FC = () => {
                             {row.riskCount} {tr(lang, 'şagird', 'уч.', 'students')}
                           </span>
                         ) : (
-                          <span className="text-slate-400">0</span>
+                          <span className="text-slate-500 dark:text-slate-400">0</span>
                         )}
                       </td>
                     </tr>
@@ -338,7 +338,7 @@ export const AdminAnalyticsDashboard: React.FC = () => {
         {/* Subject Success Indicators */}
         <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-brand-500" />
+            <BookOpen className="w-4 h-4 text-[#2563EB]" />
             <span className="font-display font-bold text-base">
               {tr(lang, 'Fənlər üzrə müvəffəqiyyət göstəriciləri', 'Показатели успеваемости по предметам', 'Subject performance indicators')}
             </span>
@@ -353,12 +353,12 @@ export const AdminAnalyticsDashboard: React.FC = () => {
               subjectStats.map((sub) => (
                 <div key={sub.subject} className="px-5 py-3.5 space-y-1.5">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-semibold text-gray-800 dark:text-white">
+                    <span className="font-semibold text-[#0F172A] dark:text-white">
                       {localizeSubject(sub.subject, lang)}
                     </span>
                     <span className="font-mono tabular-nums text-xs text-slate-500">
                       {tr(lang, 'Orta:', 'Средн.:', 'Avg:')}{' '}
-                      <strong className="text-gray-800 dark:text-blue-400">{sub.avgScore}</strong> ·{' '}
+                      <strong className="text-[#1E3A8A] dark:text-blue-400">{sub.avgScore}</strong> ·{' '}
                       {tr(lang, 'Keçid:', 'Проход:', 'Pass:')}{' '}
                       <strong className="text-emerald-600 dark:text-emerald-400">{sub.passRate}%</strong>
                     </span>
@@ -369,13 +369,13 @@ export const AdminAnalyticsDashboard: React.FC = () => {
                         sub.avgScore >= 75
                           ? 'bg-emerald-500'
                           : sub.avgScore >= 55
-                          ? 'bg-brand-500'
+                          ? 'bg-[#2563EB]'
                           : 'bg-amber-500'
                       }`}
                       style={{ width: `${Math.min(100, sub.avgScore)}%` }}
                     />
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     {tr(lang, 'Qiymətləndirilən şagird qeydi:', 'Оценённых записей:', 'Graded student records:')}{' '}
                     {sub.gradedCount}
                   </div>

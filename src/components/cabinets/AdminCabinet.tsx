@@ -298,7 +298,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     },
     {
       id: 'library',
-      label: tr(lang, 'Rəqəmsal kitabxana', 'Цифровая библиотека', 'Digital library'),
+      label: tr(lang, 'Elektron kitabxana', 'Электронная библиотека', 'Digital library'),
       icon: Library,
       group: tr(lang, 'Akademik planlama', 'Академическое планирование', 'Academic planning'),
     },
@@ -476,7 +476,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     setNewsImageUploading(false);
     if (res.ok && res.file) {
       setNewsImageUrl(res.file.url);
-      showToast(tr(lang, 'Şəkil uğurla yükləndi', 'Изображение успешно загружено', 'Image uploaded successfully'), 'success');
+      showToast(tr(lang, 'Şəkil yükləndi', 'Изображение загружено', 'Image uploaded'), 'success');
     }
   };
 
@@ -632,7 +632,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-brand-500 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] flex items-center justify-center shrink-0">
                   <KeyRound className="w-4 h-4" />
                 </div>
                 <div>
@@ -647,7 +647,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <button
                 type="button"
                 onClick={() => setOwnPwdShow((p) => !p)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-brand-500"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#2563EB]"
               >
                 {ownPwdShow ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 <span>
@@ -667,9 +667,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   <button
                     type="button"
                     onClick={() => setOwnCurPwd('director147thfl!')}
-                    className="text-[10px] text-brand-500 dark:text-blue-400 hover:underline"
+                    className="text-xs text-[#2563EB] dark:text-blue-400 hover:underline"
                   >
-                    {tr(lang, 'Defaultu doldur', 'Подставить стандартный', 'Fill default')}
+                    {tr(lang, 'Standart şifrəni yaz', 'Подставить стандартный', 'Fill default')}
                   </button>
                 </div>
                 <input
@@ -678,7 +678,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   value={ownCurPwd}
                   onChange={(e) => setOwnCurPwd(e.target.value)}
                   placeholder="director147thfl!"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
               <div>
@@ -692,7 +692,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   value={ownNewPwd}
                   onChange={(e) => setOwnNewPwd(e.target.value)}
                   placeholder={tr(lang, 'Yeni şifrə', 'Новый пароль', 'New password')}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
               <div>
@@ -706,7 +706,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   value={ownConfirmPwd}
                   onChange={(e) => setOwnConfirmPwd(e.target.value)}
                   placeholder={tr(lang, 'Təkrar daxil edin', 'Введите повторно', 'Re-enter password')}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
             </div>
@@ -719,7 +719,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <button
                 type="submit"
                 disabled={ownPwdSaving}
-                className="px-5 py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 disabled:opacity-60 text-white text-xs font-semibold"
+                className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] disabled:opacity-60 text-white text-xs font-semibold"
               >
                 {ownPwdSaving
                   ? tr(lang, 'Yenilənir...', 'Обновление...', 'Updating...')
@@ -729,21 +729,21 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
           </form>
 
           {/* Advanced Class Creation & Assignment Panel for Director */}
-          <div className="rounded-2xl border border-brand-500/30 bg-gradient-to-br from-white to-blue-50/40 dark:from-slate-900 dark:to-blue-950/20 p-6 space-y-5 shadow-sm">
+          <div className="rounded-2xl border border-[#2563EB]/30 bg-gradient-to-br from-white to-blue-50/40 dark:from-slate-900 dark:to-blue-950/20 p-6 space-y-5 shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/60 text-brand-500 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/60 text-[#2563EB] flex items-center justify-center shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="font-display font-bold text-lg">
-                  {tr(lang, 'Sinif yarat və idarə et (Direktor paneli)', 'Создать и настроить класс (панель директора)', 'Create & manage class (Director panel)')}
+                  {tr(lang, 'Yeni sinif yarat', 'Создать и настроить класс', 'Create & manage class')}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   {tr(
                     lang,
-                    'Yeni sinif yaradın, şagird siyahısını daxil edin, sinif rəhbəri və fənn müəllimlərini təyin edin.',
-                    'Создайте новый класс, добавьте учеников, назначьте классного руководителя и учителей-предметников.',
-                    'Create a new class, assign students, and designate a homeroom and subject teachers.'
+                    'Sinif yaradın, şagirdləri əlavə edin və müəllimləri təyin edin.',
+                    'Создайте класс, добавьте учеников и назначьте учителей.',
+                    'Create a class, enroll students, and assign teachers.'
                   )}
                 </p>
               </div>
@@ -853,7 +853,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         }, {} as Record<string, typeof state.users>)
                     ).map(([subjectName, teachers]) => (
                       <div key={subjectName} className="space-y-1">
-                        <div className="text-[11px] font-bold text-brand-500 dark:text-blue-400 uppercase tracking-wider px-1">
+                        <div className="text-xs font-bold text-[#2563EB] dark:text-blue-400 uppercase tracking-wider px-1">
                           {localizeSubject(subjectName, lang)}
                         </div>
                         {teachers.map((teacher) => {
@@ -870,10 +870,10 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                                     setAdvSubjectTeacherIds(advSubjectTeacherIds.filter((id) => id !== teacher.id));
                                   }
                                 }}
-                                className="rounded border-slate-300 text-brand-500 focus:ring-brand-500"
+                                className="rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
                               />
                               <span className="font-medium">{teacher.fullName}</span>
-                              <span className="text-slate-400 text-[10px]">({teacher.email})</span>
+                              <span className="text-slate-500 dark:text-slate-400 text-xs">({teacher.email})</span>
                             </label>
                           );
                         })}
@@ -907,11 +907,11 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                                     setAdvSelectedStudentIds(advSelectedStudentIds.filter((id) => id !== st.id));
                                   }
                                 }}
-                                className="rounded border-slate-300 text-brand-500 focus:ring-brand-500"
+                                className="rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
                               />
                               <span className="font-medium">{st.fullName}</span>
                             </div>
-                            <span className="text-[10px] px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono">
+                            <span className="text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
                               {currentCls}
                             </span>
                           </label>
@@ -923,7 +923,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <div>
                   <label className="block text-xs font-semibold mb-1">
                     {tr(lang, 'Və ya yeni şagirdləri toplu yüklə', 'Или загрузите новых учеников списком', 'Or bulk upload new students')} (
-                    <span className="font-mono text-brand-500">
+                    <span className="font-mono text-[#2563EB]">
                       {tr(lang, 'Ad Soyad, e-poçt', 'ФИО, e-mail', 'Full Name, email')}
                     </span>)
                   </label>
@@ -946,13 +946,13 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <button
                   type="submit"
                   disabled={advLoading}
-                  className="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-2 shadow-sm"
+                  className="px-6 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-2 shadow-sm"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>
                     {advLoading
                       ? tr(lang, 'Sinif yaradılır...', 'Создание класса...', 'Creating class...')
-                      : tr(lang, 'Sinif yarat, şagirdləri yüklə və müəllimləri təyin et', 'Создать класс, добавить учеников и учителей', 'Create class, enroll students & assign teachers')}
+                      : tr(lang, 'Sinfi yarat', 'Создать класс', 'Create class')}
                   </span>
                 </button>
               </div>
@@ -966,7 +966,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
             >
               <div className="flex items-center gap-2 font-display font-bold text-lg">
-                <UserPlus className="w-5 h-5 text-brand-500" />
+                <UserPlus className="w-5 h-5 text-[#2563EB]" />
                 <span>{tr(lang, 'Yeni istifadəçi hesabı yarat', 'Создать новый аккаунт', 'Create new user account')}</span>
               </div>
 
@@ -981,7 +981,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder={tr(lang, 'Məs: Vəliyev Emil', 'Напр.: Велиев Эмиль', 'e.g. Emil Valiyev')}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -994,7 +994,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="emil@147thfl.edu.az"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </div>
@@ -1007,7 +1007,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   <select
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value as UserRole)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm font-semibold"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
                   >
                     <option value="student">{tr(lang, 'Şagird', 'Ученик', 'Student')}</option>
                     <option value="teacher">{tr(lang, 'Müəllim', 'Учитель', 'Teacher')}</option>
@@ -1026,7 +1026,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder={tr(lang, 'Minimum 8 simvol', 'Минимум 8 символов', 'Minimum 8 characters')}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                   />
                 </div>
               </div>
@@ -1038,7 +1038,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     <select
                       value={newClassId || state.classes[0]?.id || ''}
                       onChange={(e) => setNewClassId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm font-semibold"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
                     >
                       {state.classes.length === 0 ? (
                         <option value="">{tr(lang, 'Əvvəlcə sinif yaradın', 'Сначала создайте класс', 'Create a class first')}</option>
@@ -1058,7 +1058,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     <select
                       value={selectedParentId}
                       onChange={(e) => setSelectedParentId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm font-semibold"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
                     >
                       <option value="">{tr(lang, 'Valideyn təyin edilməyib (sərbəst)', 'Родитель не назначен (без привязки)', 'No parent linked (standalone)')}</option>
                       {state.users
@@ -1085,7 +1085,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     <select
                       value={newClassId}
                       onChange={(e) => setNewClassId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm font-semibold"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
                     >
                       {state.classes.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -1100,7 +1100,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                       type="text"
                       value={newSubject}
                       onChange={(e) => setNewSubject(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                     />
                   </div>
                 </div>
@@ -1124,7 +1124,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-sm font-semibold"
+                className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold"
               >
                 {tr(lang, 'Hesabı yarat', 'Создать аккаунт', 'Create account')}
               </button>
@@ -1140,19 +1140,19 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <button
                   type="button"
                   onClick={handleDownloadSampleCSV}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-500 dark:text-blue-400 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{tr(lang, 'Nümunə CSV yüklə', 'Скачать образец CSV', 'Download sample CSV')}</span>
                 </button>
               </div>
 
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 {tr(
                   lang,
-                  'CSV faylı seçin və ya sətirləri aşağıdakı qutuya yapışdırın (format: ad soyad, e-poçt, sinif, şifrə).',
-                  'Выберите CSV-файл или вставьте строки ниже (формат: ФИО, e-mail, класс, пароль).',
-                  'Select a CSV file or paste rows below (format: full name, email, class, password).'
+                  'CSV faylı seçin və ya sətirləri yapışdırın (ad soyad, e-poçt, sinif, şifrə).',
+                  'Выберите CSV-файл или вставьте строки ниже (ФИО, e-mail, класс, пароль).',
+                  'Select a CSV file or paste rows below (full name, email, class, password).'
                 )}
               </p>
 
@@ -1168,7 +1168,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
                 placeholder={'Quliyev Rauf, rauf.q@147thfl.edu.az, 10A Az, GucluSifre123\nBabayev Orxan, orxan.b@147thfl.edu.az, 10B Az, GucluSifre456'}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-xs"
               />
 
               <button
@@ -1196,13 +1196,13 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder={tr(lang, 'Ad və ya e-poçt...', 'Имя или e-mail...', 'Name or email...')}
-                    className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs w-44"
+                    className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-44"
                   />
                 </div>
                 <select
                   value={userRoleFilter}
                   onChange={(e) => setUserRoleFilter(e.target.value as 'ALL' | UserRole)}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs font-semibold"
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   <option value="ALL">{tr(lang, 'Bütün rollar', 'Все роли', 'All roles')}</option>
                   <option value="student">{tr(lang, 'Şagirdlər', 'Ученики', 'Students')}</option>
@@ -1214,7 +1214,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             </div>
             <table className="w-full text-left text-sm min-w-[720px]">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500">
+                <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
                   <th className="py-3 px-5">{tr(lang, 'Ad soyad', 'Имя и фамилия', 'Full name')}</th>
                   <th className="py-3 px-4">{tr(lang, 'E-poçt', 'E-mail', 'Email')}</th>
                   <th className="py-3 px-4">{tr(lang, 'Rol / sinif', 'Роль / класс', 'Role / class')}</th>
@@ -1232,7 +1232,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                       <td className="py-3 px-5 font-semibold">
                         {u.fullName}
                         {u.archived && (
-                          <span className="ml-2 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                          <span className="ml-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
                             · {tr(lang, 'Arxiv', 'Архив', 'Archived')}
                           </span>
                         )}
@@ -1255,11 +1255,11 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                                   (p.id === u.parentId || p.childIds?.includes(u.id))
                               );
                               return parent ? (
-                                <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
+                                <div className="text-xs text-indigo-600 dark:text-indigo-400 font-medium">
                                   {tr(lang, 'Valideyn:', 'Родитель:', 'Parent:')} {parent.fullName}
                                 </div>
                               ) : (
-                                <div className="text-[11px] text-slate-400">
+                                <div className="text-xs text-slate-500 dark:text-slate-400">
                                   {tr(lang, 'Valideyn təyin edilməyib', 'Родитель не назначен', 'No parent assigned')}
                                 </div>
                               );
@@ -1273,7 +1273,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                                 .filter((st) => st.parentId === u.id || u.childIds?.includes(st.id))
                                 .map((st) => st.fullName);
                               return kids.length > 0 ? (
-                                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                                <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
                                   {tr(lang, 'Övladları:', 'Дети:', 'Children:')} {kids.join(', ')}
                                 </div>
                               ) : null;
@@ -1291,7 +1291,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                               setResetPwdMap((p) => ({ ...p, [u.id]: e.target.value }))
                             }
                             placeholder={tr(lang, 'Min. 8 simvol', 'Мин. 8 симв.', 'Min. 8 chars')}
-                            className="w-28 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-xs"
+                            className="w-28 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-xs"
                           />
                           <button
                             type="button"
@@ -1352,7 +1352,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={clsName}
                     onChange={(e) => setClsName(e.target.value)}
                     placeholder={tr(lang, 'Məs: 9C Az', 'Напр.: 9C Az', 'e.g. 9C Az')}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -1362,7 +1362,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   <select
                     value={clsSection}
                     onChange={(e) => setClsSection(e.target.value as SectionType)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   >
                     <option value="Az">{tr(lang, 'Azərbaycan bölməsi', 'Азербайджанский сектор', 'Azerbaijani section')}</option>
                     <option value="Rus">{tr(lang, 'Rus bölməsi', 'Русский сектор', 'Russian section')}</option>
@@ -1380,7 +1380,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     max={11}
                     value={clsGrade}
                     onChange={(e) => setClsGrade(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                   />
                 </div>
                 <div>
@@ -1391,13 +1391,13 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     type="text"
                     value={clsRoom}
                     onChange={(e) => setClsRoom(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                   />
                 </div>
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-sm font-semibold"
+                className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold"
               >
                 {tr(lang, 'Sinfi əlavə et', 'Добавить класс', 'Add class')}
               </button>
@@ -1415,7 +1415,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <select
                   value={ttClassId || state.classes[0]?.id || ''}
                   onChange={(e) => setTtClassId(e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs font-semibold"
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   {state.classes.length === 0 ? (
                     <option value="">{tr(lang, 'Sinif yoxdur', 'Нет классов', 'No classes')}</option>
@@ -1430,7 +1430,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <select
                   value={ttDay}
                   onChange={(e) => setTtDay(e.target.value as DayOfWeek)}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs font-semibold"
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   {DAYS_OF_WEEK.map((d) => (
                     <option key={d} value={d}>
@@ -1441,7 +1441,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 <select
                   value={ttPeriod}
                   onChange={(e) => setTtPeriod(Number(e.target.value))}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs font-semibold"
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <option key={p} value={p}>
@@ -1457,7 +1457,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   value={ttSubject}
                   onChange={(e) => setTtSubject(e.target.value)}
                   placeholder={tr(lang, 'Fənn', 'Предмет', 'Subject')}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                 />
                 <input
                   type="text"
@@ -1465,7 +1465,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   value={ttTeacher}
                   onChange={(e) => setTtTeacher(e.target.value)}
                   placeholder={tr(lang, 'Müəllim', 'Учитель', 'Teacher')}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                 />
                 <input
                   type="text"
@@ -1473,7 +1473,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   value={ttRoom}
                   onChange={(e) => setTtRoom(e.target.value)}
                   placeholder={tr(lang, 'Otaq', 'Кабинет', 'Room')}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-sm"
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
               <button
@@ -1489,17 +1489,17 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <BellRing className="w-5 h-5 text-brand-500" />
+                <BellRing className="w-5 h-5 text-[#2563EB]" />
                 <div>
                   <h2 className="font-display font-bold text-lg">
-                    {tr(lang, 'Zəng saatlarının idarə edilməsi', 'Управление расписанием звонков', 'Bell schedule management')}
+                    {tr(lang, 'Zəng cədvəli', 'Расписание звонков', 'Bell schedule')}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     {tr(
                       lang,
-                      'Burada edilən dəyişikliklər ana səhifədəki canlı zəng sayğacına dərhal tətbiq olunur',
-                      'Изменения сразу применяются к живому таймеру звонков на главной странице',
-                      'Changes made here apply immediately to the live bell counter on the home page'
+                      'Dəyişikliklər ana səhifədəki sayğacda dərhal görünür.',
+                      'Изменения сразу применяются на главной странице.',
+                      'Changes apply immediately to the home page counter.'
                     )}
                   </p>
                 </div>
@@ -1507,7 +1507,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <button
                 type="button"
                 onClick={handleSaveBellSchedule}
-                className="px-5 py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+                className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 {tr(lang, 'Zəng saatlarını yadda saxla', 'Сохранить расписание звонков', 'Save bell schedule')}
               </button>
@@ -1517,9 +1517,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               {bellDraft.map((slot, idx) => (
                 <div
                   key={slot.period}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3.5 space-y-2"
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 space-y-2"
                 >
-                  <div className="text-xs font-bold text-brand-500">
+                  <div className="text-xs font-bold text-[#2563EB]">
                     {slot.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -1577,9 +1577,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                       key={code}
                       type="button"
                       onClick={() => setNewsLangTab(code)}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase transition-colors flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase transition-colors flex items-center gap-1 ${
                         newsLangTab === code
-                          ? 'bg-brand-500 dark:bg-brand-500 text-white'
+                          ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -1604,7 +1604,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <select
                 value={newsCategory}
                 onChange={(e) => setNewsCategory(e.target.value as NewsCategory)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm font-semibold"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
               >
                 <option value="Xəbərlər">{localizeNewsCategory('Xəbərlər', lang)}</option>
                 <option value="Elanlar">{localizeNewsCategory('Elanlar', lang)}</option>
@@ -1624,7 +1624,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsTitle}
                     onChange={(e) => setNewsTitle(e.target.value)}
                     placeholder={tr(lang, 'Yazının başlığı...', 'Заголовок статьи...', 'Article title...')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -1637,7 +1637,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsSummary}
                     onChange={(e) => setNewsSummary(e.target.value)}
                     placeholder={tr(lang, 'Ana səhifə kartında görünəcək qısa mətn...', 'Краткий текст для карточки на главной...', 'Short summary shown on home card...')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -1649,7 +1649,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsContent}
                     onChange={(e) => setNewsContent(e.target.value)}
                     placeholder={tr(lang, 'Modal pəncərədə açılacaq tam məqalə...', 'Полный текст статьи в окне...', 'Full article text in detail view...')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </>
@@ -1666,7 +1666,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsTitleRu}
                     onChange={(e) => setNewsTitleRu(e.target.value)}
                     placeholder="Заголовок новости на русском языке..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -1678,7 +1678,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsSummaryRu}
                     onChange={(e) => setNewsSummaryRu(e.target.value)}
                     placeholder="Краткое описание на русском..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -1690,7 +1690,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsContentRu}
                     onChange={(e) => setNewsContentRu(e.target.value)}
                     placeholder="Полный текст новости на русском..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </>
@@ -1707,7 +1707,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsTitleEn}
                     onChange={(e) => setNewsTitleEn(e.target.value)}
                     placeholder="News headline in English..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -1719,7 +1719,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsSummaryEn}
                     onChange={(e) => setNewsSummaryEn(e.target.value)}
                     placeholder="Short summary in English..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -1731,7 +1731,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                     value={newsContentEn}
                     onChange={(e) => setNewsContentEn(e.target.value)}
                     placeholder="Full article body in English..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </>
@@ -1742,7 +1742,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 {tr(lang, 'Xəbər / elan şəkli (istəyə bağlı)', 'Изображение (необязательно)', 'News image (optional)')}
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
-                <label className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/20 text-xs font-semibold text-gray-800 dark:text-blue-300 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors shrink-0">
+                <label className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/20 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors shrink-0">
                   <Upload className="w-4 h-4" />
                   <span>
                     {newsImageUploading
@@ -1762,7 +1762,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   value={newsImageUrl}
                   onChange={(e) => setNewsImageUrl(e.target.value)}
                   placeholder={tr(lang, 'və ya https://... şəkil linki daxil edin', 'или вставьте https://... ссылку', 'or paste https://... image URL')}
-                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs"
+                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs"
                 />
               </div>
               {sanitizeSafeImageUrl(newsImageUrl) ? (
@@ -1777,14 +1777,14 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   <button
                     type="button"
                     onClick={() => setNewsImageUrl('')}
-                    className="absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-[11px] font-semibold hover:bg-rose-600 transition-colors"
+                    className="absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-xs font-semibold hover:bg-rose-600 transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
                     <span>{tr(lang, 'Şəkli sil', 'Удалить фото', 'Remove image')}</span>
                   </button>
                 </div>
               ) : newsImageUrl.trim() ? (
-                <div className="text-[11px] text-rose-600 dark:text-rose-400">
+                <div className="text-xs text-rose-600 dark:text-rose-400">
                   {tr(
                     lang,
                     'Yalnız təhlükəsiz HTTPS ünvanı və ya yüklənmiş PNG/JPG/WEBP/GIF şəkli dəstəklənir.',
@@ -1793,7 +1793,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   )}
                 </div>
               ) : (
-                <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5" />
                   <span>{tr(lang, 'PNG, JPG, WEBP və ya GIF (maks. 200 MB)', 'PNG, JPG, WEBP или GIF (макс. 200 МБ)', 'PNG, JPG, WEBP, or GIF (max 200 MB)')}</span>
                 </div>
@@ -1803,7 +1803,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <button
                 type="submit"
                 disabled={newsImageUploading}
-                className="flex-1 py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-sm font-semibold disabled:opacity-60"
+                className="flex-1 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold disabled:opacity-60"
               >
                 {editingNewsId
                   ? tr(lang, 'Dəyişiklikləri saxla', 'Сохранить изменения', 'Save changes')
@@ -1845,7 +1845,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 return (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {safeThumb && (
@@ -1858,10 +1858,10 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         />
                       )}
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                          <span className="font-semibold text-brand-500">{loc.category}</span> ·{' '}
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                          <span className="font-semibold text-[#2563EB]">{loc.category}</span> ·{' '}
                           <span className="font-mono">{item.date}</span>
-                          <span className="inline-flex items-center gap-1 ml-1 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 ml-1 text-xs font-bold">
                             <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">AZ</span>
                             {item.titleRu && (
                               <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">RU</span>
@@ -1919,20 +1919,20 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl font-bold text-gray-800 dark:text-white">
+              <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white">
                 {tr(
                   lang,
-                  'KSQ / BSQ Proktorinq Mərkəzi',
-                  'Центр прокторинга МСО / БСО',
-                  'KSQ / BSQ Proctoring Center'
+                  'İmtahan nəzarəti',
+                  'Контроль экзаменов',
+                  'Exam Monitoring'
                 )}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-slate-600 dark:text-slate-300">
                 {tr(
                   lang,
-                  'Canlı imtahan izləməsi və tamamlanmış imtahanların kamera, səs və ekran qeydləri arxivi.',
-                  'Живой мониторинг и архив видеозаписей завершённых экзаменов.',
-                  'Live exam monitoring and archive of recorded camera, audio, and screen sessions.'
+                  'Canlı izləmə və tamamlanmış imtahanların video qeydləri.',
+                  'Онлайн-мониторинг и архив видеозаписей экзаменов.',
+                  'Live monitoring and recorded exam sessions.'
                 )}
               </p>
             </div>
@@ -1942,7 +1942,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 onClick={() => setProctoringView('recordings')}
                 className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                   proctoringView === 'recordings'
-                    ? 'bg-brand-500 dark:bg-brand-500 text-white'
+                    ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
@@ -1953,7 +1953,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 onClick={() => setProctoringView('live')}
                 className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                   proctoringView === 'live'
-                    ? 'bg-brand-500 dark:bg-brand-500 text-white'
+                    ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >

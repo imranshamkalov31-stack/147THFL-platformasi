@@ -101,7 +101,7 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
 
           {/* Top overlay status */}
           <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-[10px] font-mono font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-xs font-mono font-bold">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   s.recordingActive ? 'bg-rose-500 animate-pulse' : 'bg-emerald-400'
@@ -125,14 +125,14 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
         <div className="p-3.5 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="font-bold text-sm truncate text-gray-800 dark:text-white">
+              <div className="font-bold text-sm truncate text-[#0F172A] dark:text-white">
                 {s.studentName}
               </div>
-              <div className="text-[11px] text-slate-500 truncate">
+              <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
                 {s.className} · {localizeSubject(s.subject, lang)} · {s.assessmentType}
               </div>
             </div>
-            <div className="text-[11px] font-mono tabular-nums font-bold text-brand-500 shrink-0">
+            <div className="text-xs font-mono tabular-nums font-bold text-[#2563EB] shrink-0">
               {Math.min(s.totalQuestions, s.questionIndex + 1)}/{s.totalQuestions}
             </div>
           </div>
@@ -156,12 +156,12 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
                 style={{ width: `${s.micOn ? s.audioLevel : 0}%` }}
               />
             </div>
-            <span className="text-[10px] font-mono tabular-nums text-slate-500 w-7 text-right">
+            <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300 w-9 text-right">
               {s.micOn ? s.audioLevel : 0}%
             </span>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
             <div className="flex items-center gap-2">
               {s.cameraOn ? (
                 <Camera className="w-3.5 h-3.5 text-emerald-600" />
@@ -186,7 +186,7 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
             <button
               type="button"
               onClick={() => onFocus(s.sessionKey)}
-              className="font-semibold text-brand-500 dark:text-blue-400 hover:underline"
+              className="font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
             >
               {tr(lang, 'İzlə / Xəbərdar et', 'Детали / Предупредить', 'Inspect / Warn')}
             </button>
@@ -366,28 +366,28 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Radio className="w-4 h-4 text-rose-500 animate-pulse" />
-            <h2 className="font-display text-lg font-bold text-gray-800 dark:text-white">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-white">
               {tr(
                 lang,
-                'Canlı KSQ / BSQ Proktorinq İzləməsi',
-                'Живой мониторинг МСО / БСО',
-                'Live KSQ / BSQ Proctoring Monitor'
+                'Canlı imtahan nəzarəti',
+                'Живой мониторинг экзамена',
+                'Live exam monitor'
               )}
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             {tr(
               lang,
-              'İmtahan verən bütün şagirdlərin kamera, səs və ekran paylaşımı eyni anda burada görünür.',
-              'Камеры, звук и экраны всех сдающих экзамен отображаются здесь в реальном времени.',
-              'Camera, audio, and screen feeds of all active students stream here simultaneously.'
+              'İmtahan verən şagirdlərin kamera, səs və ekran paylaşımı burada görünür.',
+              'Камеры, звук и экраны сдающих экзамен отображаются здесь.',
+              'Camera, audio, and screen feeds of active students appear here.'
             )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono tabular-nums font-bold">
-            <Users className="w-3.5 h-3.5 text-brand-500" />
+            <Users className="w-3.5 h-3.5 text-[#2563EB]" />
             <span>
               {allSessions.length} {tr(lang, 'aktiv', 'актив.', 'active')}
             </span>
@@ -404,7 +404,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
           <select
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs font-semibold"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold"
           >
             <option value="ALL">
               {tr(lang, 'Bütün siniflər', 'Все классы', 'All classes')}
@@ -420,7 +420,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
             <select
               value={quizFilter}
               onChange={(e) => setQuizFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs font-semibold max-w-[220px]"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs font-semibold max-w-[220px]"
             >
               <option value="ALL">
                 {tr(lang, 'Bütün imtahanlar', 'Все экзамены', 'All exams')}
@@ -441,7 +441,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
                 onClick={() => setViewMode(m)}
                 className={`px-2.5 py-1.5 transition-colors ${
                   viewMode === m
-                    ? 'bg-brand-500 dark:bg-brand-500 text-white'
+                    ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
@@ -467,7 +467,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
             <button
               type="button"
               onClick={() => setRecentAlerts([])}
-              className="text-[11px] font-semibold underline hover:opacity-80"
+              className="text-xs font-semibold underline hover:opacity-80"
             >
               {tr(lang, 'Təmizlə', 'Очистить', 'Clear')}
             </button>
@@ -476,11 +476,11 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
             {recentAlerts.slice(0, 6).map((a) => (
               <div
                 key={a.id}
-                className="text-[11px] px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/70 text-slate-700 dark:text-slate-200"
+                className="text-xs px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/70 text-slate-700 dark:text-slate-200"
               >
                 <span className="font-bold">{a.studentName}:</span>{' '}
                 {violationLabel(a.event.type, lang)}{' '}
-                <span className="font-mono text-slate-400">({a.event.timestamp.slice(11)})</span>
+                <span className="font-mono text-slate-500 dark:text-slate-400">({a.event.timestamp.slice(11)})</span>
               </div>
             ))}
           </div>
@@ -491,20 +491,20 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
       {filteredSessions.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-12 text-center space-y-2">
           <Monitor className="w-9 h-9 text-slate-400 mx-auto" />
-          <div className="font-display font-bold text-base text-gray-800 dark:text-white">
+          <div className="font-display font-bold text-base text-[#0F172A] dark:text-white">
             {tr(
               lang,
-              'Hazırda proktorinq altında aktiv imtahan yoxdur',
-              'Сейчас нет активных экзаменов с прокторингом',
-              'No active proctored exams right now'
+              'Hazırda aktiv imtahan yoxdur',
+              'Сейчас нет активных экзаменов',
+              'No active exams right now'
             )}
           </div>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto">
             {tr(
               lang,
-              'Şagirdlər KSQ və ya BSQ imtahanına başlayıb kamera, mikrofon və ekran paylaşımını təsdiqlədikdə onların canlı görüntüləri avtomatik olaraq burada görünəcək.',
-              'Когда ученики начнут МСО/БСО и включат камеру, микрофон и экран, их трансляции появятся здесь автоматически.',
-              'Once students start a KSQ/BSQ exam and grant camera, mic, and screen permissions, their live feeds will appear here automatically.'
+              'Şagirdlər kamera və ekran nəzarətli imtahana başladıqda canlı görüntüləri burada görünəcək.',
+              'Когда ученики начнут экзамен с контролем, их трансляции появятся здесь.',
+              'Once students start a monitored exam, their live feeds will appear here.'
             )}
           </p>
         </div>
@@ -534,7 +534,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-bold text-lg text-gray-800 dark:text-white">
+                <h3 className="font-display font-bold text-lg text-[#0F172A] dark:text-white">
                   {focusedSession.studentName} · {focusedSession.className}
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -556,7 +556,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Monitor className="w-3.5 h-3.5 text-brand-500" />
+                  <Monitor className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>{tr(lang, 'Ekran paylaşımı', 'Демонстрация экрана', 'Screen share')}</span>
                 </div>
                 <div className="aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
@@ -578,7 +578,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
 
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Camera className="w-3.5 h-3.5 text-brand-500" />
+                  <Camera className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>{tr(lang, 'Kamera görüntüsü', 'Камера', 'Camera feed')}</span>
                 </div>
                 <div className="aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
@@ -600,7 +600,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
             </div>
 
             {/* Warning Composer */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3.5 space-y-2">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3.5 space-y-2">
               <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                 {tr(
                   lang,
@@ -633,7 +633,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
                   type="button"
                   disabled={sendingWarn || !warningDraft.trim()}
                   onClick={() => handleSendWarning(focusedSession.sessionKey)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-500 dark:bg-brand-500 text-white text-xs font-semibold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{tr(lang, 'Göndər', 'Отправить', 'Send')}</span>
@@ -662,7 +662,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
                         {violationLabel(v.type, lang)}
                         {v.detail ? ` — ${v.detail}` : ''}
                       </span>
-                      <span className="font-mono text-[11px] text-slate-500 shrink-0">
+                      <span className="font-mono text-xs text-slate-600 dark:text-slate-300 shrink-0">
                         {v.timestamp}
                       </span>
                     </div>

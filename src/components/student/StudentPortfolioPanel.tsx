@@ -51,18 +51,18 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-            <Award className="w-6 h-6 text-brand-500" />
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+            <Award className="w-6 h-6 text-[#2563EB]" />
             <span>
               {tr(lang, 'Tərif, intizam və akademik portfel', 'Поощрения, дисциплина и портфолио', 'Honors, discipline & portfolio')}
             </span>
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {tr(
               lang,
-              'Təşəkkürnamələr, olimpiada medalları, onlayn test nəticələri və rəhbərlik qeydləri',
-              'Благодарности, олимпиадные медали, результаты онлайн-тестов и заметки администрации',
-              'Commendations, olympiad medals, online quiz results, and administration records'
+              'Təşəkkürnamələr, olimpiada medalları, test nəticələri və intizam qeydləri.',
+              'Благодарности, олимпиадные медали, результаты тестов и заметки.',
+              'Commendations, olympiad medals, quiz results, and discipline records.'
             )}
           </p>
         </div>
@@ -70,7 +70,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
         <button
           type="button"
           onClick={onOpenTranscript}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-xs font-semibold self-start sm:self-auto shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-xs font-semibold self-start sm:self-auto shrink-0"
         >
           <Printer className="w-4 h-4" />
           <span>{tr(lang, 'Rəsmi tabel / portfel çap et', 'Печать табеля / портфолио', 'Print transcript / portfolio')}</span>
@@ -80,7 +80,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'Tərif və olimpiada qeydləri', 'Поощрения и олимпиады', 'Praise & olympiad records')}
           </div>
           <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
@@ -90,7 +90,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
               ).length + myOlympiads.length
             }
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {isOnHonorRoll
               ? tr(lang, 'Məktəb şərəf lövhəsindəsiniz', 'Вы на доске почёта школы', 'You are on the school honor roll')
               : tr(lang, 'Fəaliyyət portfeli', 'Портфолио активности', 'Activity portfolio')}
@@ -98,13 +98,13 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'Tamamlanmış onlayn testlər', 'Пройденные онлайн-тесты', 'Completed online quizzes')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-gray-800 dark:text-blue-400 mt-1">
+          <div className="font-mono tabular-nums text-2xl font-bold text-[#1E3A8A] dark:text-blue-400 mt-1">
             {myQuizAttempts.length}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {tr(lang, 'Orta nəticə:', 'Средний результат:', 'Average score:')}{' '}
             {myQuizAttempts.length > 0
               ? `${Math.round(
@@ -115,17 +115,17 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'İntizam xəbərdarlıqları', 'Дисциплинарные замечания', 'Discipline warnings')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-gray-800 dark:text-white mt-1">
+          <div className="font-mono tabular-nums text-2xl font-bold text-[#0F172A] dark:text-white mt-1">
             {
               state.disciplineRecords.filter(
                 (r) => r.studentId === studentId && r.type === 'İntizam'
               ).length
             }
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {tr(lang, 'Qaydalara əməl etmə statusu', 'Статус соблюдения правил', 'Conduct compliance status')}
           </div>
         </div>
@@ -146,7 +146,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={tr(lang, 'Axtar...', 'Поиск...', 'Search...')}
-                className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-xs w-40"
+                className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-xs w-40"
               />
             </div>
 
@@ -158,7 +158,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
                   onClick={() => setTypeFilter(t)}
                   className={`px-2.5 py-1 rounded-md font-semibold ${
                     typeFilter === t
-                      ? 'bg-white dark:bg-slate-900 text-gray-800 dark:text-white'
+                      ? 'bg-white dark:bg-slate-900 text-[#0F172A] dark:text-white'
                       : 'text-slate-500'
                   }`}
                 >
@@ -223,7 +223,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
                 <div key={o.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
                   <div>
                     <div className="font-semibold text-sm">{o.competition}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-slate-600 dark:text-slate-300">
                       {localizeSubject(o.subject, lang)} · {tr(lang, 'Rəhbər:', 'Наставник:', 'Mentor:')} {o.mentorTeacher}
                     </div>
                   </div>
@@ -231,7 +231,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
                     <div className="font-bold text-amber-600 dark:text-amber-400">
                       {localizeMedal(o.medal, lang)}
                     </div>
-                    <div className="text-slate-400">{o.date}</div>
+                    <div className="text-slate-500 dark:text-slate-400">{o.date}</div>
                   </div>
                 </div>
               ))
@@ -257,15 +257,15 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
                       <div className="font-semibold text-sm">
                         {quiz?.title || tr(lang, 'Onlayn test', 'Онлайн-тест', 'Online quiz')}
                       </div>
-                      <div className="text-xs text-slate-500 font-mono">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                         {quiz?.subject ? localizeSubject(quiz.subject, lang) : ''} · {att.completedAt}
                       </div>
                     </div>
                     <div className="text-right font-mono tabular-nums text-xs">
-                      <div className="font-bold text-brand-500 dark:text-blue-400">
+                      <div className="font-bold text-[#2563EB] dark:text-blue-400">
                         {att.percentage}% ({tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {att.grade5})
                       </div>
-                      <div className="text-slate-400">
+                      <div className="text-slate-500 dark:text-slate-400">
                         {att.score}/{att.maxScore} {tr(lang, 'düzgün', 'верно', 'correct')}
                       </div>
                     </div>

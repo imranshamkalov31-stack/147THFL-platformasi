@@ -52,16 +52,16 @@ export const AdminDisciplineHonors: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-            <Award className="w-5 h-5 text-brand-500" />
+          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+            <Award className="w-5 h-5 text-[#2563EB]" />
             <span>{tr(lang, 'İntizam, tərif və şərəf lövhəsi', 'Дисциплина, похвала и доска почёта', 'Discipline, honors & awards board')}</span>
           </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {tr(
               lang,
-              'Təşəkkürnamə, olimpiada uğuru və intizam qeydləri (valideynə avtomatik bildirişlə) və ana səhifə şərəf lövhəsi',
-              'Благодарности, олимпиадные успехи и замечания (с уведомлением родителей) и доска почёта на главной',
-              'Commendations, olympiad merits, and discipline notes (with parent alerts) plus public honor board'
+              'Təşəkkürnamə, olimpiada uğuru, intizam qeydləri və şərəf lövhəsi.',
+              'Благодарности, олимпиадные успехи, замечания и доска почёта.',
+              'Commendations, olympiad merits, discipline notes, and honor roll.'
             )}
           </p>
         </div>
@@ -84,7 +84,7 @@ export const AdminDisciplineHonors: React.FC = () => {
               onClick={() => setSubTab('records')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'records'
-                  ? 'bg-brand-500 dark:bg-brand-500 text-white'
+                  ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -95,7 +95,7 @@ export const AdminDisciplineHonors: React.FC = () => {
               onClick={() => setSubTab('honors')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'honors'
-                  ? 'bg-brand-500 dark:bg-brand-500 text-white'
+                  ? 'bg-[#1E3A8A] dark:bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -120,7 +120,7 @@ export const AdminDisciplineHonors: React.FC = () => {
               <select
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               >
                 {activeStudents.map((s) => {
                   const clsName = state.classes.find((c) => c.id === s.classId)?.name || '';
@@ -138,7 +138,7 @@ export const AdminDisciplineHonors: React.FC = () => {
               <select
                 value={recordType}
                 onChange={(e) => setRecordType(e.target.value as DisciplineRecordType)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm font-semibold"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm font-semibold"
               >
                 <option value="Tərif">{tr(lang, 'Təşəkkürnamə / tərif', 'Благодарность / похвала', 'Commendation / praise')}</option>
                 <option value="Olimpiada">{tr(lang, 'Olimpiada nailiyyəti', 'Олимпиадное достижение', 'Olympiad achievement')}</option>
@@ -154,7 +154,7 @@ export const AdminDisciplineHonors: React.FC = () => {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={tr(lang, 'Məs: direktor təşəkkürnaməsi — riyaziyyat', 'Напр.: благодарность директора — математика', 'e.g. Director commendation — Mathematics')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -166,13 +166,13 @@ export const AdminDisciplineHonors: React.FC = () => {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={tr(lang, 'Qeyd əlavə edildikdə valideynə avtomatik bildiriş göndərilir...', 'При добавлении родителю автоматически придёт уведомление...', 'Parents are automatically notified when an entry is added...')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 text-white text-sm font-semibold"
+              className="w-full py-2.5 rounded-xl bg-[#1E3A8A] dark:bg-[#2563EB] text-white text-sm font-semibold"
             >
               {tr(lang, 'Qeyd et və valideyni məlumatlandır', 'Сохранить и уведомить родителя', 'Save & notify parent')}
             </button>
@@ -187,7 +187,7 @@ export const AdminDisciplineHonors: React.FC = () => {
                   onClick={() => setTypeFilter(t)}
                   className={`px-3 py-1.5 rounded-lg border text-xs font-semibold ${
                     typeFilter === t
-                      ? 'bg-brand-500 dark:bg-brand-500 border-transparent text-white'
+                      ? 'bg-[#1E3A8A] dark:bg-[#2563EB] border-transparent text-white'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -229,7 +229,7 @@ export const AdminDisciplineHonors: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="font-display font-bold text-base text-gray-800 dark:text-white">
+                      <div className="font-display font-bold text-base text-[#0F172A] dark:text-white">
                         {rec.studentName} ({clsName}) — {rec.title}
                       </div>
                       <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -285,14 +285,14 @@ export const AdminDisciplineHonors: React.FC = () => {
                 className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div>
-                  <div className="font-display font-bold text-base text-gray-800 dark:text-white">
+                  <div className="font-display font-bold text-base text-[#0F172A] dark:text-white">
                     {h.fullName} · <span className="text-slate-500 font-normal text-sm">{h.className}</span>
                   </div>
                   <div className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
                     {h.achievement}
                   </div>
                 </div>
-                <div className="text-xs font-mono font-bold text-brand-500 dark:text-blue-400 shrink-0">
+                <div className="text-xs font-mono font-bold text-[#2563EB] dark:text-blue-400 shrink-0">
                   {localizeHonorCategory(h.category, lang)} · {h.metric}
                 </div>
               </div>

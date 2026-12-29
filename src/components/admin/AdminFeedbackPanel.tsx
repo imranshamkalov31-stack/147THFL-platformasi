@@ -80,7 +80,7 @@ export const AdminFeedbackPanel: React.FC = () => {
     }
     return {
       icon: Lightbulb,
-      cls: 'bg-blue-50 dark:bg-blue-950/50 text-gray-800 dark:text-blue-300 border-blue-200 dark:border-blue-900/60',
+      cls: 'bg-blue-50 dark:bg-blue-950/50 text-[#1E3A8A] dark:text-blue-300 border-blue-200 dark:border-blue-900/60',
     };
   };
 
@@ -108,11 +108,11 @@ export const AdminFeedbackPanel: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-            <MessageSquarePlus className="w-5 h-5 text-brand-500" />
+          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white flex items-center gap-2">
+            <MessageSquarePlus className="w-5 h-5 text-[#2563EB]" />
             <span>{t('feedbackAdminTitle')}</span>
           </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {t('feedbackAdminSubtitle')}
           </p>
         </div>
@@ -139,14 +139,14 @@ export const AdminFeedbackPanel: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('feedbackSearchPlaceholder')}
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           />
         </div>
 
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | FeedbackCategory)}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-gray-800 dark:text-white"
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-[#0F172A] dark:text-white"
         >
           <option value="ALL">{t('feedbackCategoryLabel')}: {t('feedbackFilterAll')}</option>
           <option value="Təklif">{t('feedbackCatSuggestion')}</option>
@@ -157,7 +157,7 @@ export const AdminFeedbackPanel: React.FC = () => {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | FeedbackStatus)}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-gray-800 dark:text-white"
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-[#0F172A] dark:text-white"
         >
           <option value="ALL">{t('feedbackFilterAll')}</option>
           <option value="Yeni">{t('feedbackStatusNew')}</option>
@@ -191,13 +191,13 @@ export const AdminFeedbackPanel: React.FC = () => {
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-[11px] font-semibold ${catMeta.cls}`}
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-xs font-semibold ${catMeta.cls}`}
                       >
                         <CatIcon className="w-3 h-3" />
                         <span>{getCategoryLabel(item.category)}</span>
                       </span>
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold ${
+                        className={`inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold ${
                           isNew
                             ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                             : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
@@ -205,20 +205,20 @@ export const AdminFeedbackPanel: React.FC = () => {
                       >
                         {isNew ? t('feedbackStatusNew') : t('feedbackStatusReviewed')}
                       </span>
-                      <span className="text-[11px] font-mono text-slate-400">
+                      <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                         {item.createdAt}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                      <span className="font-semibold text-gray-800 dark:text-white">
+                      <span className="font-semibold text-[#0F172A] dark:text-white">
                         {item.senderName}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs font-medium">
                         {getRoleLabel(item.senderRole)}
                       </span>
                       {item.senderClass && (
-                        <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-gray-800 dark:text-blue-300 text-[11px] font-mono">
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[#1E3A8A] dark:text-blue-300 text-xs font-mono">
                           {item.senderClass}
                         </span>
                       )}
