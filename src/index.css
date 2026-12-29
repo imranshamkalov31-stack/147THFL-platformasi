@@ -1,10 +1,25 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Sober institutional shape: small radii, almost no shadow */
+@theme {
+  --font-display: 'Source Serif 4', Georgia, serif;
+  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+  --radius-md: 0.125rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.375rem;
+  --shadow-sm: none;
+  --shadow-lg: 0 1px 3px rgb(0 0 0 / 0.08);
+  --shadow-xl: 0 4px 12px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+
 @layer base {
   :root {
-    --font-display: 'Outfit', sans-serif;
-    --font-sans: 'Plus Jakarta Sans', sans-serif;
+    --font-display: 'Source Serif 4', Georgia, serif;
+    --font-sans: 'Source Sans 3', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
   }
 

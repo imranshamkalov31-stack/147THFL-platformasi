@@ -796,7 +796,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
       {/* Detail Preview Modal */}
       {previewItem && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4"
           onClick={() => setPreviewItem(null)}
         >
           <div

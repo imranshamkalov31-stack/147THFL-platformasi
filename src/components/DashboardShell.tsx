@@ -259,7 +259,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="no-print h-16 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="no-print h-16 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -294,7 +294,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 isAssessmentLockActive
                   ? 'border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 cursor-not-allowed opacity-80'
-                  : 'bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white shadow-xs hover:opacity-95'
+                  : 'bg-[#1E3A8A] text-white shadow-xs hover:opacity-95'
               }`}
             >
               {isAssessmentLockActive ? (

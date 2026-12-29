@@ -271,7 +271,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end"
+          className="no-print fixed inset-0 z-50 bg-slate-950/60 flex justify-end"
           onClick={onClose}
         >
           <motion.aside
@@ -283,7 +283,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
             className="w-full max-w-lg h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col"
           >
             {/* Header */}
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#2563EB] text-white shrink-0">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-[#0F172A] text-white shrink-0">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">

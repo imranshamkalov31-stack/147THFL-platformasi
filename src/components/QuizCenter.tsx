@@ -2987,7 +2987,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       {/* CLASSROOM PIN GATE MODAL */}
       {pinGateQuiz && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4"
           onClick={() => setPinGateQuiz(null)}
         >
           <form

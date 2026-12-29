@@ -42,7 +42,7 @@ export const LiveBellWidget: React.FC = () => {
       aria-label={t('bellScheduleBtn')}
       className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20"
     >
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-sm p-5 sm:p-6">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm p-5 sm:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
           {/* Left: Baku time & date */}
           <div className="lg:col-span-3 flex items-center gap-3.5">

@@ -67,18 +67,6 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
   const [demoLoading, setDemoLoading] = useState(false);
   const isDemoLoginEnabled = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
 
-  // Auto-rotate Cabinet Choices every 5 seconds until paused or interacted
-  useEffect(() => {
-    if (!autoPlay) return;
-    const id = setInterval(() => {
-      setActiveRole((prev) => {
-        const idx = CABINET_ROLES.indexOf(prev);
-        return CABINET_ROLES[(idx + 1) % CABINET_ROLES.length];
-      });
-    }, 5000);
-    return () => clearInterval(id);
-  }, [autoPlay]);
-
   const faqItems = [
     { q: t('faq1Q'), a: t('faq1A') },
     { q: t('faq2Q'), a: t('faq2A') },
@@ -306,298 +294,47 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
 
   return (
     <div className="overflow-x-clip">
-      {/* 1. FULL-WIDTH CABINET CENTERPIECE HERO (Replacing left hero column with prominent Cabinet Choices) */}
-      <section
-        id="hero"
-        onMouseEnter={() => setAutoPlay(false)}
-        onMouseLeave={() => setAutoPlay(true)}
-        className="relative bg-gradient-to-br from-[#0B1120] via-[#101F44] to-[#1E3A8A] text-white pt-10 pb-16 sm:pt-14 sm:pb-20 overflow-hidden"
-      >
-        {/* Subtle architectural grid lines */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-[0.07] pointer-events-none"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
-            backgroundSize: '56px 56px',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -top-32 right-0 w-[520px] h-[520px] rounded-full bg-[#2563EB]/20 blur-3xl pointer-events-none"
-        />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* Compact School Header Bar + Controls */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-3 text-xs sm:text-sm text-blue-200 font-medium">
-                <SchoolEmblem size="sm" />
-                <span>
-                  {t('ministryName')} · {t('sinceYear')}
-                </span>
-              </div>
-              <h1
-                className="font-display font-bold tracking-tight text-white leading-[1.08]"
-                style={{
-                  fontSize: 'clamp(1.85rem, 3.2vw, 2.85rem)',
-                  textWrap: 'balance',
-                }}
-              >
-                {t('midCabHeading')}
-              </h1>
-              <p className="text-sm sm:text-base text-blue-100/85 max-w-2xl leading-relaxed">
-                {t('midCabSubheading')}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => onNavigatePage('timetable')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
-              >
-                <Calendar className="w-4 h-4" />
-                <span>{t('viewTimetable')}</span>
+      <section id="hero" className="bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 grid lg:grid-cols-12 gap-10 lg:gap-16">
+          <div className="lg:col-span-7">
+            <p className="text-base text-slate-600 dark:text-slate-400">{t('ministryName')}</p>
+            <h1 className="mt-4 font-display font-semibold text-4xl sm:text-5xl leading-tight text-[#14284B] dark:text-white">
+              {lang === 'ru'
+                ? 'Лицей технико-гуманитарных наук № 147'
+                : lang === 'en'
+                ? 'Technical and Humanities Lyceum No. 147'
+                : '147 nömrəli Texniki-Humanitar Fənlər Liseyi'}
+            </h1>
+            <p className="mt-4 text-lg text-slate-600 dark:text-slate-400">{t('sinceYear')}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button type="button" onClick={onOpenPortal} className="px-6 py-3 rounded-sm bg-[#14284B] hover:bg-[#1F3A68] dark:bg-blue-700 text-white text-base font-semibold">
+                {t('cabinetEnterBtn')}
               </button>
-
-              <button
-                type="button"
-                onClick={() => setAutoPlay((p) => !p)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-blue-100 transition-colors whitespace-nowrap"
-              >
-                {autoPlay ? (
-                  <Pause className="w-3.5 h-3.5 text-emerald-300" />
-                ) : (
-                  <Play className="w-3.5 h-3.5 text-amber-300" />
-                )}
-                <span>{autoPlay ? t('midCabAutoPlay') : t('midCabPaused')}</span>
+              <button type="button" onClick={() => onNavigatePage('timetable')} className="px-6 py-3 rounded-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-900 text-base font-semibold">
+                {t('viewTimetable')}
               </button>
-
-              <div className="inline-flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAutoPlay(false);
-                    setActiveRole((prev) => {
-                      const idx = CABINET_ROLES.indexOf(prev);
-                      return CABINET_ROLES[(idx - 1 + CABINET_ROLES.length) % CABINET_ROLES.length];
-                    });
-                  }}
-                  aria-label={t('prevCabinet')}
-                  className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAutoPlay(false);
-                    setActiveRole((prev) => {
-                      const idx = CABINET_ROLES.indexOf(prev);
-                      return CABINET_ROLES[(idx + 1) % CABINET_ROLES.length];
-                    });
-                  }}
-                  aria-label={t('nextCabinet')}
-                  className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
             </div>
           </div>
 
-          {/* 4 Prominent Top Cabinet Role Selector Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {CABINET_ROLES.map((role) => {
-              const item = cabinetShowcase[role];
-              const TabIcon = item.Icon;
-              const isActive = activeRole === role;
-              return (
-                <button
-                  key={role}
-                  type="button"
-                  onClick={() => {
-                    setAutoPlay(false);
-                    setActiveRole(role);
-                  }}
-                  className={`relative overflow-hidden text-left p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex items-center gap-3.5 ${
-                    isActive
-                      ? 'border-white bg-white text-[#0F172A] shadow-xl scale-[1.01]'
-                      : 'border-white/15 bg-white/10 hover:bg-white/15 text-white backdrop-blur-md'
-                  }`}
-                >
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                      isActive
-                        ? 'bg-[#1E3A8A] text-white'
-                        : 'bg-white/15 text-blue-100'
-                    }`}
-                  >
-                    <TabIcon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div
-                      className={`text-sm sm:text-base font-bold truncate ${
-                        isActive ? 'text-[#0F172A]' : 'text-white'
-                      }`}
-                    >
-                      {item.title}
-                    </div>
-                    <div
-                      className={`text-xs truncate mt-0.5 ${
-                        isActive ? 'text-slate-600' : 'text-blue-100/90'
-                      }`}
-                    >
-                      {item.shortLabel}
-                    </div>
-                  </div>
-                  {isActive && autoPlay && (
-                    <motion.div
-                      key={`hero-progress-${role}`}
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: 5, ease: 'linear' }}
-                      style={{ transformOrigin: 'left' }}
-                      className="absolute bottom-0 left-0 right-0 h-1 bg-[#2563EB]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Large Full-Width Dynamic Cabinet Stage */}
-          <div className="rounded-3xl border border-white/15 bg-white/10 backdrop-blur-xl p-6 sm:p-8 lg:p-10 shadow-2xl">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeRole}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.25 }}
-                className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
-              >
-                {/* Left Details + 4 Core Modules + Big CTA */}
-                <div className="lg:col-span-7 space-y-6">
-                  <div className="flex items-start gap-4">
-                    <div
-                      className={`w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0 ${activeCabinet.accentBg}`}
-                    >
-                      <ActiveCabIcon className={`w-7 h-7 ${activeCabinet.accentText}`} />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold tracking-wide text-blue-200">
-                        {t('midCabModulesLabel')}
-                      </div>
-                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-                        {activeCabinet.title}
-                      </h2>
-                      <p className="text-sm sm:text-base text-blue-100/85 mt-2 leading-relaxed max-w-2xl">
-                        {activeCabinet.desc}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {activeCabinet.modules.map((mod) => {
-                      const ModIcon = mod.icon;
-                      return (
-                        <div
-                          key={mod.label}
-                          className="flex items-center gap-3 p-3.5 rounded-xl border border-white/15 bg-slate-950/35"
-                        >
-                          <ModIcon className="w-4 h-4 text-blue-300 shrink-0" />
-                          <span className="text-sm font-semibold text-white truncate">
-                            {mod.label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={onOpenPortal}
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-950/50 transition-all whitespace-nowrap shrink-0"
-                    >
-                      <span>
-                        {currentUser && currentUser.role === activeRole
-                          ? t('cabinetMyBtn')
-                          : t('cabinetEnterBtn')}
-                      </span>
-                      <ArrowRight className="w-4 h-4" />
+          <div className="lg:col-span-5 border-t-2 border-[#14284B] dark:border-slate-500">
+            <h2 className="py-4 font-display text-xl font-semibold">{t('midCabSubheading')}</h2>
+            <ul className="border-t border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800">
+              {CABINET_ROLES.map((role) => (
+                <li key={role} className="py-4">
+                  <button type="button" onClick={onOpenPortal} className="block w-full text-left group">
+                    <span className="block text-lg font-semibold text-[#14284B] dark:text-blue-300 group-hover:underline">
+                      {cabinetShowcase[role].title}
+                    </span>
+                    <span className="block mt-1 text-sm text-slate-600 dark:text-slate-400">{cabinetShowcase[role].desc}</span>
+                  </button>
+                  {isDemoLoginEnabled && currentUser?.role !== role && (
+                    <button type="button" disabled={demoLoading} onClick={() => void handleEnterCabinetDemo(role)} className="mt-2 text-sm underline disabled:opacity-60">
+                      {t('cabinetDemoBtn')}
                     </button>
-
-                    {isDemoLoginEnabled && (!currentUser || currentUser.role !== activeRole) && (
-                      <button
-                        type="button"
-                        disabled={demoLoading}
-                        onClick={() => void handleEnterCabinetDemo(activeRole)}
-                        className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 disabled:opacity-60 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
-                      >
-                        <span>{t('cabinetDemoBtn')}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Right Live Workspace Card */}
-                <div className="lg:col-span-5">
-                  <div className="rounded-2xl border border-white/15 bg-slate-950/55 p-5 sm:p-6 space-y-4">
-                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
-                      <div>
-                        <div className="text-xs font-semibold tracking-wide text-blue-300">
-                          {t('midCabWorkspaceLabel')}
-                        </div>
-                        <div className="font-bold text-base text-white mt-0.5">
-                          {activeCabinet.previewTitle}
-                        </div>
-                      </div>
-                      <span className="text-xs font-medium text-blue-100/90">
-                        {activeCabinet.previewSubtitle}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      {activeCabinet.rows.map((row) => (
-                        <div
-                          key={row.left}
-                          className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-sm font-bold text-white truncate">
-                              {row.left}
-                            </div>
-                            <div className="text-xs text-blue-100/85 truncate mt-0.5">
-                              {row.sub}
-                            </div>
-                          </div>
-                          <div
-                            className={`text-xs sm:text-sm font-extrabold shrink-0 ${
-                              row.highlight ? 'text-emerald-300' : 'text-amber-300'
-                            }`}
-                          >
-                            {row.right}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs sm:text-sm">
-                      <span className="text-blue-200 font-medium">
-                        {activeCabinet.footerMetricLabel}
-                      </span>
-                      <span className="font-extrabold text-white">
-                        {activeCabinet.footerMetricValue}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -702,7 +439,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                           />
                         ) : (
-                          <div className="w-full h-full min-h-[220px] flex items-center justify-center bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] text-white">
+                          <div className="w-full h-full min-h-[220px] flex items-center justify-center bg-[#1E3A8A] text-white">
                             <Newspaper className="w-12 h-12 opacity-60" />
                           </div>
                         )}
@@ -761,7 +498,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                               />
                             ) : (
-                              <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-[#1E3A8A] to-[#0F172A] text-white text-center">
+                              <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-[#1E3A8A] text-white text-center">
                                 <Newspaper className="w-8 h-8 opacity-75 mb-2" />
                                 <span className="text-xs font-semibold opacity-80">
                                   147 THFL
@@ -1060,7 +797,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+              className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4"
               onClick={() => setSelectedNews(null)}
             >
               <motion.div

@@ -108,7 +108,7 @@ export const FeedbackWidget: React.FC = () => {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('feedbackBtn')}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-blue-200/80 dark:border-blue-800/70 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-3.5 py-2.5 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 shadow-lg shadow-slate-900/10 dark:shadow-black/30 hover:bg-[#1E3A8A] hover:text-white dark:hover:bg-[#2563EB] dark:hover:text-white hover:border-transparent transition-all duration-200 cursor-pointer"
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-blue-200/80 dark:border-blue-800/70 bg-white/95 dark:bg-slate-900/95 px-3.5 py-2.5 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 shadow-lg shadow-slate-900/10 dark:shadow-black/30 hover:bg-[#1E3A8A] hover:text-white dark:hover:bg-[#2563EB] dark:hover:text-white hover:border-transparent transition-all duration-200 cursor-pointer"
       >
         <MessageSquarePlus className="w-4 h-4 shrink-0" />
         <span className="hidden sm:inline">{t('feedbackBtn')}</span>

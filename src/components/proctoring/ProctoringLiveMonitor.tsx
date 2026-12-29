@@ -525,7 +525,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
       {/* Focused Student Dual-View Modal */}
       {focusedSession && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4"
           onClick={() => setFocusedKey(null)}
         >
           <div

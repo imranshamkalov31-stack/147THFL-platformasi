@@ -651,7 +651,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                   {currentSlide.metrics.map((metric) => (
                     <div
                       key={metric.label}
-                      className="rounded-xl border border-white/15 bg-white/[0.07] backdrop-blur-xs px-3 py-2.5"
+                      className="rounded-xl border border-white/15 bg-white/[0.07] px-3 py-2.5"
                     >
                       <div className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
                         {metric.value}
