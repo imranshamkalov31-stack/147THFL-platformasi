@@ -52,8 +52,8 @@ export const AdminDisciplineHonors: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#101412] dark:text-white flex items-center gap-2">
-            <Award className="w-5 h-5 text-[#1B6B4F]" />
+          <h2 className="font-display text-xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+            <Award className="w-5 h-5 text-[#2563EB]" />
             <span>{tr(lang, 'İntizam, tərif və şərəf lövhəsi', 'Дисциплина, похвала и доска почёта', 'Discipline, honors & awards board')}</span>
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -74,17 +74,17 @@ export const AdminDisciplineHonors: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(lang, 'Şagird və ya qeyd axtar...', 'Поиск ученика или записи...', 'Search student or record...')}
-              className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-48"
+              className="pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-48"
             />
           </div>
 
-          <div className="inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="inline-flex items-center p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <button
               type="button"
               onClick={() => setSubTab('records')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'records'
-                  ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
+                  ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -95,7 +95,7 @@ export const AdminDisciplineHonors: React.FC = () => {
               onClick={() => setSubTab('honors')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'honors'
-                  ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
+                  ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -109,7 +109,7 @@ export const AdminDisciplineHonors: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleCreate}
-            className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 h-fit"
           >
             <h3 className="font-display font-bold text-base">
               {tr(lang, 'Yeni tərif / intizam qeydi', 'Новая запись о похвале / дисциплине', 'New commendation / discipline entry')}
@@ -120,7 +120,7 @@ export const AdminDisciplineHonors: React.FC = () => {
               <select
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
               >
                 {activeStudents.map((s) => {
                   const clsName = state.classes.find((c) => c.id === s.classId)?.name || '';
@@ -138,7 +138,7 @@ export const AdminDisciplineHonors: React.FC = () => {
               <select
                 value={recordType}
                 onChange={(e) => setRecordType(e.target.value as DisciplineRecordType)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm font-semibold"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold"
               >
                 <option value="Tərif">{tr(lang, 'Təşəkkürnamə / tərif', 'Благодарность / похвала', 'Commendation / praise')}</option>
                 <option value="Olimpiada">{tr(lang, 'Olimpiada nailiyyəti', 'Олимпиадное достижение', 'Olympiad achievement')}</option>
@@ -154,7 +154,7 @@ export const AdminDisciplineHonors: React.FC = () => {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={tr(lang, 'Məs: direktor təşəkkürnaməsi — riyaziyyat', 'Напр.: благодарность директора — математика', 'e.g. Director commendation — Mathematics')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -166,13 +166,13 @@ export const AdminDisciplineHonors: React.FC = () => {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={tr(lang, 'Qeyd əlavə edildikdə valideynə avtomatik bildiriş göndərilir...', 'При добавлении родителю автоматически придёт уведомление...', 'Parents are automatically notified when an entry is added...')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white text-sm font-semibold"
+              className="w-full py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-sm font-semibold"
             >
               {tr(lang, 'Qeyd et və valideyni məlumatlandır', 'Сохранить и уведомить родителя', 'Save & notify parent')}
             </button>
@@ -187,7 +187,7 @@ export const AdminDisciplineHonors: React.FC = () => {
                   onClick={() => setTypeFilter(t)}
                   className={`px-3 py-1.5 rounded-lg border text-xs font-semibold ${
                     typeFilter === t
-                      ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] border-transparent text-white'
+                      ? 'bg-[#1D4ED8] dark:bg-[#2563EB] border-transparent text-white'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -196,7 +196,7 @@ export const AdminDisciplineHonors: React.FC = () => {
               ))}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
               {filteredRecords.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500">
                   {tr(lang, 'Seçilmiş filtr üzrə qeyd tapılmadı.', 'Записи по фильтру не найдены.', 'No records match this filter.')}
@@ -229,7 +229,7 @@ export const AdminDisciplineHonors: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="font-display font-bold text-base text-[#101412] dark:text-white">
+                      <div className="font-display font-bold text-base text-[#111827] dark:text-white">
                         {rec.studentName} ({clsName}) — {rec.title}
                       </div>
                       <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -258,7 +258,7 @@ export const AdminDisciplineHonors: React.FC = () => {
                                       : 'Akademik fərqlənmə',
                                 })
                               }
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold"
                             >
                               <Sparkles className="w-3.5 h-3.5" />
                               <span>{tr(lang, 'Şərəf lövhəsinə əlavə et', 'Добавить на доску почёта', 'Add to honor roll')}</span>
@@ -274,7 +274,7 @@ export const AdminDisciplineHonors: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold text-base">
             {tr(lang, 'Ana səhifə şərəf lövhəsi (Fəxrlərimiz)', 'Доска почёта на главной (Гордость лицея)', 'Public honor roll')} — {state.honors.length} {tr(lang, 'şagird', 'учеников', 'students')}
           </div>
@@ -285,14 +285,14 @@ export const AdminDisciplineHonors: React.FC = () => {
                 className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div>
-                  <div className="font-display font-bold text-base text-[#101412] dark:text-white">
+                  <div className="font-display font-bold text-base text-[#111827] dark:text-white">
                     {h.fullName} · <span className="text-slate-500 font-normal text-sm">{h.className}</span>
                   </div>
                   <div className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
                     {h.achievement}
                   </div>
                 </div>
-                <div className="text-xs font-mono font-bold text-[#1B6B4F] dark:text-blue-400 shrink-0">
+                <div className="text-xs font-mono font-bold text-[#2563EB] dark:text-blue-400 shrink-0">
                   {localizeHonorCategory(h.category, lang)} · {h.metric}
                 </div>
               </div>

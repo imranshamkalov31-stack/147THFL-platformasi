@@ -173,8 +173,8 @@ export const AdminReportsAndAudit: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#101412] dark:text-white flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-[#1B6B4F]" />
+          <h2 className="font-display text-xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+            <FileSpreadsheet className="w-5 h-5 text-[#2563EB]" />
             <span>{tr(lang, 'Hesabat generatoru və sistem loqları', 'Генератор отчётов и системные логи', 'Report generator & audit logs')}</span>
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -187,13 +187,13 @@ export const AdminReportsAndAudit: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="inline-flex items-center p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <button
             type="button"
             onClick={() => setSubTab('reports')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'reports'
-                ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
+                ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -204,7 +204,7 @@ export const AdminReportsAndAudit: React.FC = () => {
             onClick={() => setSubTab('audit')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'audit'
-                ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
+                ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -216,7 +216,7 @@ export const AdminReportsAndAudit: React.FC = () => {
       {subTab === 'reports' ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
               <div>
                 <h3 className="font-display font-bold text-base">
                   {tr(lang, 'Ümumi davamiyyət hesabatı', 'Сводный отчёт по посещаемости', 'Overall attendance report')}
@@ -233,14 +233,14 @@ export const AdminReportsAndAudit: React.FC = () => {
               <button
                 type="button"
                 onClick={exportAttendanceCSV}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white text-xs font-semibold"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold"
               >
                 <Download className="w-4 h-4" />
                 <span>{tr(lang, 'Davamiyyəti CSV yüklə', 'Скачать посещаемость (CSV)', 'Download attendance CSV')}</span>
               </button>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
               <div>
                 <h3 className="font-display font-bold text-base">
                   {tr(lang, 'Zəif nəticəli şagirdlər hesabatı', 'Отчёт по низкой успеваемости', 'Low-performance report')}
@@ -257,14 +257,14 @@ export const AdminReportsAndAudit: React.FC = () => {
               <button
                 type="button"
                 onClick={exportWeakStudentsCSV}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold"
               >
                 <Download className="w-4 h-4" />
                 <span>{tr(lang, 'Zəif nəticələri CSV yüklə', 'Скачать отчёт (CSV)', 'Download weak results CSV')}</span>
               </button>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
               <div>
                 <h3 className="font-display font-bold text-base">
                   {tr(lang, 'Müəllim aktivliyi hesabatı', 'Отчёт по активности учителей', 'Teacher activity report')}
@@ -281,7 +281,7 @@ export const AdminReportsAndAudit: React.FC = () => {
               <button
                 type="button"
                 onClick={exportTeacherActivityCSV}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
               >
                 <Download className="w-4 h-4" />
                 <span>{tr(lang, 'Müəllim aktivliyini CSV yüklə', 'Скачать активность (CSV)', 'Download activity CSV')}</span>
@@ -290,7 +290,7 @@ export const AdminReportsAndAudit: React.FC = () => {
           </div>
 
           {/* Weak Performance Live Preview Table */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold text-base">
               {tr(lang, 'Zəif nəticəli şagirdlər — ixrac önbaxışı', 'Ученики с низкой успеваемостью — предпросмотр', 'Low-performing students — export preview')} ({weakStudentsRows.length})
             </div>
@@ -340,14 +340,14 @@ export const AdminReportsAndAudit: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={tr(lang, 'İstifadəçi və ya əməliyyat axtar...', 'Поиск пользователя или действия...', 'Search user or action...')}
-                className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-64"
+                className="pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-64"
               />
             </div>
 
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
             >
               <option value="ALL">{tr(lang, 'Bütün əməliyyat növləri', 'Все типы действий', 'All action types')}</option>
               {actionTypes.map((at) => (
@@ -358,9 +358,9 @@ export const AdminReportsAndAudit: React.FC = () => {
             </select>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold text-base">
-              <ShieldCheck className="w-4 h-4 text-[#1B6B4F]" />
+              <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
               <span>{tr(lang, 'Təhlükəsizlik və dəyişiklik tarixçəsi (audit loq)', 'История безопасности и изменений (журнал аудита)', 'Security & change history (audit log)')}</span>
             </div>
 
@@ -388,12 +388,12 @@ export const AdminReportsAndAudit: React.FC = () => {
                         {log.timestamp}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-[#101412] dark:text-white">
+                        <div className="font-semibold text-[#111827] dark:text-white">
                           {log.actorName}
                         </div>
                         <div className="text-xs text-slate-500 dark:text-slate-400">{log.actorRole}</div>
                       </td>
-                      <td className="py-3 px-4 font-mono font-semibold text-[#1B6B4F] dark:text-blue-400 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono font-semibold text-[#2563EB] dark:text-blue-400 whitespace-nowrap">
                         {log.actionType}
                       </td>
                       <td className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-200">

@@ -61,7 +61,7 @@ export const PWAInstallButton: React.FC = () => {
         type="button"
         onClick={handleInstall}
         title={tr(lang, 'Tətbiqi quraşdır', 'Установить приложение', 'Install app')}
-        className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/50 text-[#0F3D2E] dark:text-blue-300 text-xs font-semibold hover:bg-[#0F3D2E] hover:text-white dark:hover:bg-[#1B6B4F] dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+        className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 text-xs font-semibold hover:bg-[#1D4ED8] hover:text-white dark:hover:bg-[#2563EB] dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span>{tr(lang, 'Tətbiqi yüklə', 'Установить', 'Install App')}</span>
@@ -90,11 +90,11 @@ export const PWAInstallButton: React.FC = () => {
             onClick={() => setShowIOSGuide(false)}
           >
             <div
-              className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl space-y-3"
+              className="w-full max-w-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl space-y-3"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-[#101412] dark:text-white">
+                <h3 className="font-display text-base font-bold text-[#111827] dark:text-white">
                   {tr(lang, 'iPhone / iPad üçün quraşdırma', 'Установка на iPhone / iPad', 'Install on iPhone / iPad')}
                 </h3>
                 <button
@@ -113,7 +113,7 @@ export const PWAInstallButton: React.FC = () => {
                   '1. Tap the Share button in the Safari toolbar.\n2. Scroll down and tap Add to Home Screen.'
                 )}
               </p>
-              <div className="flex items-center gap-2 text-xs text-[#0F3D2E] dark:text-blue-400 font-medium">
+              <div className="flex items-center gap-2 text-xs text-[#1D4ED8] dark:text-blue-400 font-medium">
                 <Share className="w-4 h-4 shrink-0" />
                 <span>147 THFL Elektron Məktəb Portalı</span>
               </div>

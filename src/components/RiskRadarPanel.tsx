@@ -162,7 +162,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
       {/* Header & Class Selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#101412] dark:text-white flex items-center gap-2.5">
+          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2.5">
             <ShieldAlert className="w-6 h-6 text-amber-500 shrink-0" />
             <span>{t('riskTitle')}</span>
           </h1>
@@ -176,7 +176,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             <select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-[#101412] dark:text-white"
+              className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-[#111827] dark:text-white"
             >
               <option value="ALL">{t('riskAll')} ({state.classes.length})</option>
               {state.classes.map((cls) => (
@@ -194,7 +194,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
         <button
           type="button"
           onClick={() => setRiskFilter(riskFilter === 'critical' ? 'all' : 'critical')}
-          className={`text-left rounded-2xl border p-5 transition-all ${
+          className={`text-left rounded-lg border p-5 transition-all ${
             riskFilter === 'critical'
               ? 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/30 shadow-xs'
               : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-rose-300'
@@ -206,7 +206,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <AlertTriangle className="w-4 h-4 text-rose-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#101412] dark:text-white mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#111827] dark:text-white mt-2">
             {counts.critical}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -217,7 +217,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
         <button
           type="button"
           onClick={() => setRiskFilter(riskFilter === 'watch' ? 'all' : 'watch')}
-          className={`text-left rounded-2xl border p-5 transition-all ${
+          className={`text-left rounded-lg border p-5 transition-all ${
             riskFilter === 'watch'
               ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/30 shadow-xs'
               : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-amber-300'
@@ -229,7 +229,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <TrendingDown className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#101412] dark:text-white mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#111827] dark:text-white mt-2">
             {counts.watch}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -240,7 +240,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
         <button
           type="button"
           onClick={() => setRiskFilter(riskFilter === 'stable' ? 'all' : 'stable')}
-          className={`text-left rounded-2xl border p-5 transition-all ${
+          className={`text-left rounded-lg border p-5 transition-all ${
             riskFilter === 'stable'
               ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 shadow-xs'
               : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-300'
@@ -252,7 +252,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#101412] dark:text-white mt-2">
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#111827] dark:text-white mt-2">
             {counts.stable}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -277,7 +277,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             onClick={() => setRiskFilter(tab.id)}
             className={`px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
               riskFilter === tab.id
-                ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] border-[#0F3D2E] dark:border-[#1B6B4F] text-white'
+                ? 'bg-[#1D4ED8] dark:bg-[#2563EB] border-[#1D4ED8] dark:border-[#2563EB] text-white'
                 : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
@@ -288,7 +288,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
 
       {/* Student Risk Cards */}
       {visibleReports.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500">
           {t('riskNoIssues')}
         </div>
       ) : (
@@ -317,11 +317,11 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             return (
               <div
                 key={rep.student.id}
-                className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${levelTone}`}
+                className={`rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${levelTone}`}
               >
                 <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-display font-bold text-base text-[#101412] dark:text-white">
+                    <span className="font-display font-bold text-base text-[#111827] dark:text-white">
                       {rep.student.fullName}
                     </span>
                     <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -341,7 +341,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
                         className={
                           rep.gpa > 0 && rep.gpa < 3.2
                             ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-[#0F3D2E] dark:text-blue-400'
+                            : 'text-[#1D4ED8] dark:text-blue-400'
                         }
                       >
                         {rep.gpa > 0 ? rep.gpa.toFixed(2) : '—'}
@@ -387,7 +387,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => handleSendAlert(rep)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
                         alreadySent
                           ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                           : 'bg-amber-500 hover:bg-amber-600 text-white'
@@ -401,7 +401,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setTranscriptStudent(rep.student)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0F3D2E] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>{t('riskOpenTabel')}</span>
@@ -411,7 +411,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
                     <button
                       type="button"
                       onClick={onOpenChat}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>{t('riskMessageBtn')}</span>

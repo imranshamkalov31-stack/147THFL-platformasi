@@ -239,19 +239,19 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-2xl"
+        className="max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B6B4F] dark:text-blue-400">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] dark:text-blue-400">
               <ShieldCheck className="w-4 h-4" />
               <span>
                 {tr(lang, 'Proktorinq icazələri', 'Разрешения прокторинга', 'Proctoring permissions')} ·{' '}
                 {quiz.assessmentType || 'KSQ'}
               </span>
             </div>
-            <h2 className="font-display text-xl font-bold text-[#101412] dark:text-white">
+            <h2 className="font-display text-xl font-bold text-[#111827] dark:text-white">
               {quiz.title}
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -275,10 +275,10 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
         {/* Preview Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Camera + Microphone Card */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F5F7F5] dark:bg-slate-950 p-4 space-y-3">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="inline-flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-[#1B6B4F]" />
+                <Camera className="w-4 h-4 text-[#2563EB]" />
                 {tr(lang, 'Kamera və mikrofon', 'Камера и микрофон', 'Camera & microphone')}
               </span>
               {camReady && micReady && (
@@ -320,10 +320,10 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
               type="button"
               disabled={requestingCam}
               onClick={() => void requestCameraAndMic()}
-              className={`w-full py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+              className={`w-full py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                 camReady && micReady
                   ? 'border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white hover:opacity-95'
+                  : 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white hover:opacity-95'
               }`}
             >
               {requestingCam
@@ -335,10 +335,10 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
           </div>
 
           {/* Screen Share Card */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F5F7F5] dark:bg-slate-950 p-4 space-y-3">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="inline-flex items-center gap-1.5">
-                <Monitor className="w-4 h-4 text-[#1B6B4F]" />
+                <Monitor className="w-4 h-4 text-[#2563EB]" />
                 {tr(lang, 'Ekran paylaşımı', 'Демонстрация экрана', 'Screen share')}
               </span>
               {screenReady && (
@@ -376,10 +376,10 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
               type="button"
               disabled={requestingScreen}
               onClick={() => void requestScreenShare()}
-              className={`w-full py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+              className={`w-full py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                 screenReady
                   ? 'border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white hover:opacity-95'
+                  : 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white hover:opacity-95'
               }`}
             >
               {requestingScreen
@@ -392,7 +392,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300">
+          <div className="rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -403,7 +403,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+            className="px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold"
           >
             {tr(lang, 'Ləğv et', 'Отмена', 'Cancel')}
           </button>
@@ -411,7 +411,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
             type="button"
             disabled={!allReady}
             onClick={handleStart}
-            className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {tr(
               lang,

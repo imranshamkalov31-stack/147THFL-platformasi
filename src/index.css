@@ -1,48 +1,70 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Official Flowbite Admin Dashboard Tailwind v4 Theme */
 @theme {
-  --font-sans: 'Fira Sans', system-ui, sans-serif;
-  --font-display: 'Fira Sans Condensed', 'Fira Sans', sans-serif;
-  --color-blue-50: #eef7f2;
-  --color-blue-100: #d6ece0;
-  --color-blue-200: #aedac3;
-  --color-blue-300: #7cc0a0;
-  --color-blue-400: #4ba07d;
-  --color-blue-500: #2a8464;
-  --color-blue-600: #1b6b4f;
-  --color-blue-700: #155640;
-  --color-blue-800: #114533;
-  --color-blue-900: #0f3d2e;
-  --color-blue-950: #07211a;
-  --color-indigo-50: #eef7f2;
-  --color-indigo-100: #d6ece0;
-  --color-indigo-200: #aedac3;
-  --color-indigo-300: #7cc0a0;
-  --color-indigo-400: #4ba07d;
-  --color-indigo-500: #2a8464;
-  --color-indigo-600: #1b6b4f;
-  --color-indigo-700: #155640;
-  --color-indigo-800: #114533;
-  --color-indigo-900: #0f3d2e;
-  --color-indigo-950: #07211a;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
-  --radius-3xl: 0;
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+  --color-primary-950: #172554;
+
+  /* Align slate tokens cleanly with Flowbite's official gray palette */
+  --color-slate-50: #f9fafb;
+  --color-slate-100: #f3f4f6;
+  --color-slate-200: #e5e7eb;
+  --color-slate-300: #d1d5db;
+  --color-slate-400: #9ca3af;
+  --color-slate-500: #6b7280;
+  --color-slate-600: #4b5563;
+  --color-slate-700: #374151;
+  --color-slate-800: #1f2937;
+  --color-slate-900: #111827;
+  --color-slate-950: #030712;
 }
 
 @layer base {
   :root {
-    --font-display: 'Fira Sans Condensed', sans-serif;
-    --font-sans: 'Fira Sans', sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --fb-bg: #f9fafb;
+    --fb-surface: #ffffff;
+    --fb-border: #e5e7eb;
+    --fb-primary: #1d4ed8;
+    --fb-primary-hover: #1e40af;
+    --fb-text: #111827;
+    --fb-muted: #6b7280;
+  }
+
+  html.dark {
+    --fb-bg: #111827;
+    --fb-surface: #1f2937;
+    --fb-border: #374151;
+    --fb-primary: #2563eb;
+    --fb-primary-hover: #1d4ed8;
+    --fb-text: #ffffff;
+    --fb-muted: #9ca3af;
   }
 
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: var(--fb-bg);
+    color: var(--fb-text);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--fb-bg);
+    color: var(--fb-text);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -51,6 +73,7 @@
 
   .font-mono {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   a[href],
@@ -77,107 +100,160 @@
   }
 }
 
-/* Force clean white input styling on login form regardless of OS dark mode or browser autofill */
+/* Official Flowbite Reusable Component Helpers */
+.fb-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+html.dark .fb-card {
+  background-color: #1f2937;
+  border-color: #374151;
+}
+
+.fb-btn-primary {
+  background-color: #1d4ed8;
+  color: #ffffff;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.fb-btn-primary:hover {
+  background-color: #1e40af;
+}
+.fb-btn-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgb(147 197 253 / 0.7);
+}
+html.dark .fb-btn-primary {
+  background-color: #2563eb;
+}
+html.dark .fb-btn-primary:hover {
+  background-color: #1d4ed8;
+}
+html.dark .fb-btn-primary:focus-visible {
+  box-shadow: 0 0 0 4px rgb(30 64 175 / 0.7);
+}
+
+/* Authentication Input Styling (clean light/dark surfaces + autofill override) */
 .login-clean-input {
-  background-color: #FFFFFF !important;
-  color: #0F172A !important;
-  border-color: #CBD5E1 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: transparent !important;
   color-scheme: light !important;
 }
 .login-clean-input:focus {
-  border-color: #2563EB !important;
+  background-color: #ffffff !important;
+  border-color: #facc15 !important;
+  box-shadow: 0 0 0 3px rgb(250 204 21 / 0.35) !important;
+  outline: none !important;
 }
 .login-clean-input:-webkit-autofill,
 .login-clean-input:-webkit-autofill:hover,
 .login-clean-input:-webkit-autofill:focus,
 .login-clean-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-  -webkit-text-fill-color: #0F172A !important;
-  caret-color: #0F172A !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #0f172a !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Theme-matched black & white scrollbars across the entire site */
+html.dark .login-clean-input {
+  background-color: #0b1220 !important;
+  color: #f8fafc !important;
+  border-color: rgba(147, 197, 253, 0.28) !important;
+  color-scheme: dark !important;
+}
+html.dark .login-clean-input::placeholder {
+  color: #94a3b8 !important;
+}
+html.dark .login-clean-input:focus {
+  background-color: #0b1220 !important;
+  border-color: #facc15 !important;
+  box-shadow: 0 0 0 3px rgb(250 204 21 / 0.28) !important;
+  outline: none !important;
+}
+html.dark .login-clean-input:-webkit-autofill,
+html.dark .login-clean-input:-webkit-autofill:hover,
+html.dark .login-clean-input:-webkit-autofill:focus,
+html.dark .login-clean-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #0b1220 inset !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #f8fafc !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Flowbite subtle scrollbars */
 :root,
 html:not(.dark),
 html:not(.dark) * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #ffffff;
+  scrollbar-color: #d1d5db transparent;
 }
 
 html.dark,
 html.dark * {
   color-scheme: dark;
   scrollbar-width: thin;
-  scrollbar-color: #27272a #000000;
+  scrollbar-color: #4b5563 transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 *::-webkit-scrollbar-track {
-  background: #ffffff;
+  background: transparent;
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d1d5db;
   border-radius: 9999px;
-  border: 2px solid #ffffff;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-*::-webkit-scrollbar-corner {
-  background: #ffffff;
-}
-
-html.dark *::-webkit-scrollbar-track {
-  background: #000000;
+  background: #9ca3af;
 }
 
 html.dark *::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #4b5563;
   border-radius: 9999px;
-  border: 2px solid #000000;
 }
 
 html.dark *::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
+  background: #6b7280;
 }
 
-html.dark *::-webkit-scrollbar-corner {
-  background: #000000;
-}
-
-/* Custom thin scrollbar for sidebars and scrollable panels */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #ffffff;
+
+/* Flowbite consistent table styling inside dashboard main */
+main table thead {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #374151;
+  background-color: #f9fafb;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-  border: 1px solid #ffffff;
+
+html.dark main table thead {
+  color: #9ca3af;
+  background-color: #374151;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+
+/* Normalize overly large border-radii in admin panels to Flowbite rounded-lg */
+main .rounded-3xl:not(#printable-transcript-sheet *),
+main .rounded-2xl:not(#printable-transcript-sheet *) {
+  border-radius: 0.5rem;
 }
-html.dark .custom-scrollbar::-webkit-scrollbar-track {
-  background: #000000;
-}
-html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border: 1px solid #000000;
-}
-html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
+
+main .rounded-xl:not(#printable-transcript-sheet *) {
+  border-radius: 0.5rem;
 }
 
 @media print {
@@ -189,7 +265,7 @@ html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   }
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #111827 !important;
   }
   body.transcript-print-mode * {
     visibility: hidden;
@@ -208,6 +284,6 @@ html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #111827 !important;
   }
 }

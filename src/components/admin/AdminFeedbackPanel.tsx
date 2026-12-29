@@ -80,7 +80,7 @@ export const AdminFeedbackPanel: React.FC = () => {
     }
     return {
       icon: Lightbulb,
-      cls: 'bg-blue-50 dark:bg-blue-950/50 text-[#0F3D2E] dark:text-blue-300 border-blue-200 dark:border-blue-900/60',
+      cls: 'bg-blue-50 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 border-blue-200 dark:border-blue-900/60',
     };
   };
 
@@ -108,8 +108,8 @@ export const AdminFeedbackPanel: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#101412] dark:text-white flex items-center gap-2">
-            <MessageSquarePlus className="w-5 h-5 text-[#1B6B4F]" />
+          <h2 className="font-display text-xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+            <MessageSquarePlus className="w-5 h-5 text-[#2563EB]" />
             <span>{t('feedbackAdminTitle')}</span>
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -118,13 +118,13 @@ export const AdminFeedbackPanel: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 text-xs font-semibold">
-          <div className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200">
+          <div className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200">
             {t('feedbackTotalLabel')}: <span className="font-mono">{feedbacks.length}</span>
           </div>
-          <div className="px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
+          <div className="px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
             {t('feedbackStatusNew')}: <span className="font-mono">{newCount}</span>
           </div>
-          <div className="px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+          <div className="px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
             {t('feedbackStatusReviewed')}: <span className="font-mono">{reviewedCount}</span>
           </div>
         </div>
@@ -139,14 +139,14 @@ export const AdminFeedbackPanel: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('feedbackSearchPlaceholder')}
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-[#101412] dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-[#111827] dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           />
         </div>
 
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | FeedbackCategory)}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-[#101412] dark:text-white"
+          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-[#111827] dark:text-white"
         >
           <option value="ALL">{t('feedbackCategoryLabel')}: {t('feedbackFilterAll')}</option>
           <option value="Təklif">{t('feedbackCatSuggestion')}</option>
@@ -157,7 +157,7 @@ export const AdminFeedbackPanel: React.FC = () => {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | FeedbackStatus)}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-[#101412] dark:text-white"
+          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-[#111827] dark:text-white"
         >
           <option value="ALL">{t('feedbackFilterAll')}</option>
           <option value="Yeni">{t('feedbackStatusNew')}</option>
@@ -167,7 +167,7 @@ export const AdminFeedbackPanel: React.FC = () => {
 
       {/* Feedback Cards */}
       {filteredFeedbacks.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
           {t('feedbackEmpty')}
         </div>
       ) : (
@@ -181,7 +181,7 @@ export const AdminFeedbackPanel: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl border p-4 sm:p-5 bg-white dark:bg-slate-900 transition-colors ${
+                className={`rounded-lg border p-4 sm:p-5 bg-white dark:bg-slate-900 transition-colors ${
                   isNew
                     ? 'border-blue-200/90 dark:border-blue-900/70'
                     : 'border-slate-200 dark:border-slate-800'
@@ -211,14 +211,14 @@ export const AdminFeedbackPanel: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                      <span className="font-semibold text-[#101412] dark:text-white">
+                      <span className="font-semibold text-[#111827] dark:text-white">
                         {item.senderName}
                       </span>
                       <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs font-medium">
                         {getRoleLabel(item.senderRole)}
                       </span>
                       {item.senderClass && (
-                        <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[#0F3D2E] dark:text-blue-300 text-xs font-mono">
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 text-xs font-mono">
                           {item.senderClass}
                         </span>
                       )}
@@ -230,7 +230,7 @@ export const AdminFeedbackPanel: React.FC = () => {
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleToggleStatus(item.id, item.status)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                         isNew
                           ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                           : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -255,7 +255,7 @@ export const AdminFeedbackPanel: React.FC = () => {
                       onClick={() => handleDelete(item.id)}
                       aria-label={t('feedbackDeleteBtn')}
                       title={t('feedbackDeleteBtn')}
-                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer disabled:opacity-50"
+                      className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

@@ -63,8 +63,8 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#101412] dark:text-white flex items-center gap-2">
-            <Award className="w-6 h-6 text-[#1B6B4F]" />
+          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+            <Award className="w-6 h-6 text-[#2563EB]" />
             <span>
               {child.fullName} — {tr(lang, 'Tərif, intizam və nailiyyətlər', 'Поощрения, дисциплина и достижения', 'Praise, discipline & achievements')}
             </span>
@@ -87,13 +87,13 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(lang, 'Başlıq və ya qeyd...', 'Заголовок или заметка...', 'Title or note...')}
-              className="pl-8 pr-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
+              className="pl-8 pr-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
             />
           </div>
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'ALL' | DisciplineRecordType)}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
           >
             <option value="ALL">{tr(lang, 'Bütün qeydlər', 'Все записи', 'All records')}</option>
             <option value="Tərif">{tr(lang, 'Tərif / təşəkkürnamə', 'Похвала / благодарность', 'Praise / commendation')}</option>
@@ -105,7 +105,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'Tərif və olimpiada qeydləri', 'Поощрения и олимпиады', 'Praise & olympiad records')}
           </div>
@@ -113,7 +113,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
             {praiseCount + olympiads.length}
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'İntizam xəbərdarlıqları', 'Дисциплинарные замечания', 'Discipline warnings')}
           </div>
@@ -121,18 +121,18 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
             {warningCount}
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="text-xs text-slate-600 dark:text-slate-300">
             {tr(lang, 'Tamamlanmış onlayn testlər', 'Пройденные онлайн-тесты', 'Completed online quizzes')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#0F3D2E] dark:text-blue-400 mt-1">
+          <div className="font-mono tabular-nums text-2xl font-bold text-[#1D4ED8] dark:text-blue-400 mt-1">
             {quizAttempts.length}
           </div>
         </div>
       </div>
 
       {/* Discipline & Praise Records */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
         <div className="px-5 py-4 font-display font-bold text-base">
           {tr(lang, 'Tərif və intizam jurnalı', 'Журнал поощрений и дисциплины', 'Praise & discipline log')} ({records.length})
         </div>
@@ -177,7 +177,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
 
       {/* Olympiads & Online Quiz Results */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold">
             <Medal className="w-4 h-4 text-amber-500" />
             <span>{tr(lang, 'Olimpiada nailiyyətləri', 'Олимпиадные достижения', 'Olympiad achievements')} ({olympiads.length})</span>
@@ -206,7 +206,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold">
             {tr(lang, 'Onlayn test nəticələri', 'Результаты онлайн-тестов', 'Online quiz results')} ({quizAttempts.length})
           </div>
@@ -228,7 +228,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                         {at.completedAt} · {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {at.grade5}
                       </div>
                     </div>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#1B6B4F] dark:text-blue-400 shrink-0">
+                    <span className="font-mono tabular-nums text-sm font-bold text-[#2563EB] dark:text-blue-400 shrink-0">
                       {at.percentage}% ({at.score}/{at.maxScore})
                     </span>
                   </div>

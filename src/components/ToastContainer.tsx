@@ -7,10 +7,26 @@ export const ToastContainer: React.FC = () => {
   const { toasts, dismissToast, t } = useSchool();
 
   const iconMap = {
-    success: <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />,
-    info: <Info className="w-4 h-4 text-blue-500 shrink-0" />,
-    warning: <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />,
-    error: <XCircle className="w-4 h-4 text-rose-500 shrink-0" />,
+    success: (
+      <span className="inline-flex items-center justify-center shrink-0 w-8 h-8 text-green-500 bg-green-100 rounded-lg dark:bg-green-800 dark:text-green-200">
+        <CheckCircle2 className="w-4 h-4" />
+      </span>
+    ),
+    info: (
+      <span className="inline-flex items-center justify-center shrink-0 w-8 h-8 text-blue-500 bg-blue-100 rounded-lg dark:bg-blue-800 dark:text-blue-200">
+        <Info className="w-4 h-4" />
+      </span>
+    ),
+    warning: (
+      <span className="inline-flex items-center justify-center shrink-0 w-8 h-8 text-yellow-500 bg-yellow-100 rounded-lg dark:bg-yellow-800 dark:text-yellow-200">
+        <AlertTriangle className="w-4 h-4" />
+      </span>
+    ),
+    error: (
+      <span className="inline-flex items-center justify-center shrink-0 w-8 h-8 text-red-500 bg-red-100 rounded-lg dark:bg-red-800 dark:text-red-200">
+        <XCircle className="w-4 h-4" />
+      </span>
+    ),
   };
 
   return (
@@ -22,20 +38,19 @@ export const ToastContainer: React.FC = () => {
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-4 py-3 shadow-lg text-sm font-medium text-slate-900 dark:text-slate-100"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18 }}
+            className="pointer-events-auto flex items-center w-full p-3.5 text-gray-600 bg-white rounded-lg shadow-sm border border-gray-200 dark:text-gray-300 dark:bg-gray-800 dark:border-gray-700"
+            role="alert"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              {iconMap[toast.type]}
-              <span className="truncate">{toast.title}</span>
-            </div>
+            {iconMap[toast.type]}
+            <div className="ms-3 text-sm font-normal truncate flex-1">{toast.title}</div>
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+              className="ms-2 -mx-1 -my-1 bg-white text-gray-400 hover:text-gray-900 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-gray-100 inline-flex items-center justify-center h-8 w-8 dark:text-gray-500 dark:hover:text-white dark:bg-gray-800 dark:hover:bg-gray-700"
               aria-label={t('dismissLabel')}
             >
               <X className="w-4 h-4" />

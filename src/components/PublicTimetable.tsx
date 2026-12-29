@@ -76,22 +76,22 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       {/* Header row */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <button
             type="button"
             onClick={onBackHome}
-            className="no-print inline-flex items-center gap-1.5 text-sm font-medium text-[#1B6B4F] dark:text-blue-400 hover:underline mb-3"
+            className="no-print inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 dark:text-blue-400 hover:underline mb-2.5"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{t('backHome')}</span>
           </button>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#101412] dark:text-white tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
             {t('ttHeading')}
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 mt-1.5 text-sm sm:text-base">
+          <p className="text-gray-600 dark:text-gray-400 mt-1 text-sm sm:text-base">
             {t('ttSubheading')}
           </p>
         </div>
@@ -101,7 +101,7 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
             type="button"
             disabled={!activeClass}
             onClick={handleDownloadCSV}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4" />
             <span>{t('downloadCsv')}</span>
@@ -109,7 +109,7 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F3D2E] hover:bg-[#172E6E] dark:bg-[#1B6B4F] dark:hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0"
           >
             <Printer className="w-4 h-4" />
             <span>{t('printPdf')}</span>
@@ -118,21 +118,21 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
       </div>
 
       {/* Filters */}
-      <div className="no-print rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="no-print rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             {t('sectionLabel')}
           </span>
-          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-gray-100 dark:bg-gray-700">
             {(['Hamısı', 'Az', 'Rus'] as const).map((sec) => (
               <button
                 key={sec}
                 type="button"
                 onClick={() => setSectionFilter(sec)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                   sectionFilter === sec
-                    ? 'bg-white dark:bg-slate-900 text-[#101412] dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-gray-900 text-blue-700 dark:text-white shadow-xs'
+                    : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
                 {sec === 'Hamısı'
@@ -146,11 +146,11 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mr-1">
             {t('chooseClass')}
           </span>
           {filteredClasses.length === 0 ? (
-            <span className="text-xs text-slate-600 dark:text-slate-300">
+            <span className="text-xs text-gray-600 dark:text-gray-300">
               {tr(lang, 'Sinif yoxdur', 'Классы не добавлены', 'No classes added')}
             </span>
           ) : (
@@ -161,10 +161,10 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
                   key={cls.id}
                   type="button"
                   onClick={() => setSelectedClassId(cls.id)}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap ${
                     isSelected
-                      ? 'border-[#1B6B4F] bg-[#1B6B4F] text-white'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      ? 'border-blue-700 bg-blue-700 text-white dark:border-blue-600 dark:bg-blue-600'
+                      : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600'
                   }`}
                 >
                   {cls.name}
@@ -176,9 +176,9 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
       </div>
 
       {state.classes.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-12 text-center">
-          <Calendar className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-          <div className="font-semibold text-[#101412] dark:text-white">
+        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-12 text-center shadow-xs">
+          <Calendar className="w-8 h-8 text-gray-400 mx-auto mb-3" />
+          <div className="font-semibold text-gray-900 dark:text-white">
             {tr(
               lang,
               'Dərs cədvəli hələ əlavə edilməyib',
@@ -186,7 +186,7 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
               'No timetable published yet'
             )}
           </div>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
             {tr(
               lang,
               'Siniflər və cədvəl əlavə edildikdə burada görünəcək.',
@@ -199,20 +199,20 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
         <>
           {/* Selected Class Summary Strip */}
           {activeClass && (
-            <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-300 px-1">
-              <div className="inline-flex items-center gap-1.5 font-semibold text-[#101412] dark:text-white">
-                <Calendar className="w-4 h-4 text-[#1B6B4F]" />
+            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-400 px-1">
+              <div className="inline-flex items-center gap-1.5 font-semibold text-gray-900 dark:text-white">
+                <Calendar className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                 <span>
                   {activeClass.name} · {t('classSuffix')}
                 </span>
               </div>
               <span aria-hidden="true">·</span>
-              <span>
+              <span className="px-2 py-0.5 rounded-sm bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-xs font-medium">
                 {activeClass.section === 'Az' ? t('azSection') : t('ruSection')}
               </span>
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                <MapPin className="w-3.5 h-3.5 text-gray-400" />
                 {t('mainRoomLabel')}: {activeClass.room}
               </span>
             </div>
@@ -228,20 +228,20 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
           return (
             <div
               key={day}
-              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+              className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-xs"
             >
-              <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between">
-                <h3 className="font-display font-bold text-[#101412] dark:text-white">
+              <div className="px-5 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700 flex items-center justify-between">
+                <h3 className="font-display font-semibold text-sm text-gray-900 dark:text-white uppercase tracking-wide">
                   {dayLabelMap[day]}
                 </h3>
-                <span className="font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
+                <span className="px-2 py-0.5 rounded-sm bg-gray-200 dark:bg-gray-600 font-mono tabular-nums text-xs font-medium text-gray-700 dark:text-gray-200">
                   {dayLessons.length} {t('lessonsCountWord')}
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-gray-200 dark:divide-gray-700">
                 {dayLessons.length === 0 ? (
-                  <div className="p-6 text-sm text-slate-500 dark:text-slate-400 text-center">
+                  <div className="p-6 text-sm text-gray-500 dark:text-gray-400 text-center">
                     {t('noLessonsToday')}
                   </div>
                 ) : (
@@ -250,27 +250,27 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
                     return (
                       <div
                         key={lesson.id}
-                        className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                        className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-[#0F3D2E]/8 dark:bg-blue-500/15 text-[#0F3D2E] dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                             {lesson.period}
                           </span>
                           <div className="min-w-0">
-                            <div className="font-semibold text-sm text-[#101412] dark:text-white truncate">
+                            <div className="font-medium text-sm text-gray-900 dark:text-white truncate">
                               {localizeSubject(lesson.subject, lang)}
                             </div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
                               {lesson.teacherName}
                             </div>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono tabular-nums text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          <div className="font-mono tabular-nums text-xs font-semibold text-gray-700 dark:text-gray-300">
                             {t('roomLabel')} {lesson.room}
                           </div>
                           {bell && (
-                            <div className="font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 flex items-center justify-end gap-1">
+                            <div className="font-mono tabular-nums text-xs text-gray-500 dark:text-gray-400 flex items-center justify-end gap-1">
                               <Clock className="w-3 h-3" />
                               {bell.start}
                             </div>

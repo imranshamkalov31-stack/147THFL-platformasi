@@ -34,7 +34,7 @@ function renderInlineBold(line: string): React.ReactNode {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-[#101412] dark:text-white">
+        <strong key={idx} className="font-semibold text-gray-900 dark:text-white">
           {part.slice(2, -2)}
         </strong>
       );
@@ -55,7 +55,7 @@ function FormattedMindAiText({ text }: { text: string }) {
         if (line.trim().startsWith('- ') || line.trim().startsWith('• ')) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#1B6B4F] dark:bg-blue-400 shrink-0" />
+              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />
               <span>{renderInlineBold(line.trim().slice(2))}</span>
             </div>
           );
@@ -84,14 +84,12 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
   const [remainingDaily, setRemainingDaily] = useState<number>(DAILY_AI_LIMIT);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Reset conversation when user or language changes
   useEffect(() => {
     setMessages([]);
     setErrorMsg(null);
     setRemainingDaily(DAILY_AI_LIMIT);
   }, [currentUser?.id, lang]);
 
-  // Close automatically if a KSQ/BSQ exam starts
   useEffect(() => {
     if (isAssessmentLockActive && open) {
       onClose();
@@ -271,40 +269,40 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end"
+          className="no-print fixed inset-0 z-50 bg-gray-900/50 flex justify-end"
           onClick={onClose}
         >
           <motion.aside
             initial={{ x: 420 }}
             animate={{ x: 0 }}
             exit={{ x: 420 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col"
+            className="w-full max-w-lg h-full bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-xl flex flex-col"
           >
-            {/* Header */}
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-[#101412] via-[#0F3D2E] to-[#1B6B4F] text-white shrink-0">
+            {/* Flowbite Drawer Header */}
+            <div className="px-5 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                    <BrainCircuit className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 flex items-center justify-center shrink-0">
+                    <BrainCircuit className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h2 className="font-display font-bold text-base tracking-tight">
+                      <h2 className="font-semibold text-base text-gray-900 dark:text-white">
                         {t('mindAiName')}
                       </h2>
-                      <span className="px-2 py-0.5 rounded-md bg-white/15 text-xs font-semibold tracking-wide">
+                      <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded-sm dark:bg-blue-900 dark:text-blue-300">
                         {roleDescriptor}
                       </span>
                     </div>
-                    <p className="text-xs text-blue-100 truncate">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                       {t('mindAiSubtitle')}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
                   {messages.length > 0 && !isAssessmentLockActive && (
                     <button
                       type="button"
@@ -314,7 +312,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                       }}
                       title={t('mindAiClear')}
                       aria-label={t('mindAiClear')}
-                      className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                      className="p-2 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-gray-700 transition-colors"
                     >
                       <RotateCcw className="w-4 h-4" />
                     </button>
@@ -323,59 +321,58 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                     type="button"
                     onClick={onClose}
                     aria-label="Close Mind AI"
-                    className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                    className="p-2 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-gray-700 transition-colors"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/35 border border-white/15 text-xs font-medium text-blue-100">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                  <span>{t('mindAiSocraticBadge')}</span>
-                </div>
-                <div className="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 text-xs font-semibold text-white">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-sm dark:bg-green-900 dark:text-green-300">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  {t('mindAiSocraticBadge')}
+                </span>
+                <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded-sm dark:bg-gray-700 dark:text-gray-300 font-mono">
                   {tr(
                     lang,
                     `Gündəlik qalıq: ${remainingDaily}/${DAILY_AI_LIMIT}`,
                     `Осталось на сегодня: ${remainingDaily}/${DAILY_AI_LIMIT}`,
                     `Daily left: ${remainingDaily}/${DAILY_AI_LIMIT}`
                   )}
-                </div>
+                </span>
               </div>
             </div>
 
-            {/* Body: Locked vs Active */}
+            {/* Body */}
             {isAssessmentLockActive ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-amber-500/12 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                  <Lock className="w-8 h-8" />
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-gray-50 dark:bg-gray-900">
+                <div className="w-14 h-14 rounded-lg bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300 flex items-center justify-center">
+                  <Lock className="w-7 h-7" />
                 </div>
                 <div className="space-y-2 max-w-sm">
-                  <h3 className="font-display text-lg font-bold text-[#101412] dark:text-white">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                     {t('mindAiLockedTitle')}
                   </h3>
                   {activeAssessmentName && (
-                    <div className="text-xs font-mono font-semibold text-[#1B6B4F] dark:text-blue-400">
+                    <div className="text-xs font-mono font-semibold text-blue-700 dark:text-blue-400">
                       {activeAssessmentName}
                     </div>
                   )}
-                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                     {t('mindAiLockedDesc')}
                   </p>
                 </div>
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F5F7F5] dark:bg-slate-950/60">
-                  {/* Welcome Bubble */}
-                  <div className="rounded-2xl border border-blue-200/70 dark:border-blue-900/60 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#0F3D2E] dark:text-blue-400">
+                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50 dark:bg-gray-900">
+                  <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>{t('mindAiName')}</span>
                     </div>
-                    <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
                       {welcomeMessage}
                     </p>
 
@@ -386,7 +383,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                             key={prompt}
                             type="button"
                             onClick={() => void sendPrompt(prompt)}
-                            className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:border-[#1B6B4F] dark:hover:border-blue-500 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+                            className="w-full text-left px-3.5 py-2.5 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/60 hover:bg-gray-100 dark:hover:bg-gray-700 hover:border-blue-400 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors"
                           >
                             {prompt}
                           </button>
@@ -395,7 +392,6 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                     )}
                   </div>
 
-                  {/* Conversation Messages */}
                   {messages.map((msg) => {
                     const isUser = msg.role === 'user';
                     return (
@@ -404,10 +400,10 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                         className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
                       >
                         <div
-                          className={`max-w-[88%] rounded-2xl px-4 py-3 ${
+                          className={`max-w-[88%] rounded-lg px-4 py-3 ${
                             isUser
-                              ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white text-sm'
-                              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 shadow-xs'
+                              ? 'bg-blue-700 dark:bg-blue-600 text-white text-sm'
+                              : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 shadow-xs'
                           }`}
                         >
                           {isUser ? (
@@ -419,12 +415,12 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                                 <button
                                   type="button"
                                   onClick={() => handleCopy(msg)}
-                                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                                  className="inline-flex items-center gap-1 text-xs font-medium text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
                                 >
                                   {copiedId === msg.id ? (
-                                    <Check className="w-3 h-3 text-emerald-500" />
+                                    <Check className="w-3.5 h-3.5 text-green-600" />
                                   ) : (
-                                    <Copy className="w-3 h-3" />
+                                    <Copy className="w-3.5 h-3.5" />
                                   )}
                                 </button>
                               </div>
@@ -437,15 +433,15 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
 
                   {loading && (
                     <div className="flex justify-start">
-                      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                        <BrainCircuit className="w-4 h-4 text-[#1B6B4F] animate-spin" />
+                      <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                        <BrainCircuit className="w-4 h-4 text-blue-600 animate-spin" />
                         <span>{t('mindAiThinking')}</span>
                       </div>
                     </div>
                   )}
 
                   {errorMsg && (
-                    <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
+                    <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 px-4 py-3 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300">
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>{errorMsg}</span>
                     </div>
@@ -457,7 +453,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                 {/* Input Bar */}
                 <form
                   onSubmit={handleSubmit}
-                  className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0"
+                  className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0"
                 >
                   <div className="flex items-end gap-2">
                     <textarea
@@ -471,12 +467,12 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                         }
                       }}
                       placeholder={t('mindAiPlaceholder')}
-                      className="flex-1 resize-none px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-[#1B6B4F]"
+                      className="flex-1 resize-none px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                     />
                     <button
                       type="submit"
                       disabled={!input.trim() || loading}
-                      className="h-10 px-4 rounded-xl bg-[#0F3D2E] dark:bg-[#1B6B4F] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 hover:opacity-95 transition-opacity"
+                      className="h-10 px-4 rounded-lg text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 disabled:opacity-50 text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{t('mindAiSend')}</span>

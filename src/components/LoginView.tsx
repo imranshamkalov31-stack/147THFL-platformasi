@@ -1,310 +1,162 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowLeft,
-  BookOpen,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  GraduationCap,
-  HeartHandshake,
-  LayoutDashboard,
-  Lock,
-  Mail,
-  Pause,
-  Play,
-  ShieldCheck,
-  UserCheck,
-  Users,
-} from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, Eye, EyeOff, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { useSchool } from '../context/SchoolContext';
 import { AppLanguage } from '../i18n/translations';
 import { UserRole } from '../types/school';
-import { SchoolEmblem } from './MotionPrimitives';
 import { sanitizePlainText } from '../utils/sanitize';
 import { tr } from '../i18n/localize';
-import { LIBRARY_IMAGE, OLYMPIAD_IMAGE, STEM_LAB_IMAGE } from '../data/publicSeed';
-
-const PARENT_LOUNGE_IMAGE = '/src/assets/images/parent_teacher_lounge_1798301601779.jpg';
 
 interface LoginViewProps {
   onBackHome: () => void;
 }
 
-interface ShowcaseSlide {
-  id: string;
-  index: string;
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  image: string;
-  icon: React.FC<{ className?: string }>;
-  accentClass: string;
-  highlights: string[];
-  metrics: { label: string; value: string }[];
-}
+/**
+ * Clean flat vector-style editorial illustration matching Reference 2:
+ * royal blue (#0057E7), ice blue (#DBEAFE / #93C5FD), and dark navy lines.
+ */
+const PortalIllustration: React.FC = () => (
+  <svg
+    viewBox="0 0 420 340"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className="w-full max-w-[340px] h-auto select-none"
+    aria-hidden="true"
+  >
+    {/* Subtle dotted password preview card */}
+    <rect
+      x="68"
+      y="38"
+      width="136"
+      height="38"
+      rx="6"
+      stroke="#60A5FA"
+      strokeWidth="1.75"
+      strokeDasharray="5 4"
+      fill="#F8FAFC"
+      className="dark:fill-slate-800/60"
+    />
+    {[94, 112, 130, 148, 166, 184].map((cx) => (
+      <circle key={cx} cx={cx} cy="57" r="4.5" fill="#93C5FD" />
+    ))}
 
-const SLIDE_DURATION_MS = 6000;
+    {/* Decorative orbit arc */}
+    <path
+      d="M52 108C44 82 54 62 72 56"
+      stroke="#60A5FA"
+      strokeWidth="1.5"
+      strokeDasharray="4 4"
+    />
+    <path
+      d="M322 104C346 114 360 142 356 174"
+      stroke="#60A5FA"
+      strokeWidth="1.5"
+      strokeDasharray="4 4"
+    />
+
+    {/* Soft botanical leaf behind person */}
+    <path
+      d="M42 288C24 260 22 214 48 194C74 174 88 214 78 248C70 274 58 286 42 288Z"
+      fill="#BFDBFE"
+      className="dark:fill-blue-900/40"
+    />
+
+    {/* Main portal board / card */}
+    <rect
+      x="130"
+      y="128"
+      width="186"
+      height="160"
+      rx="8"
+      fill="#DBEAFE"
+      className="dark:fill-slate-800"
+    />
+    <rect x="150" y="152" width="146" height="20" rx="10" fill="#FFFFFF" className="dark:fill-slate-700" />
+    <rect x="150" y="184" width="146" height="20" rx="10" fill="#FFFFFF" className="dark:fill-slate-700" />
+    <rect x="150" y="216" width="146" height="20" rx="10" fill="#FFFFFF" className="dark:fill-slate-700" />
+    <rect x="184" y="250" width="84" height="22" rx="11" fill="#0057E7" />
+
+    {/* Gear icons */}
+    <g transform="translate(184, 96)">
+      <circle cx="0" cy="0" r="14" fill="#0057E7" />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+        <rect
+          key={deg}
+          x="-3"
+          y="-19"
+          width="6"
+          height="7"
+          rx="1.5"
+          fill="#0057E7"
+          transform={`rotate(${deg})`}
+        />
+      ))}
+      <circle cx="0" cy="0" r="6" fill="#FFFFFF" className="dark:fill-slate-900" />
+    </g>
+    <g transform="translate(226, 114)">
+      <circle cx="0" cy="0" r="22" stroke="#93C5FD" strokeWidth="2.5" fill="#EFF6FF" className="dark:fill-slate-800" />
+      <circle cx="0" cy="0" r="9" stroke="#60A5FA" strokeWidth="2" fill="#FFFFFF" className="dark:fill-slate-900" />
+    </g>
+
+    {/* Key bubble badge */}
+    <circle cx="294" cy="96" r="24" stroke="#3B82F6" strokeWidth="1.75" fill="#FFFFFF" className="dark:fill-slate-800" />
+    <circle cx="290" cy="98" r="6" stroke="#0057E7" strokeWidth="2.5" fill="none" />
+    <path d="M294.5 93.5L304 84M300 88L304 92M297 91L301 95" stroke="#0057E7" strokeWidth="2.5" strokeLinecap="round" />
+
+    {/* Minimalist stylized person */}
+    {/* Legs */}
+    <path
+      d="M78 214L72 288H92L96 226L104 288H124L118 214Z"
+      fill="#FFFFFF"
+      stroke="#0057E7"
+      strokeWidth="2"
+      className="dark:fill-slate-900"
+    />
+    {/* Shoes */}
+    <path d="M70 288H92L90 283H74Z" fill="#0057E7" />
+    <path d="M104 288H128L124 283H104Z" fill="#0057E7" />
+    {/* Torso + arms */}
+    <path
+      d="M70 132C70 120 82 114 98 114C116 114 134 122 146 136L134 148L122 138L120 214H74L72 178L60 198L48 188C50 162 56 142 70 132Z"
+      fill="#0057E7"
+    />
+    {/* Head */}
+    <circle cx="96" cy="95" r="14" fill="#FFFFFF" stroke="#0057E7" strokeWidth="2" className="dark:fill-slate-900" />
+    <path d="M84 91C86 80 100 77 109 84C104 88 94 87 84 91Z" fill="#0057E7" />
+
+    {/* Security lock planter on right */}
+    <circle cx="322" cy="198" r="26" stroke="#0057E7" strokeWidth="1.75" fill="#FFFFFF" className="dark:fill-slate-800" />
+    <circle cx="322" cy="198" r="18" fill="#DBEAFE" className="dark:fill-blue-900/50" />
+    <rect x="313" y="196" width="18" height="14" rx="2.5" fill="#0057E7" />
+    <path d="M317 196V191C317 188.2 319.2 186 322 186C324.8 186 327 188.2 327 191V196" stroke="#0057E7" strokeWidth="2.5" strokeLinecap="round" />
+    <circle cx="322" cy="203" r="2" fill="#FFFFFF" />
+    {/* Stem & leaves */}
+    <path d="M322 224V248" stroke="#0057E7" strokeWidth="2" />
+    <path d="M322 246C310 242 302 232 304 224C314 224 320 232 322 246Z" fill="#0057E7" />
+    <path d="M322 246C334 242 342 232 340 224C330 224 324 232 322 246Z" fill="#3B82F6" />
+    {/* Pot */}
+    <path d="M300 248H344L338 288H306L300 248Z" fill="#60A5FA" />
+    <rect x="296" y="244" width="52" height="9" rx="2" fill="#0057E7" />
+
+    {/* Ground baseline */}
+    <line x1="28" y1="288" x2="386" y2="288" stroke="#60A5FA" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
 
 export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
-  const { login, quickLogin, lang, setLang, t } = useSchool();
+  const { login, quickLogin, lang, setLang, theme, toggleTheme, t } = useSchool();
   const isDemoLoginEnabled = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
 
-  const slides = useMemo<ShowcaseSlide[]>(() => {
-    return [
-      {
-        id: 'admin',
-        index: '01',
-        eyebrow: tr(lang, 'Direktor', 'Директор', 'Principal'),
-        title: tr(
-          lang,
-          'Direktor kabineti',
-          'Кабинет директора',
-          'Principal cabinet'
-        ),
-        subtitle: tr(
-          lang,
-          'Məktəb üzrə orta bal, davamiyyət, dərs cədvəli və imtahan nəzarəti.',
-          'Средний балл по школе, посещаемость, расписание и контроль экзаменов.',
-          'School-wide GPA, attendance, timetables, and exam oversight.'
-        ),
-        image: OLYMPIAD_IMAGE,
-        icon: LayoutDashboard,
-        accentClass: 'bg-amber-500/20 border-amber-400/35 text-amber-200',
-        highlights: [
-          tr(
-            lang,
-            'Siniflər üzrə orta bal və fənn nəticələri',
-            'Средний балл и успеваемость по классам и предметам',
-            'Class GPA and subject results'
-          ),
-          tr(
-            lang,
-            'Müəllim, şagird, valideyn və siniflərin idarəsi',
-            'Управление учителями, учениками, родителями и классами',
-            'Staff, student, parent, and class management'
-          ),
-          tr(
-            lang,
-            'İmtahan nəzarəti və təkliflər qutusu',
-            'Контроль экзаменов и обращения пользователей',
-            'Exam oversight and user feedback'
-          ),
-        ],
-        metrics: [
-          {
-            label: tr(lang, 'Səlahiyyət', 'Доступ', 'Access'),
-            value: tr(lang, 'Tam', 'Полный', 'Full'),
-          },
-          {
-            label: tr(lang, 'Göstərici', 'Аналитика', 'Metrics'),
-            value: tr(lang, 'Orta bal', 'Средний балл', 'GPA'),
-          },
-          {
-            label: tr(lang, 'Nəzarət', 'Контроль', 'Oversight'),
-            value: tr(lang, 'İmtahan', 'Экзамены', 'Exams'),
-          },
-        ],
-      },
-      {
-        id: 'teacher',
-        index: '02',
-        eyebrow: tr(lang, 'Müəllim', 'Учитель', 'Teacher'),
-        title: tr(
-          lang,
-          'Müəllim kabineti',
-          'Кабинет учителя',
-          'Teacher cabinet'
-        ),
-        subtitle: tr(
-          lang,
-          'Elektron jurnal, davamiyyət, ev tapşırıqları və KSQ/BSQ testləri.',
-          'Электронный журнал, посещаемость, домашние задания и тесты МСО/БСО.',
-          'Gradebook, daily attendance, homework, and KSQ/BSQ tests.'
-        ),
-        image: LIBRARY_IMAGE,
-        icon: Users,
-        accentClass: 'bg-emerald-500/20 border-emerald-400/35 text-emerald-200',
-        highlights: [
-          tr(
-            lang,
-            'Gündəlik davamiyyət və KSQ/BSQ qiymətləndirilməsi',
-            'Ежедневная посещаемость и выставление оценок МСО/БСО',
-            'Daily attendance and KSQ/BSQ grading'
-          ),
-          tr(
-            lang,
-            'PDF və dərs materiallarının paylaşılması',
-            'Публикация PDF и учебных материалов',
-            'Share PDFs and lesson materials'
-          ),
-          tr(
-            lang,
-            'İmtahan zamanı izləmə və Mind AI köməkçisi',
-            'Наблюдение на экзаменах и помощник Mind AI',
-            'Exam monitoring and Mind AI assistant'
-          ),
-        ],
-        metrics: [
-          {
-            label: tr(lang, 'Jurnal', 'Журнал', 'Gradebook'),
-            value: tr(lang, 'Elektron', 'Электронный', 'Digital'),
-          },
-          {
-            label: tr(lang, 'İmtahan', 'Экзамены', 'Exams'),
-            value: 'KSQ / BSQ',
-          },
-          {
-            label: tr(lang, 'Köməkçi', 'Помощник', 'Assistant'),
-            value: 'Mind AI',
-          },
-        ],
-      },
-      {
-        id: 'student',
-        index: '03',
-        eyebrow: tr(lang, 'Şagird', 'Ученик', 'Student'),
-        title: tr(
-          lang,
-          'Şagird kabineti',
-          'Кабинет ученика',
-          'Student cabinet'
-        ),
-        subtitle: tr(
-          lang,
-          'Dərs cədvəli, qiymətlər, tapşırıqlar, onlayn testlər və Mind AI.',
-          'Расписание уроков, оценки, задания, онлайн-тесты и Mind AI.',
-          'Schedules, grades, homework, online quizzes, and Mind AI.'
-        ),
-        image: STEM_LAB_IMAGE,
-        icon: GraduationCap,
-        accentClass: 'bg-sky-500/20 border-sky-400/35 text-sky-200',
-        highlights: [
-          tr(
-            lang,
-            'Yarımillik tabel və orta bal izləməsi',
-            'Табель оценок и отслеживание среднего балла',
-            'Term transcript and GPA tracking'
-          ),
-          tr(
-            lang,
-            'Olimpiada və STEM liqasında sinif reytinqi',
-            'Рейтинг классов в лиге олимпиад и STEM',
-            'Class standings in Olympiad & STEM League'
-          ),
-          tr(
-            lang,
-            'Çətin mövzularda Mind AI ilə addım-addım izah',
-            'Пошаговые объяснения тем от Mind AI',
-            'Step-by-step explanations with Mind AI'
-          ),
-        ],
-        metrics: [
-          {
-            label: tr(lang, 'Tabel', 'Табель', 'Transcript'),
-            value: 'PDF',
-          },
-          {
-            label: tr(lang, 'Liqa', 'Лига', 'League'),
-            value: 'STEM',
-          },
-          {
-            label: tr(lang, 'Köməkçi', 'Помощник', 'Helper'),
-            value: 'Mind AI',
-          },
-        ],
-      },
-      {
-        id: 'parent',
-        index: '04',
-        eyebrow: tr(lang, 'Valideyn', 'Родитель', 'Parent'),
-        title: tr(
-          lang,
-          'Valideyn kabineti',
-          'Кабинет родителя',
-          'Parent cabinet'
-        ),
-        subtitle: tr(
-          lang,
-          'Övladınızın davamiyyəti, KSQ/BSQ nəticələri və müəllimlərlə yazışma.',
-          'Посещаемость ребёнка, результаты МСО/БСО и переписка с учителями.',
-          'Daily attendance, KSQ/BSQ results, and direct messaging with teachers.'
-        ),
-        image: PARENT_LOUNGE_IMAGE,
-        icon: HeartHandshake,
-        accentClass: 'bg-indigo-500/20 border-indigo-400/35 text-indigo-200',
-        highlights: [
-          tr(
-            lang,
-            'Davamiyyət və imtahan ballarına nəzarət',
-            'Просмотр посещаемости и оценок за экзамены',
-            'Attendance and exam score tracking'
-          ),
-          tr(
-            lang,
-            'Sinif rəhbəri və fənn müəllimləri ilə yazışma',
-            'Переписка с классным руководителем и учителями',
-            'Messaging with homeroom and subject teachers'
-          ),
-          tr(
-            lang,
-            'Həftəlik dərs cədvəli və ev tapşırıqları',
-            'Расписание уроков и домашние задания',
-            'Weekly schedule and homework tracker'
-          ),
-        ],
-        metrics: [
-          {
-            label: tr(lang, 'Məlumat', 'Обновления', 'Updates'),
-            value: tr(lang, 'Gündəlik', 'Ежедневно', 'Daily'),
-          },
-          {
-            label: tr(lang, 'Əlaqə', 'Связь', 'Messaging'),
-            value: tr(lang, 'Birbaşa', 'Напрямую', 'Direct'),
-          },
-          {
-            label: tr(lang, 'İcazə', 'Справки', 'Leave'),
-            value: tr(lang, 'Onlayn', 'Онлайн', 'Online'),
-          },
-        ],
-      },
-    ];
-  }, [lang]);
-
-  useEffect(() => {
-    [OLYMPIAD_IMAGE, LIBRARY_IMAGE, STEM_LAB_IMAGE, PARENT_LOUNGE_IMAGE].forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
-  }, []);
-
-  useEffect(() => {
-    if (isPaused) return;
-    const timer = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % slides.length);
-    }, SLIDE_DURATION_MS);
-    return () => window.clearInterval(timer);
-  }, [isPaused, slides.length]);
-
-  const currentSlide = slides[activeSlide] || slides[0];
-  const SlideIcon = currentSlide.icon;
-
-  const goPrev = () => {
-    setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length);
-  };
-
-  const goNext = () => {
-    setActiveSlide((prev) => (prev + 1) % slides.length);
-  };
+  const strengthLevel = useMemo(() => {
+    if (!password) return 0;
+    if (password.length >= 10) return 3;
+    if (password.length >= 6) return 2;
+    return 1;
+  }, [password]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -314,7 +166,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
       setError(
         tr(
           lang,
-          'E-poçt və şifrə daxil edin.',
+          'E-poçt ünvanı və şifrəni daxil edin.',
           'Введите адрес электронной почты и пароль.',
           'Please enter your email address and password.'
         )
@@ -329,398 +181,223 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
     }
   };
 
-  const demoButtons: { role: UserRole; label: string; hint: string }[] = [
-    { role: 'admin', label: t('demoAdmin'), hint: t('demoAdminHint') },
-    { role: 'teacher', label: t('demoTeacher'), hint: t('demoTeacherHint') },
-    { role: 'student', label: t('demoStudent'), hint: t('demoStudentHint') },
-    { role: 'parent', label: t('demoParent'), hint: t('demoParentHint') },
+  const demoButtons: { role: UserRole; label: string }[] = [
+    { role: 'admin', label: t('roleAdmin') },
+    { role: 'teacher', label: tr(lang, 'Müəllim', 'Учитель', 'Teacher') },
+    { role: 'student', label: tr(lang, 'Şagird', 'Ученик', 'Student') },
+    { role: 'parent', label: t('roleParent') },
   ];
 
   const langs: AppLanguage[] = ['az', 'ru', 'en'];
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F5F7F5] dark:bg-[#0B100E]">
-      {/* LEFT SIDE: Anchored Login Form & Credentials */}
-      <div className="lg:col-span-5 xl:col-span-4 min-h-screen flex flex-col justify-between bg-white dark:bg-[#101412] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 px-6 py-8 sm:px-10 lg:px-9 xl:px-11">
-        {/* Top Navigation Row */}
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F3D2E] dark:text-blue-400 hover:underline"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t('backHome')}</span>
-          </button>
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#EEF5FC] dark:bg-[#0B1220] flex items-center justify-center p-4 sm:p-8">
+      {/* Subtle geometric blue ring decorations matching Reference 2 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full border-[26px] border-[#0057E7]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-20 -right-16 w-56 h-56 rounded-full bg-[#DCEBFF] dark:bg-blue-950/60"
+      />
 
-          <div
-            role="group"
-            aria-label="Language"
-            className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900"
-          >
-            {langs.map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                className={`px-2 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
-                  lang === code
-                    ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {code}
-              </button>
-            ))}
+      {/* Centered Split Card */}
+      <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 rounded-md overflow-hidden shadow-2xl shadow-blue-950/15 bg-white dark:bg-[#111827]">
+        {/* LEFT PANEL: Crisp White + Flat Blue Security Illustration */}
+        <div className="bg-white dark:bg-[#111827] flex flex-col justify-between p-6 sm:p-10">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0057E7] dark:text-blue-400 hover:underline"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{t('backHome')}</span>
+            </button>
           </div>
-        </div>
 
-        {/* Main Form Area */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="my-8 space-y-5 max-w-md w-full mx-auto lg:mx-0 lg:max-w-none"
-        >
-          <div className="flex items-center gap-3.5">
-            <SchoolEmblem size="md" />
-            <div className="min-w-0">
-              <h1 className="font-display text-2xl font-bold text-[#101412] dark:text-white tracking-tight">
-                {t('loginTitle')}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
-                {t('loginSubtitle')}
+          <div className="my-6 flex flex-col items-center justify-center">
+            <PortalIllustration />
+            <div className="mt-4 text-center space-y-1">
+              <div className="font-display text-lg font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+                147 THFL
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-[260px] leading-relaxed">
+                {tr(
+                  lang,
+                  'Rəsmi elektron jurnal, cədvəl və məktəb idarəetmə portalı',
+                  'Официальный электронный журнал, расписание и портал школы',
+                  'Official digital gradebook, timetable, and school portal'
+                )}
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-              >
-                {t('emailLabel')}
-              </label>
+          <div className="text-[11px] text-slate-400 text-center">
+            © 147 nömrəli THFL
+          </div>
+        </div>
+
+        {/* RIGHT PANEL: Vibrant Royal Blue + Pill Inputs & Amber CTA */}
+        <div className="bg-[#0057E7] dark:bg-[#0F2758] text-white flex flex-col justify-between p-7 sm:p-10 lg:p-12">
+          {/* Top-right compact language & theme toggles */}
+          <div className="flex items-center justify-end gap-2">
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex items-center rounded-full bg-white/15 p-0.5"
+            >
+              {langs.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setLang(code)}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase transition-colors ${
+                    lang === code
+                      ? 'bg-white text-[#0057E7]'
+                      : 'text-white/85 hover:text-white'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
+              className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors"
+            >
+              {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          {/* Main Form */}
+          <div className="my-8 space-y-6">
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white text-center tracking-tight">
+              {tr(lang, 'Xoş gəlmisiniz!', 'Добро пожаловать!', 'Welcome!')}
+            </h1>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+                <Mail className="w-4 h-4 text-slate-400 dark:text-slate-300 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
                 <input
                   id="login-email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={tr(
-                    lang,
-                    'ad.soyad@147thfl.edu.az',
-                    'name.surname@147thfl.edu.az',
-                    'name.surname@147thfl.edu.az'
-                  )}
-                  className="login-clean-input w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm text-[#101412] placeholder:text-slate-400 focus:outline-none focus:border-[#1B6B4F] focus:ring-2 focus:ring-[#1B6B4F]/25 transition-all"
+                  placeholder={tr(lang, 'E-poçt ünvanınız', 'Ваш e-mail', 'Your email')}
+                  className="login-clean-input w-full pl-11 pr-5 py-3 rounded-full border text-sm transition-all"
                 />
               </div>
-            </div>
 
-            <div>
-              <label
-                htmlFor="login-password"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-              >
-                {t('passwordLabel')}
-              </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+                <Lock className="w-4 h-4 text-slate-400 dark:text-slate-300 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="login-clean-input w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm text-[#101412] placeholder:text-slate-400 focus:outline-none focus:border-[#1B6B4F] focus:ring-2 focus:ring-[#1B6B4F]/25 transition-all"
+                  placeholder={tr(lang, 'Şifrəniz', 'Ваш пароль', 'Your password')}
+                  className="login-clean-input w-full pl-11 pr-11 py-3 rounded-full border text-sm transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((p) => !p)}
                   aria-label="Toggle password visibility"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 z-10"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white z-10"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-            </div>
 
-            {error && (
-              <div className="rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
-                {error}
+              {/* Subtle 3-segment readiness bar mirroring Reference 2 */}
+              <div className="flex items-center justify-between gap-4 px-2 pt-0.5">
+                <span className="text-[11px] font-medium text-blue-100/90 whitespace-nowrap">
+                  {tr(lang, 'Şifrə təhlükəsizliyi', 'Надёжность пароля', 'Password strength')}
+                </span>
+                <div className="flex items-center gap-1.5 flex-1 max-w-[140px]">
+                  {[1, 2, 3].map((step) => (
+                    <span
+                      key={step}
+                      className={`h-1 flex-1 rounded-full transition-colors ${
+                        strengthLevel >= step
+                          ? step === 3
+                            ? 'bg-emerald-300'
+                            : 'bg-[#FACC15]'
+                          : 'bg-white/25'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-white/15 border border-white/30 px-4 py-2.5 text-xs font-medium text-white text-center"
+                >
+                  {error}
+                </div>
+              )}
+
+              {/* Pill Buttons Side-by-Side (matching Reference 2) */}
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-1 py-2.5 px-6 rounded-full bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-60 text-[#0F172A] text-sm font-bold transition-colors shadow-sm"
+                >
+                  {submitting
+                    ? tr(lang, 'Yoxlanılır...', 'Проверка...', 'Signing in...')
+                    : t('signInBtn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onBackHome}
+                  className="py-2.5 px-5 rounded-full border border-white/80 hover:bg-white/10 text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                >
+                  {tr(lang, 'Geri', 'Назад', 'Back')}
+                </button>
+              </div>
+            </form>
+
+            {isDemoLoginEnabled && (
+              <div className="pt-4 border-t border-white/20 space-y-2">
+                <div className="text-[11px] font-semibold text-blue-100/85 text-center">
+                  {t('demoLoginTitle')}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {demoButtons.map((btn) => (
+                    <button
+                      key={btn.role}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void quickLogin(btn.role)}
+                      className="px-3 py-1.5 rounded-full border border-white/40 bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors"
+                    >
+                      {btn.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-3 rounded-xl bg-[#0F3D2E] hover:bg-[#172E6E] dark:bg-[#1B6B4F] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white font-semibold text-sm transition-colors shadow-xs"
-            >
-              {t('signInBtn')}
-            </button>
-          </form>
-
-          {/* 1-Click Demo Login (only when VITE_ENABLE_DEMO_LOGIN === 'true') */}
-          {isDemoLoginEnabled && (
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5 text-[#1B6B4F]" />
-                  {t('demoLoginTitle')}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {demoButtons.map((btn) => (
-                  <button
-                    key={btn.role}
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void quickLogin(btn.role)}
-                    className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#1B6B4F] dark:hover:border-blue-500 disabled:opacity-60 bg-slate-50/60 dark:bg-slate-950 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 transition-all"
-                  >
-                    <div className="text-xs font-bold text-[#101412] dark:text-white">
-                      {btn.label}
-                    </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
-                      {btn.hint}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Concise Sign-in note */}
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 p-3.5 flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-            <ShieldCheck className="w-4 h-4 text-[#1B6B4F] shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <div>
-                <span className="font-semibold text-slate-900 dark:text-white">
-                  {t('securityNoticeTitle')}
-                </span>{' '}
-                {t('securityNoticeBody')}
-              </div>
-              <div className="text-slate-600 dark:text-slate-300">
-                {tr(
-                  lang,
-                  'Şifrəni unutmusunuzsa, sinif rəhbərinizə və ya direktora müraciət edin.',
-                  'Если вы забыли пароль, обратитесь к классному руководителю или директору.',
-                  'Forgot your password? Contact your homeroom teacher or principal.'
-                )}
-              </div>
-            </div>
           </div>
-        </motion.div>
 
-        {/* Bottom Copyright */}
-        <div className="text-xs font-mono text-slate-600 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
-          <span className="shrink-0">© 147 THFL</span>
-          <a
-            href="https://one47thfl-platformasi-1.onrender.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="https://one47thfl-platformasi-1.onrender.com"
-            className="text-[#0F3D2E] dark:text-blue-400 hover:underline max-w-full truncate"
-          >
-            https://one47thfl-platformasi-1.onrender.com
-          </a>
+          <div className="text-[11px] text-blue-100/80 text-center">
+            {tr(
+              lang,
+              'Şifrəni unutmusunuzsa, sinif rəhbərinizə müraciət edin.',
+              'Если вы забыли пароль, обратитесь к классному руководителю.',
+              'Forgot your password? Contact your homeroom teacher.'
+            )}
+          </div>
         </div>
       </div>
-
-      {/* RIGHT SIDE: Full Top-to-Bottom Rotating Showcase (4 Cabinets Only) */}
-      <aside
-        className="lg:col-span-7 xl:col-span-8 relative min-h-[540px] lg:sticky lg:top-0 lg:h-screen lg:h-dvh overflow-hidden bg-[#060C1A] text-white flex flex-col"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-      >
-        {/* Cross-fading full-bleed background photography */}
-        <AnimatePresence initial={false}>
-          <motion.img
-            key={currentSlide.id + '-img'}
-            src={currentSlide.image}
-            alt={currentSlide.title}
-            initial={{ opacity: 0, scale: 1.05 }}
-            animate={{ opacity: 0.62, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
-          />
-        </AnimatePresence>
-
-        {/* Layered gradient scrim for crisp readability while letting photos shine */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#060C1A]/90 via-[#0F2147]/65 to-[#060C1A]/55 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#060C1A]/90 via-transparent to-[#060C1A]/65 pointer-events-none" />
-
-        {/* Top Bar inside Showcase */}
-        <div className="relative z-10 shrink-0 flex items-center justify-between gap-4 px-6 sm:px-10 lg:px-12 xl:px-14 pt-5 lg:pt-7 pb-2">
-          <div className="inline-flex items-center gap-2.5 text-xs font-mono tracking-wide text-blue-200/90">
-            <span className="w-2 h-2 rounded-full bg-blue-400" />
-            <span>
-              {tr(
-                lang,
-                '147 THFL Portalı',
-                'Портал 147 THFL',
-                '147 THFL Portal'
-              )}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="hidden sm:inline text-xs font-mono text-slate-200/90 mr-1.5">
-              {isPaused
-                ? tr(lang, 'Dayandırılıb', 'Пауза', 'Paused')
-                : tr(lang, 'Avto-keçid', 'Авто-смена', 'Auto-play')}
-            </span>
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label={tr(lang, 'Əvvəlki slayd', 'Предыдущий слайд', 'Previous slide')}
-              className="w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsPaused((p) => !p)}
-              aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'}
-              className="w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
-            >
-              {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label={tr(lang, 'Növbəti slayd', 'Следующий слайд', 'Next slide')}
-              className="w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/85 transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Center Rotating Editorial Content */}
-        <div className="relative z-10 flex-1 min-h-0 overflow-y-auto flex items-center px-6 sm:px-10 lg:px-12 xl:px-14 py-4 lg:py-6">
-          <div className="max-w-2xl w-full my-auto">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentSlide.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="space-y-4 lg:space-y-5"
-              >
-                <div className="flex flex-wrap items-center gap-3">
-                  <div
-                    className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${currentSlide.accentClass}`}
-                  >
-                    <SlideIcon className="w-5 h-5" />
-                  </div>
-                  <div className="font-mono text-xs font-semibold tracking-wide text-blue-300">
-                    {currentSlide.index} / 0{slides.length} · {currentSlide.eyebrow}
-                  </div>
-                </div>
-
-                <h2 className="font-display text-2xl sm:text-3xl xl:text-[2.65rem] font-bold leading-[1.12] tracking-tight text-white">
-                  {currentSlide.title}
-                </h2>
-
-                <p className="text-sm sm:text-[15px] text-slate-200/90 leading-relaxed max-w-xl">
-                  {currentSlide.subtitle}
-                </p>
-
-                {/* Bullet Highlights */}
-                <ul className="space-y-2 pt-0.5">
-                  {currentSlide.highlights.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-2.5 text-sm text-slate-100/95"
-                    >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Key Metrics Row */}
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 pt-2 max-w-xl">
-                  {currentSlide.metrics.map((metric) => (
-                    <div
-                      key={metric.label}
-                      className="rounded-xl border border-white/15 bg-white/[0.07] backdrop-blur-xs px-3 py-2.5"
-                    >
-                      <div className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
-                        {metric.value}
-                      </div>
-                      <div className="text-xs font-medium text-blue-100/90 mt-0.5 truncate">
-                        {metric.label}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-
-        {/* Bottom Interactive Slide Selector Bar — always pinned at the bottom */}
-        <div className="relative z-10 shrink-0 px-6 sm:px-10 lg:px-12 xl:px-14 pt-3 pb-4 lg:pb-6 bg-gradient-to-t from-[#060C1A]/90 via-[#060C1A]/55 to-transparent">
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
-            {slides.map((slide, idx) => {
-              const isActive = idx === activeSlide;
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  onClick={() => setActiveSlide(idx)}
-                  className="group text-left focus:outline-none min-w-0"
-                >
-                  <div className="h-1 w-full rounded-full bg-white/25 overflow-hidden mb-1.5">
-                    {isActive ? (
-                      <motion.div
-                        key={`${slide.id}-${activeSlide}-${isPaused ? 'p' : 'r'}`}
-                        initial={{ width: isPaused ? '100%' : '0%' }}
-                        animate={{ width: '100%' }}
-                        transition={{
-                          duration: isPaused ? 0 : SLIDE_DURATION_MS / 1000,
-                          ease: 'linear',
-                        }}
-                        className="h-full bg-blue-400 rounded-full"
-                      />
-                    ) : (
-                      <div className="h-full w-0 bg-white/45 group-hover:w-1/2 transition-all duration-300 rounded-full" />
-                    )}
-                  </div>
-                  <div
-                    className={`font-mono text-xs font-semibold transition-colors ${
-                      isActive ? 'text-white' : 'text-white/75 group-hover:text-white'
-                    }`}
-                  >
-                    {slide.index}
-                  </div>
-                  <div
-                    className={`text-xs truncate transition-colors ${
-                      isActive ? 'text-blue-200 font-medium' : 'text-white/70 group-hover:text-white/95'
-                    }`}
-                  >
-                    {slide.id === 'admin'
-                      ? tr(lang, 'Direktor', 'Директор', 'Admin')
-                      : slide.id === 'teacher'
-                      ? tr(lang, 'Müəllim', 'Учитель', 'Teacher')
-                      : slide.id === 'student'
-                      ? tr(lang, 'Şagird', 'Ученик', 'Student')
-                      : tr(lang, 'Valideyn', 'Родитель', 'Parent')}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </aside>
     </div>
   );
 };

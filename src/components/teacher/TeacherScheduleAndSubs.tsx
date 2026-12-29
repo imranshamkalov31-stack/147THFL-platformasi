@@ -43,8 +43,8 @@ export const TeacherScheduleAndSubs: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#101412] dark:text-white flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-[#1B6B4F]" />
+          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+            <Calendar className="w-6 h-6 text-[#2563EB]" />
             <span>
               {tr(lang, 'Şəxsi dərs cədvəlim və əvəzetmələr', 'Моё расписание и замены', 'My timetable & substitutions')}
             </span>
@@ -66,15 +66,15 @@ export const TeacherScheduleAndSubs: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={tr(lang, 'Sinif və ya fənn axtar...', 'Поиск класса или предмета...', 'Search class or subject...')}
-            className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-48"
+            className="pl-8 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-48"
           />
         </div>
       </div>
 
       {/* Substitutions Involving Current Teacher */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold text-base">
-          <ArrowRightLeft className="w-4 h-4 text-[#1B6B4F]" />
+          <ArrowRightLeft className="w-4 h-4 text-[#2563EB]" />
           <span>
             {tr(lang, 'Mənə aid əvəzetmələr', 'Мои замены', 'My substitutions')} ({mySubstitutions.length})
           </span>
@@ -144,7 +144,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
           return (
             <div
               key={day}
-              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
             >
               <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between">
                 <span className="font-display font-bold">{localizeDay(day, lang)}</span>
@@ -168,7 +168,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
                         className="px-5 py-3 flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#1B6B4F] dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                             {slot.period}
                           </span>
                           <div className="min-w-0">

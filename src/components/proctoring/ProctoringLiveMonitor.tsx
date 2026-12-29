@@ -64,7 +64,7 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
     const pipFeed = viewMode === 'both' && s.screenFrame && s.cameraFrame ? s.cameraFrame : null;
     return (
       <div
-        className={`rounded-2xl border overflow-hidden bg-white dark:bg-slate-900 transition-shadow ${
+        className={`rounded-lg border overflow-hidden bg-white dark:bg-slate-900 transition-shadow ${
           hasAlert
             ? 'border-rose-300 dark:border-rose-800 shadow-sm'
             : 'border-slate-200 dark:border-slate-800'
@@ -125,14 +125,14 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
         <div className="p-3.5 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="font-bold text-sm truncate text-[#101412] dark:text-white">
+              <div className="font-bold text-sm truncate text-[#111827] dark:text-white">
                 {s.studentName}
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
                 {s.className} · {localizeSubject(s.subject, lang)} · {s.assessmentType}
               </div>
             </div>
-            <div className="text-xs font-mono tabular-nums font-bold text-[#1B6B4F] shrink-0">
+            <div className="text-xs font-mono tabular-nums font-bold text-[#2563EB] shrink-0">
               {Math.min(s.totalQuestions, s.questionIndex + 1)}/{s.totalQuestions}
             </div>
           </div>
@@ -186,7 +186,7 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
             <button
               type="button"
               onClick={() => onFocus(s.sessionKey)}
-              className="font-semibold text-[#1B6B4F] dark:text-blue-400 hover:underline"
+              className="font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
             >
               {tr(lang, 'İzlə / Xəbərdar et', 'Детали / Предупредить', 'Inspect / Warn')}
             </button>
@@ -362,11 +362,11 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
   return (
     <div className="space-y-5">
       {/* Header & Controls */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Radio className="w-4 h-4 text-rose-500 animate-pulse" />
-            <h2 className="font-display text-lg font-bold text-[#101412] dark:text-white">
+            <h2 className="font-display text-lg font-bold text-[#111827] dark:text-white">
               {tr(
                 lang,
                 'Canlı imtahan nəzarəti',
@@ -387,7 +387,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono tabular-nums font-bold">
-            <Users className="w-3.5 h-3.5 text-[#1B6B4F]" />
+            <Users className="w-3.5 h-3.5 text-[#2563EB]" />
             <span>
               {allSessions.length} {tr(lang, 'aktiv', 'актив.', 'active')}
             </span>
@@ -404,7 +404,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
           <select
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-xs font-semibold"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
           >
             <option value="ALL">
               {tr(lang, 'Bütün siniflər', 'Все классы', 'All classes')}
@@ -420,7 +420,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
             <select
               value={quizFilter}
               onChange={(e) => setQuizFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F5F7F5] dark:bg-slate-950 text-xs font-semibold max-w-[220px]"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold max-w-[220px]"
             >
               <option value="ALL">
                 {tr(lang, 'Bütün imtahanlar', 'Все экзамены', 'All exams')}
@@ -441,7 +441,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
                 onClick={() => setViewMode(m)}
                 className={`px-2.5 py-1.5 transition-colors ${
                   viewMode === m
-                    ? 'bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white'
+                    ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
@@ -458,7 +458,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
 
       {/* Live Alerts Strip */}
       {recentAlerts.length > 0 && (
-        <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 space-y-2">
+        <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-amber-800 dark:text-amber-200">
             <span className="inline-flex items-center gap-1.5">
               <ShieldAlert className="w-4 h-4" />
@@ -489,9 +489,9 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
 
       {/* Multi-Student Grid */}
       {filteredSessions.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-12 text-center space-y-2">
+        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-12 text-center space-y-2">
           <Monitor className="w-9 h-9 text-slate-400 mx-auto" />
-          <div className="font-display font-bold text-base text-[#101412] dark:text-white">
+          <div className="font-display font-bold text-base text-[#111827] dark:text-white">
             {tr(
               lang,
               'Hazırda aktiv imtahan yoxdur',
@@ -530,11 +530,11 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-5xl w-full max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xl"
+            className="max-w-5xl w-full max-h-[92vh] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-bold text-lg text-[#101412] dark:text-white">
+                <h3 className="font-display font-bold text-lg text-[#111827] dark:text-white">
                   {focusedSession.studentName} · {focusedSession.className}
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -556,10 +556,10 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Monitor className="w-3.5 h-3.5 text-[#1B6B4F]" />
+                  <Monitor className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>{tr(lang, 'Ekran paylaşımı', 'Демонстрация экрана', 'Screen share')}</span>
                 </div>
-                <div className="aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div className="aspect-video rounded-lg overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
                   {focusedSession.screenFrame ? (
                     <img
                       src={focusedSession.screenFrame}
@@ -578,10 +578,10 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
 
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Camera className="w-3.5 h-3.5 text-[#1B6B4F]" />
+                  <Camera className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>{tr(lang, 'Kamera görüntüsü', 'Камера', 'Camera feed')}</span>
                 </div>
-                <div className="aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div className="aspect-video rounded-lg overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
                   {focusedSession.cameraFrame ? (
                     <img
                       src={focusedSession.cameraFrame}
@@ -600,7 +600,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
             </div>
 
             {/* Warning Composer */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F5F7F5] dark:bg-slate-950 p-3.5 space-y-2">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-3.5 space-y-2">
               <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                 {tr(
                   lang,
@@ -633,7 +633,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
                   type="button"
                   disabled={sendingWarn || !warningDraft.trim()}
                   onClick={() => handleSendWarning(focusedSession.sessionKey)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D2E] dark:bg-[#1B6B4F] text-white text-xs font-semibold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{tr(lang, 'Göndər', 'Отправить', 'Send')}</span>
