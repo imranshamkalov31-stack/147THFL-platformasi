@@ -1,42 +1,80 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Unified Caspian Petrol & Antique Brass Tailwind Palette */
+/* TailAdmin palette */
 @theme {
-  --color-blue-50: #eef5f6;
-  --color-blue-100: #d5e6ea;
-  --color-blue-200: #aeced5;
-  --color-blue-300: #7daeb9;
-  --color-blue-400: #4c8d9d;
-  --color-blue-500: #297080;
-  --color-blue-600: #1c5c6c;
-  --color-blue-700: #174b58;
-  --color-blue-800: #133c47;
-  --color-blue-900: #10323c;
-  --color-blue-950: #0a2027;
-  --color-indigo-50: #eef5f6;
-  --color-indigo-100: #d5e6ea;
-  --color-indigo-200: #aeced5;
-  --color-indigo-400: #4c8d9d;
-  --color-indigo-500: #297080;
-  --color-indigo-600: #1c5c6c;
-  --color-indigo-700: #174b58;
+  --color-brand-50: #ecf3ff;
+  --color-brand-100: #dde9ff;
+  --color-brand-200: #c2d6ff;
+  --color-brand-300: #9cb9ff;
+  --color-brand-400: #7592ff;
+  --color-brand-500: #465fff;
+  --color-brand-600: #3641f5;
+  --color-brand-700: #2a31d8;
+  --color-brand-800: #252dae;
+  --color-brand-900: #262e89;
+  --color-brand-950: #161950;
+  --color-blue-50: #ecf3ff;
+  --color-blue-100: #dde9ff;
+  --color-blue-200: #c2d6ff;
+  --color-blue-300: #9cb9ff;
+  --color-blue-400: #7592ff;
+  --color-blue-500: #465fff;
+  --color-blue-600: #3641f5;
+  --color-blue-700: #2a31d8;
+  --color-blue-800: #252dae;
+  --color-blue-900: #262e89;
+  --color-blue-950: #161950;
+  --color-indigo-50: #ecf3ff;
+  --color-indigo-100: #dde9ff;
+  --color-indigo-200: #c2d6ff;
+  --color-indigo-300: #9cb9ff;
+  --color-indigo-400: #7592ff;
+  --color-indigo-500: #465fff;
+  --color-indigo-600: #3641f5;
+  --color-indigo-700: #2a31d8;
+  --color-indigo-800: #252dae;
+  --color-indigo-900: #262e89;
+  --color-indigo-950: #161950;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f2f4f7;
+  --color-gray-200: #e4e7ec;
+  --color-gray-300: #d0d5dd;
+  --color-gray-400: #98a2b3;
+  --color-gray-500: #667085;
+  --color-gray-600: #475467;
+  --color-gray-700: #344054;
+  --color-gray-800: #1d2939;
+  --color-gray-900: #101828;
+  --color-gray-950: #0c111d;
+  --color-slate-50: #f9fafb;
+  --color-slate-100: #f2f4f7;
+  --color-slate-200: #e4e7ec;
+  --color-slate-300: #d0d5dd;
+  --color-slate-400: #98a2b3;
+  --color-slate-500: #667085;
+  --color-slate-600: #475467;
+  --color-slate-700: #344054;
+  --color-slate-800: #1d2939;
+  --color-slate-900: #101828;
+  --color-slate-950: #0c111d;
+  --font-sans: Outfit, system-ui, sans-serif;
+  --font-display: Outfit, system-ui, sans-serif;
+  --shadow-sm: 0 1px 3px 0 rgb(16 24 40 / 0.1), 0 1px 2px 0 rgb(16 24 40 / 0.06);
 }
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-    --font-sans: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --corp-navy: #10323C;
-    --corp-navy-soft: #174653;
-    --corp-gold: #B08D57;
-    --corp-bg: #F4F5F6;
+    --corp-navy: #465fff;
+    --corp-navy-soft: #3641f5;
+    --corp-gold: #465fff;
+    --corp-bg: #f9fafb;
     --corp-surface: #FFFFFF;
-    --corp-border: #DDE2E5;
-    --corp-ink: #112127;
+    --corp-border: #e4e7ec;
+    --corp-ink: #1d2939;
     --corp-muted: #475569;
-    --corp-accent: #174653;
+    --corp-accent: #3641f5;
   }
 
   html {
@@ -54,8 +92,8 @@
 
   html.dark,
   html.dark body {
-    background-color: #0A171C;
-    color: #F4F5F6;
+    background-color: #0c111d;
+    color: #f9fafb;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -94,7 +132,7 @@
 /* Official corporate input styling on login form regardless of OS dark mode or autofill */
 .login-clean-input {
   background-color: #FFFFFF !important;
-  color: #112127 !important;
+  color: #1d2939 !important;
   border: 1px solid #CBD5E1 !important;
   border-radius: 0.5rem !important;
   color-scheme: light !important;
@@ -102,8 +140,8 @@
 }
 .login-clean-input:focus {
   background-color: #FFFFFF !important;
-  border-color: #10323C !important;
-  box-shadow: 0 0 0 3px rgba(16, 50, 60, 0.14) !important;
+  border-color: #465fff !important;
+  box-shadow: 0 0 0 3px rgba(70, 95, 255, 0.14) !important;
   outline: none !important;
 }
 .login-clean-input:-webkit-autofill,
@@ -111,8 +149,8 @@
 .login-clean-input:-webkit-autofill:focus,
 .login-clean-input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-  -webkit-text-fill-color: #112127 !important;
-  caret-color: #112127 !important;
+  -webkit-text-fill-color: #1d2939 !important;
+  caret-color: #1d2939 !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
@@ -180,7 +218,7 @@ html.dark *::-webkit-scrollbar-thumb:hover {
   }
   body {
     background: #ffffff !important;
-    color: #112127 !important;
+    color: #1d2939 !important;
   }
   body.transcript-print-mode * {
     visibility: hidden;
@@ -199,7 +237,7 @@ html.dark *::-webkit-scrollbar-thumb:hover {
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
-    color: #112127 !important;
+    color: #1d2939 !important;
   }
 }
 
@@ -209,36 +247,23 @@ html.dark *::-webkit-scrollbar-thumb:hover {
 
 .corp-card {
   background-color: #FFFFFF;
-  border: 1px solid #DDE2E5;
-  border-radius: 0.5rem;
+  border: 1px solid #e4e7ec;
+  border-radius: 1rem;
 }
 
 html.dark .corp-card {
-  background-color: #0F2229;
-  border-color: #1E3A44;
+  background-color: #101828;
+  border-color: #1d2939;
 }
 
 .corp-header-bar {
   background-color: #FFFFFF;
-  border-bottom: 1px solid #DDE2E5;
+  border-bottom: 1px solid #e4e7ec;
 }
 
 html.dark .corp-header-bar {
-  background-color: #0F2229;
-  border-bottom-color: #1E3A44;
-}
-
-/* Keep cabinet inner surfaces disciplined and corporate */
-main .rounded-3xl {
-  border-radius: 0.75rem;
-}
-
-main .rounded-2xl {
-  border-radius: 0.625rem;
-}
-
-main .rounded-xl {
-  border-radius: 0.5rem;
+  background-color: #101828;
+  border-bottom-color: #1d2939;
 }
 
 /* =========================================================================

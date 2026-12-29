@@ -29,7 +29,7 @@ export const LiveBellWidget: React.FC = () => {
       ? 'bg-emerald-600'
       : status.state === 'break'
       ? 'bg-amber-600'
-      : 'bg-[#10323C] dark:bg-blue-500';
+      : 'bg-brand-500 dark:bg-blue-500';
 
   const formatPeriodBadge = (period: number) => {
     if (lang === 'az') return `${period}-ci ${t('lessonWord')}`;
@@ -40,20 +40,20 @@ export const LiveBellWidget: React.FC = () => {
   return (
     <section
       aria-label={t('bellScheduleBtn')}
-      className="bg-white dark:bg-[#0F2229] border-b border-[#DDE2E5] dark:border-slate-800"
+      className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-slate-800"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Left: Official Baku Time */}
           <div className="flex items-center gap-3 shrink-0">
-            <div className="w-10 h-10 rounded-md bg-[#10323C] dark:bg-slate-800 text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-md bg-brand-500 dark:bg-slate-800 text-white flex items-center justify-center shrink-0">
               <Clock className="w-4.5 h-4.5" />
             </div>
             <div className="leading-tight">
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t('bakuTime')} · {status.bakuDateFormatted}
               </div>
-              <div className="font-mono tabular-nums text-xl font-bold text-[#10323C] dark:text-white tracking-tight">
+              <div className="font-mono tabular-nums text-xl font-bold text-gray-800 dark:text-white tracking-tight">
                 {status.bakuTimeFormatted}
               </div>
             </div>
@@ -107,7 +107,7 @@ export const LiveBellWidget: React.FC = () => {
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t('remainingTime')}
               </div>
-              <div className="font-mono tabular-nums text-xl font-bold text-[#10323C] dark:text-white tracking-tight">
+              <div className="font-mono tabular-nums text-xl font-bold text-gray-800 dark:text-white tracking-tight">
                 {status.remainingFormatted}
               </div>
             </div>
@@ -136,14 +136,14 @@ export const LiveBellWidget: React.FC = () => {
                   key={slot.period}
                   className={`rounded-md border px-3 py-2.5 transition-colors ${
                     isCurrent
-                      ? 'border-[#10323C] dark:border-blue-500 bg-[#10323C]/5 dark:bg-blue-950/30'
+                      ? 'border-brand-500 dark:border-blue-500 bg-brand-500/5 dark:bg-blue-950/30'
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900'
                   }`}
                 >
                   <div
                     className={`text-xs font-semibold ${
                       isCurrent
-                        ? 'text-[#10323C] dark:text-blue-300'
+                        ? 'text-gray-800 dark:text-blue-300'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >

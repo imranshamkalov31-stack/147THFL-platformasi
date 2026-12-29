@@ -101,8 +101,8 @@ export const AdminTeachersWorkload: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#112127] dark:text-white flex items-center gap-2">
-            <BookOpenCheck className="w-5 h-5 text-[#1C5C6C]" />
+          <h2 className="font-display text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
+            <BookOpenCheck className="w-5 h-5 text-brand-500" />
             <span>{tr(lang, 'Müəllim dərs yükü və əvəzetmə', 'Учебная нагрузка и замены учителей', 'Teacher workload & substitutions')}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -133,7 +133,7 @@ export const AdminTeachersWorkload: React.FC = () => {
               onClick={() => setSubTab('workload')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'workload'
-                  ? 'bg-[#10323C] dark:bg-[#1C5C6C] text-white'
+                  ? 'bg-brand-500 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -144,7 +144,7 @@ export const AdminTeachersWorkload: React.FC = () => {
               onClick={() => setSubTab('substitutions')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'substitutions'
-                  ? 'bg-[#10323C] dark:bg-[#1C5C6C] text-white'
+                  ? 'bg-brand-500 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -177,7 +177,7 @@ export const AdminTeachersWorkload: React.FC = () => {
                 return (
                   <tr key={row.teacher.id}>
                     <td className="py-3.5 px-5">
-                      <div className="font-semibold text-[#112127] dark:text-white">
+                      <div className="font-semibold text-gray-800 dark:text-white">
                         {row.teacher.fullName}
                       </div>
                       <div className="text-[11px] font-mono text-slate-400">
@@ -189,7 +189,7 @@ export const AdminTeachersWorkload: React.FC = () => {
                         {localizeSubject(row.teacher.subject || 'Ümumi', lang)}
                       </div>
                       {hrClass && (
-                        <div className="text-[#1C5C6C] dark:text-blue-400">
+                        <div className="text-brand-500 dark:text-blue-400">
                           {hrClass} {tr(lang, 'sinif rəhbəri', 'кл. руководитель', 'homeroom')}
                         </div>
                       )}
@@ -201,7 +201,7 @@ export const AdminTeachersWorkload: React.FC = () => {
                             className={`h-full rounded-full ${
                               row.weeklyHours > WEEKLY_HOUR_NORM
                                 ? 'bg-amber-500'
-                                : 'bg-[#1C5C6C]'
+                                : 'bg-brand-500'
                             }`}
                             style={{ width: `${row.loadPct}%` }}
                           />
@@ -241,7 +241,7 @@ export const AdminTeachersWorkload: React.FC = () => {
             className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 h-fit"
           >
             <div className="flex items-center gap-2 font-display font-bold text-base">
-              <Plus className="w-4 h-4 text-[#1C5C6C]" />
+              <Plus className="w-4 h-4 text-brand-500" />
               <span>{tr(lang, 'Əvəzedici müəllim təyin et', 'Назначить замещающего учителя', 'Assign substitute teacher')}</span>
             </div>
 
@@ -252,7 +252,7 @@ export const AdminTeachersWorkload: React.FC = () => {
               <select
                 value={absentTeacherId}
                 onChange={(e) => setAbsentTeacherId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
               >
                 {teachers.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -269,7 +269,7 @@ export const AdminTeachersWorkload: React.FC = () => {
               <select
                 value={substituteTeacherId}
                 onChange={(e) => setSubstituteTeacherId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm font-semibold"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm font-semibold"
               >
                 {teachers.map((t) => (
                   <option key={t.id} value={t.id} disabled={t.id === absentTeacherId}>
@@ -285,7 +285,7 @@ export const AdminTeachersWorkload: React.FC = () => {
                 <select
                   value={subClassId}
                   onChange={(e) => setSubClassId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
                 >
                   {state.classes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -301,7 +301,7 @@ export const AdminTeachersWorkload: React.FC = () => {
                   required
                   value={subSubject}
                   onChange={(e) => setSubSubject(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
                 />
               </div>
             </div>
@@ -314,7 +314,7 @@ export const AdminTeachersWorkload: React.FC = () => {
                   required
                   value={subDate}
                   onChange={(e) => setSubDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 font-mono text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 font-mono text-xs"
                 />
               </div>
               <div>
@@ -322,7 +322,7 @@ export const AdminTeachersWorkload: React.FC = () => {
                 <select
                   value={subPeriod}
                   onChange={(e) => setSubPeriod(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <option key={p} value={p}>
@@ -340,14 +340,14 @@ export const AdminTeachersWorkload: React.FC = () => {
                 value={subNote}
                 onChange={(e) => setSubNote(e.target.value)}
                 placeholder={tr(lang, 'Məs: Respublika seminarında iştirak', 'Напр.: участие в республиканском семинаре', 'e.g. Attending national seminar')}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4F5F6] dark:bg-slate-950 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-sm"
               />
             </div>
 
             <button
               type="submit"
               disabled={absentTeacherId === substituteTeacherId}
-              className="w-full py-2.5 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] disabled:opacity-50 text-white text-sm font-semibold"
+              className="w-full py-2.5 rounded-xl bg-brand-500 dark:bg-brand-500 disabled:opacity-50 text-white text-sm font-semibold"
             >
               {tr(lang, 'Əvəzetməni təsdiqlə', 'Подтвердить замену', 'Confirm substitution')}
             </button>
@@ -355,7 +355,7 @@ export const AdminTeachersWorkload: React.FC = () => {
 
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold text-base">
-              <Users className="w-4 h-4 text-[#1C5C6C]" />
+              <Users className="w-4 h-4 text-brand-500" />
               <span>{tr(lang, 'Aktiv əvəzetmə cədvəli', 'Активный график замен', 'Active substitutions')} ({filteredSubstitutions.length})</span>
             </div>
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -377,7 +377,7 @@ export const AdminTeachersWorkload: React.FC = () => {
                           <span className="text-slate-500 line-through">
                             {sub.absentTeacherName}
                           </span>
-                          <ArrowRightLeft className="w-3.5 h-3.5 text-[#1C5C6C]" />
+                          <ArrowRightLeft className="w-3.5 h-3.5 text-brand-500" />
                           <span className="text-emerald-600 dark:text-emerald-400">
                             {sub.substituteTeacherName}
                           </span>

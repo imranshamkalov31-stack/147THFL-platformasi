@@ -92,16 +92,16 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
   const hasLeagueData = state.olympiads.length > 0 || state.stemProjects.length > 0;
 
   return (
-    <div className="overflow-x-clip bg-[#F4F5F6] dark:bg-[#0A171C]">
+    <div className="overflow-x-clip bg-gray-50 dark:bg-gray-950">
       {/* 1. OFFICIAL CORPORATE INSTITUTIONAL HERO */}
       <section
         id="hero"
-        className="w-full bg-[#10323C] text-white border-b-2 border-[#B08D57]"
+        className="w-full bg-brand-500 text-white border-b-2 border-brand-500"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
           <div className="max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#E0C289]">
-              <span className="w-6 h-[1px] bg-[#E0C289]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-300">
+              <span className="w-6 h-[1px] bg-brand-300" aria-hidden="true" />
               <span>{t('sinceYear')}</span>
             </div>
 
@@ -133,7 +133,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               <button
                 type="button"
                 onClick={onOpenPortal}
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-md bg-white hover:bg-slate-100 text-[#10323C] text-sm font-bold transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-md bg-white hover:bg-slate-100 text-gray-800 text-sm font-bold transition-colors whitespace-nowrap"
               >
                 <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -144,18 +144,18 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 onClick={() => onNavigatePage('timetable')}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-md border border-white/30 hover:bg-white/10 text-white text-sm font-semibold transition-colors whitespace-nowrap"
               >
-                <Calendar className="w-4 h-4 text-[#E0C289]" />
+                <Calendar className="w-4 h-4 text-brand-300" />
                 <span>{t('viewTimetable')}</span>
               </button>
             </div>
 
             <div className="pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs sm:text-sm text-slate-300">
               <div className="inline-flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#E0C289] shrink-0" />
+                <MapPin className="w-4 h-4 text-brand-300 shrink-0" />
                 <span>{t('addressText')}</span>
               </div>
               <div className="inline-flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#E0C289] shrink-0" />
+                <Phone className="w-4 h-4 text-brand-300 shrink-0" />
                 <span className="font-mono">+994 12 490 14 70</span>
               </div>
             </div>
@@ -174,7 +174,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         <RevealSection>
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-5 border-b border-slate-200 dark:border-slate-800 mb-8">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#10323C] dark:text-white tracking-tight">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white tracking-tight">
                 {t('newsHeading')}
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
@@ -193,7 +193,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                       onClick={() => setNewsCategory(cat)}
                       className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         newsCategory === cat
-                          ? 'bg-[#10323C] dark:bg-white text-white dark:text-[#10323C]'
+                          ? 'bg-brand-500 dark:bg-white text-white dark:text-gray-800'
                           : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
@@ -212,7 +212,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t('searchNewsPlaceholder')}
-                  className="w-full sm:w-56 pl-9 pr-8 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#10323C] dark:focus:border-blue-500"
+                  className="w-full sm:w-56 pl-9 pr-8 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-brand-500 dark:focus:border-blue-500"
                 />
                 {searchQuery.trim().length > 0 && (
                   <button
@@ -270,29 +270,29 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                           />
                         ) : (
-                          <div className="w-full h-full min-h-[220px] flex items-center justify-center bg-[#10323C] text-white">
-                            <Newspaper className="w-10 h-10 text-[#E0C289]" />
+                          <div className="w-full h-full min-h-[220px] flex items-center justify-center bg-brand-500 text-white">
+                            <Newspaper className="w-10 h-10 text-brand-300" />
                           </div>
                         )}
                       </div>
                       <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
                         <div>
                           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2.5">
-                            <span className="px-2 py-0.5 rounded bg-[#10323C]/8 dark:bg-blue-950/60 text-[#10323C] dark:text-blue-300 font-semibold">
+                            <span className="px-2 py-0.5 rounded bg-brand-500/8 dark:bg-blue-950/60 text-gray-800 dark:text-blue-300 font-semibold">
                               {categoryLabels[leadNews.category] || locLead.category}
                             </span>
                             <span>{leadNews.date}</span>
                             <span aria-hidden="true">·</span>
                             <span>{locLead.author}</span>
                           </div>
-                          <h3 className="font-display text-xl sm:text-2xl font-bold text-[#10323C] dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                          <h3 className="font-display text-xl sm:text-2xl font-bold text-gray-800 dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                             {locLead.title}
                           </h3>
                           <p className="text-sm text-slate-600 dark:text-slate-400 mt-2.5 leading-relaxed">
                             {locLead.summary}
                           </p>
                         </div>
-                        <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#10323C] dark:text-blue-400">
+                        <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-blue-400">
                           <span>{t('readMore')}</span>
                           <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                         </div>
@@ -318,13 +318,13 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                         >
                           <div>
                             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2">
-                              <span className="text-[#10323C] dark:text-blue-300 font-semibold">
+                              <span className="text-gray-800 dark:text-blue-300 font-semibold">
                                 {categoryLabels[item.category] || locItem.category}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{item.date}</span>
                             </div>
-                            <h3 className="font-display text-base sm:text-lg font-bold text-[#10323C] dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                            <h3 className="font-display text-base sm:text-lg font-bold text-gray-800 dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                               {locItem.title}
                             </h3>
                             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
@@ -333,7 +333,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                           </div>
                           <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold">
                             <span className="text-slate-500 dark:text-slate-400">{locItem.author}</span>
-                            <span className="inline-flex items-center gap-1 text-[#10323C] dark:text-blue-400">
+                            <span className="inline-flex items-center gap-1 text-gray-800 dark:text-blue-400">
                               {t('readMore')} <ArrowRight className="w-3.5 h-3.5" />
                             </span>
                           </div>
@@ -370,8 +370,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                             />
                           ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-[#10323C] text-white text-center">
-                              <Newspaper className="w-7 h-7 text-[#E0C289] mb-2" />
+                            <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-brand-500 text-white text-center">
+                              <Newspaper className="w-7 h-7 text-brand-300 mb-2" />
                               <span className="text-xs font-semibold tracking-wide">147 THFL</span>
                             </div>
                           )}
@@ -379,13 +379,13 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                         <div className="p-5 flex-1 flex flex-col justify-between">
                           <div>
                             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2">
-                              <span className="text-[#10323C] dark:text-blue-300 font-semibold">
+                              <span className="text-gray-800 dark:text-blue-300 font-semibold">
                                 {categoryLabels[item.category] || locItem.category}
                               </span>
                               <span>·</span>
                               <span>{item.date}</span>
                             </div>
-                            <h3 className="font-display text-base font-bold text-[#10323C] dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                            <h3 className="font-display text-base font-bold text-gray-800 dark:text-white leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                               {locItem.title}
                             </h3>
                             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
@@ -394,7 +394,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                           </div>
                           <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold">
                             <span className="text-slate-500 dark:text-slate-400">{locItem.author}</span>
-                            <span className="inline-flex items-center gap-1 text-[#10323C] dark:text-blue-400">
+                            <span className="inline-flex items-center gap-1 text-gray-800 dark:text-blue-400">
                               {t('readMore')} <ArrowRight className="w-3.5 h-3.5" />
                             </span>
                           </div>
@@ -412,12 +412,12 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
       {/* 4. HONORS & OLYMPIAD ACHIEVEMENTS */}
       <section
         id="honors"
-        className="w-full bg-white dark:bg-[#0F2229] border-y border-[#DDE2E5] dark:border-slate-800"
+        className="w-full bg-white dark:bg-gray-900 border-y border-gray-200 dark:border-slate-800"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
           <RevealSection>
             <div className="pb-5 border-b border-slate-200 dark:border-slate-800 mb-8">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#10323C] dark:text-white tracking-tight">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white tracking-tight">
                 {t('honorsHeading')}
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
@@ -426,9 +426,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             </div>
 
             {state.honors.length === 0 ? (
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F4F5F6] dark:bg-slate-900 px-6 py-8 flex items-center gap-4">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900 px-6 py-8 flex items-center gap-4">
                 <div className="w-10 h-10 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
-                  <Award className="w-5 h-5 text-[#B08D57]" />
+                  <Award className="w-5 h-5 text-brand-500" />
                 </div>
                 <div>
                   <div className="font-semibold text-sm text-slate-900 dark:text-white">
@@ -454,16 +454,16 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 {state.honors.map((student) => (
                   <div
                     key={student.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 border-t-2 border-t-[#10323C] dark:border-t-[#C9A76E] bg-[#F4F5F6] dark:bg-slate-900 p-5 flex flex-col justify-between"
+                    className="rounded-lg border border-slate-200 dark:border-slate-800 border-t-2 border-t-brand-500 dark:border-t-brand-300 bg-gray-50 dark:bg-slate-900 p-5 flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">
                         <span>
                           {student.className} · {localizeHonorCategory(student.category, lang)}
                         </span>
-                        <Award className="w-4 h-4 text-[#B08D57] shrink-0" />
+                        <Award className="w-4 h-4 text-brand-500 shrink-0" />
                       </div>
-                      <h3 className="font-display text-base font-bold text-[#10323C] dark:text-white">
+                      <h3 className="font-display text-base font-bold text-gray-800 dark:text-white">
                         {student.fullName}
                       </h3>
                       <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
@@ -497,7 +497,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         <RevealSection>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             {/* Official Dark Navy Profile Block */}
-            <div className="lg:col-span-5 bg-[#10323C] text-white p-8 sm:p-10 flex flex-col justify-between gap-8">
+            <div className="lg:col-span-5 bg-brand-500 text-white p-8 sm:p-10 flex flex-col justify-between gap-8">
               <div className="space-y-4">
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
                   {t('aboutHeading')}
@@ -508,15 +508,15 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               </div>
               <div className="flex flex-col gap-2.5 text-sm text-slate-200 pt-6 border-t border-white/15">
                 <div className="inline-flex items-center gap-2.5">
-                  <MapPin className="w-4 h-4 text-[#E0C289] shrink-0" />
+                  <MapPin className="w-4 h-4 text-brand-300 shrink-0" />
                   <span>{t('addressText')}</span>
                 </div>
                 <div className="inline-flex items-center gap-2.5">
-                  <Phone className="w-4 h-4 text-[#E0C289] shrink-0" />
+                  <Phone className="w-4 h-4 text-brand-300 shrink-0" />
                   <span className="font-mono">+994 12 490 14 70</span>
                 </div>
                 <div className="inline-flex items-center gap-2.5">
-                  <Mail className="w-4 h-4 text-[#E0C289] shrink-0" />
+                  <Mail className="w-4 h-4 text-brand-300 shrink-0" />
                   <span>info@147thfl.edu.az</span>
                 </div>
               </div>
@@ -534,7 +534,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                   key={stat.label}
                   className="p-7 sm:p-10 flex flex-col justify-between bg-white dark:bg-slate-900"
                 >
-                  <div className="font-display text-3xl sm:text-5xl font-bold text-[#10323C] dark:text-white tracking-tight">
+                  <div className="font-display text-3xl sm:text-5xl font-bold text-gray-800 dark:text-white tracking-tight">
                     <AnimatedCounter target={stat.value} suffix={stat.suffix} />
                   </div>
                   <div className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
@@ -549,7 +549,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         {/* Frequently Asked Questions */}
         <RevealSection>
           <div className="pb-4 border-b border-slate-200 dark:border-slate-800 mb-6">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#10323C] dark:text-white tracking-tight">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-gray-800 dark:text-white tracking-tight">
               {t('faqHeading')}
             </h2>
           </div>
@@ -561,7 +561,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left font-display font-semibold text-sm sm:text-base text-[#10323C] dark:text-white"
+                    className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left font-display font-semibold text-sm sm:text-base text-gray-800 dark:text-white"
                   >
                     <span>{faq.q}</span>
                     <ChevronDown
@@ -585,7 +585,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
       {/* 6. OFFICIAL FULL-WIDTH CORPORATE FOOTER */}
       <footer
         id="contact"
-        className="w-full bg-[#10323C] text-slate-300 border-t-2 border-[#B08D57]"
+        className="w-full bg-brand-500 text-slate-300 border-t-2 border-brand-500"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-start">
@@ -647,7 +647,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPortal}
-                  className="text-left text-[#E0C289] hover:text-white font-semibold transition-colors"
+                  className="text-left text-brand-300 hover:text-white font-semibold transition-colors"
                 >
                   {t('portalLogin')}
                 </button>
@@ -659,15 +659,15 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 {t('footerContact')}
               </div>
               <div className="flex items-center gap-2.5 text-slate-300">
-                <Mail className="w-4 h-4 shrink-0 text-[#E0C289]" />
+                <Mail className="w-4 h-4 shrink-0 text-brand-300" />
                 <span>info@147thfl.edu.az</span>
               </div>
               <div className="flex items-center gap-2.5 text-slate-300">
-                <Phone className="w-4 h-4 shrink-0 text-[#E0C289]" />
+                <Phone className="w-4 h-4 shrink-0 text-brand-300" />
                 <span className="font-mono">+994 12 490 14 70</span>
               </div>
               <div className="flex items-center gap-2.5 text-slate-300">
-                <MapPin className="w-4 h-4 shrink-0 text-[#E0C289]" />
+                <MapPin className="w-4 h-4 shrink-0 text-brand-300" />
                 <span>{t('addressText')}</span>
               </div>
             </div>
@@ -715,7 +715,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                 <div className="p-6 sm:p-8 overflow-y-auto space-y-4">
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                      <span className="px-2 py-0.5 rounded bg-[#10323C]/8 dark:bg-blue-950/60 text-[#10323C] dark:text-blue-300 font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-brand-500/8 dark:bg-blue-950/60 text-gray-800 dark:text-blue-300 font-semibold">
                         {categoryLabels[selectedNews.category] || locModal.category}
                       </span>
                       <span>{selectedNews.date}</span>
@@ -732,7 +732,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                     </button>
                   </div>
 
-                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#10323C] dark:text-white leading-snug">
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-gray-800 dark:text-white leading-snug">
                     {locModal.title}
                   </h3>
                   <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">

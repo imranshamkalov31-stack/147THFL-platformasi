@@ -28,12 +28,12 @@ const MEDAL_BADGE_CLASS: Record<OlympiadMedal, string> = {
   Qızıl: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35',
   Gümüş: 'bg-slate-400/15 text-slate-700 dark:text-slate-200 border-slate-400/35',
   Bürünc: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/35',
-  Fərqlənmə: 'bg-blue-500/12 text-[#1C5C6C] dark:text-blue-300 border-blue-500/25',
+  Fərqlənmə: 'bg-blue-500/12 text-brand-500 dark:text-blue-300 border-blue-500/25',
 };
 
 const STEM_STATUS_CLASS: Record<StemProjectStatus, string> = {
   Mükafatlı: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-  'Təqdimata hazır': 'bg-blue-500/12 text-[#1C5C6C] dark:text-blue-300 border-blue-500/25',
+  'Təqdimata hazır': 'bg-blue-500/12 text-brand-500 dark:text-blue-300 border-blue-500/25',
   Hazırlanır: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25',
 };
 
@@ -196,7 +196,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
         <div>
           <div className="flex items-center gap-2.5">
             <Trophy className="w-6 h-6 text-amber-500 shrink-0" />
-            <h2 className="font-display text-2xl font-bold text-[#112127] dark:text-white">
+            <h2 className="font-display text-2xl font-bold text-gray-800 dark:text-white">
               {t('leagueTitle')}
             </h2>
           </div>
@@ -226,7 +226,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                 setShowStemForm((p) => !p);
                 setShowMedalForm(false);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10323C] dark:bg-[#1C5C6C] hover:opacity-95 text-white text-xs font-semibold transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-500 dark:bg-brand-500 hover:opacity-95 text-white text-xs font-semibold transition-opacity"
             >
               <Rocket className="w-4 h-4" />
               <span>{t('leagueAddStem')}</span>
@@ -236,7 +236,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
             <button
               type="button"
               onClick={onOpenPortal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#10323C] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-gray-800 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
             >
               <span>{t('portalLogin')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -251,7 +251,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
           onSubmit={handleAddMedal}
           className="rounded-2xl border border-amber-300/60 dark:border-amber-800/50 bg-amber-50/40 dark:bg-amber-950/20 p-5 space-y-4"
         >
-          <div className="font-display font-bold text-base text-[#112127] dark:text-white flex items-center gap-2">
+          <div className="font-display font-bold text-base text-gray-800 dark:text-white flex items-center gap-2">
             <Medal className="w-4 h-4 text-amber-500" />
             <span>{t('leagueAddMedal')}</span>
           </div>
@@ -333,8 +333,8 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
           onSubmit={handleAddStem}
           className="rounded-2xl border border-blue-300/60 dark:border-blue-800/50 bg-blue-50/40 dark:bg-blue-950/20 p-5 space-y-4"
         >
-          <div className="font-display font-bold text-base text-[#112127] dark:text-white flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-[#1C5C6C]" />
+          <div className="font-display font-bold text-base text-gray-800 dark:text-white flex items-center gap-2">
+            <Cpu className="w-4 h-4 text-brand-500" />
             <span>{t('leagueAddStem')}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -430,7 +430,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-[#1C5C6C] text-white text-xs font-semibold"
+              className="px-5 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold"
             >
               {t('sendBtn')}
             </button>
@@ -443,8 +443,8 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
         {/* Leaderboard */}
         <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <h3 className="font-display font-bold text-base text-[#112127] dark:text-white flex items-center gap-2">
-              <Award className="w-4 h-4 text-[#1C5C6C]" />
+            <h3 className="font-display font-bold text-base text-gray-800 dark:text-white flex items-center gap-2">
+              <Award className="w-4 h-4 text-brand-500" />
               <span>{t('leagueLeaderboard')}</span>
             </h3>
           </div>
@@ -479,7 +479,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                       #{idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <div className="font-semibold text-sm text-[#112127] dark:text-white">
+                      <div className="font-semibold text-sm text-gray-800 dark:text-white">
                         {row.className}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
@@ -488,7 +488,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                     </div>
                   </div>
                   <div className="text-right font-mono tabular-nums">
-                    <div className="font-bold text-sm text-[#10323C] dark:text-blue-400">
+                    <div className="font-bold text-sm text-gray-800 dark:text-blue-400">
                       {row.totalPoints} {t('leaguePointsWord')}
                     </div>
                     <div className="text-[11px] text-slate-400">
@@ -504,7 +504,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
         {/* Olympiad Medals List */}
         <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="font-display font-bold text-base text-[#112127] dark:text-white flex items-center gap-2">
+            <h3 className="font-display font-bold text-base text-gray-800 dark:text-white flex items-center gap-2">
               <Medal className="w-4 h-4 text-amber-500" />
               <span>{t('leagueMedals')}</span>
             </h3>
@@ -516,7 +516,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                   onClick={() => setMedalFilter(m)}
                   className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                     medalFilter === m
-                      ? 'bg-[#1C5C6C] text-white'
+                      ? 'bg-brand-500 text-white'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -544,13 +544,13 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-sm text-[#112127] dark:text-white">
+                      <span className="font-semibold text-sm text-gray-800 dark:text-white">
                         {entry.studentName}
                       </span>
                       <span className="text-xs font-mono text-slate-500">
                         {entry.className}
                       </span>
-                      <span className="text-xs font-semibold text-[#1C5C6C] dark:text-blue-400">
+                      <span className="text-xs font-semibold text-brand-500 dark:text-blue-400">
                         {localizeSubject(entry.subject, lang)}
                       </span>
                     </div>
@@ -579,7 +579,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
 
       {/* STEM & Robotics Showcase */}
       <div className="space-y-4">
-        <h3 className="font-display font-bold text-lg text-[#112127] dark:text-white flex items-center gap-2">
+        <h3 className="font-display font-bold text-lg text-gray-800 dark:text-white flex items-center gap-2">
           <FlaskConical className="w-5 h-5 text-emerald-500" />
           <span>{t('leagueStemProjects')}</span>
         </h3>
@@ -601,7 +601,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs mb-2">
-                    <span className="font-semibold text-[#1C5C6C] dark:text-blue-400">
+                    <span className="font-semibold text-brand-500 dark:text-blue-400">
                       {localizeStemCategory(proj.category, lang)} · {proj.className}
                     </span>
                     <span
@@ -612,7 +612,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                       {localizeStemStatus(proj.status, lang)}
                     </span>
                   </div>
-                  <h4 className="font-display font-bold text-base text-[#112127] dark:text-white">
+                  <h4 className="font-display font-bold text-base text-gray-800 dark:text-white">
                     {proj.title}
                   </h4>
                   <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
