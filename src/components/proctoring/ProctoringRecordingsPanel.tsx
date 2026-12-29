@@ -274,15 +274,15 @@ export const ProctoringRecordingsPanel: React.FC = () => {
     <div className="space-y-5">
       {/* KPI Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
+          <div className="text-xs text-[#7A8296] flex items-center gap-1.5">
             <Video className="w-3.5 h-3.5 text-[#2563EB]" />
             <span>{tr(lang, 'Ümumi qeydlər', 'Всего записей', 'Total recordings')}</span>
           </div>
           <div className="font-mono tabular-nums text-2xl font-bold mt-1">{recordings.length}</div>
         </div>
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
+          <div className="text-xs text-[#7A8296] flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
             <span>{tr(lang, 'Pozuntu qeyd olunan', 'С нарушениями', 'With violations')}</span>
           </div>
@@ -290,8 +290,8 @@ export const ProctoringRecordingsPanel: React.FC = () => {
             {flaggedTotal}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
+          <div className="text-xs text-[#7A8296] flex items-center gap-1.5">
             <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
             <span>{tr(lang, 'İstifadə olunan yaddaş', 'Объём хранилища', 'Storage used')}</span>
           </div>
@@ -299,8 +299,8 @@ export const ProctoringRecordingsPanel: React.FC = () => {
             {formatSize(totalSizeBytes)}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
+          <div className="text-xs text-[#7A8296] flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-amber-500" />
             <span>{tr(lang, 'Unikal şagirdlər', 'Уникальных учеников', 'Unique students')}</span>
           </div>
@@ -311,7 +311,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center gap-3">
+      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -324,13 +324,13 @@ export const ProctoringRecordingsPanel: React.FC = () => {
               'Поиск ученика, экзамена или предмета...',
               'Search student, exam, or subject...'
             )}
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs"
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs"
           />
         </div>
         <select
           value={classFilter}
           onChange={(e) => setClassFilter(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+          className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
         >
           <option value="ALL">{tr(lang, 'Bütün siniflər', 'Все классы', 'All classes')}</option>
           {state.classes.map((c) => (
@@ -342,7 +342,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as 'ALL' | 'KSQ' | 'BSQ' | 'Practice')}
-          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+          className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
         >
           <option value="ALL">{tr(lang, 'Bütün növlər', 'Все типы', 'All types')}</option>
           <option value="KSQ">KSQ</option>
@@ -361,12 +361,12 @@ export const ProctoringRecordingsPanel: React.FC = () => {
 
       {/* Recordings List */}
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-12 text-center space-y-2">
+        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1E273B] p-12 text-center space-y-2">
           <Video className="w-9 h-9 text-slate-400 mx-auto" />
           <div className="font-display font-bold text-base">
             {tr(lang, 'Video qeyd tapılmadı', 'Видеозаписи не найдены', 'No recordings found')}
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+          <p className="text-xs text-[#7A8296] dark:text-slate-300 max-w-md mx-auto">
             {tr(
               lang,
               'Kamera və ekran nəzarətli imtahanlar bitdikdə qeydlər burada görünəcək.',
@@ -376,9 +376,9 @@ export const ProctoringRecordingsPanel: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F9FAFB] dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 uppercase tracking-wider text-xs">
+            <thead className="bg-[#F7F8FC] dark:bg-slate-950 border-b border-[#E8ECF5] dark:border-[#28324A] text-[#7A8296] dark:text-slate-300 uppercase tracking-wider text-xs">
               <tr>
                 <th className="py-3 px-4 font-bold">{tr(lang, 'Şagird / Sinif', 'Ученик / Класс', 'Student / Class')}</th>
                 <th className="py-3 px-4 font-bold">{tr(lang, 'İmtahan', 'Экзамен', 'Exam')}</th>
@@ -395,8 +395,8 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                 return (
                   <tr key={rec.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-[#111827] dark:text-white">{rec.studentName}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">{rec.className}</div>
+                      <div className="font-bold text-[#1F2430] dark:text-white">{rec.studentName}</div>
+                      <div className="text-xs text-[#7A8296] dark:text-slate-400">{rec.className}</div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold max-w-[240px] truncate">{rec.quizTitle}</div>
@@ -413,7 +413,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums whitespace-nowrap">
                       <div>{formatDuration(rec.durationSec)}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">{formatSize(rec.sizeBytes)}</div>
+                      <div className="text-xs text-[#7A8296] dark:text-slate-400">{formatSize(rec.sizeBytes)}</div>
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums">
                       <span
@@ -424,13 +424,13 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                         {rec.violations.length} ({tr(lang, 'çıxış', 'вкладки', 'tabs')}: {rec.tabSwitchCount})
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono tabular-nums text-xs text-[#7A8296] dark:text-slate-400 whitespace-nowrap">
                       {rec.startedAt}
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1.5">
                         {rec.videoExpired ? (
-                          <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">
+                          <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[#7A8296] dark:text-slate-300 text-xs font-semibold">
                             {tr(lang, '30g silinib', 'Удалено (30д)', 'Expired (30d)')}
                           </span>
                         ) : (
@@ -438,7 +438,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setActiveRec(rec)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95"
                             >
                               <Play className="w-3 h-3" />
                               <span>{tr(lang, 'İzlə', 'Смотреть', 'Watch')}</span>
@@ -446,7 +446,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => void downloadProtectedFile(rec.fileId, rec.fileName)}
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              className="p-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
                               title={tr(lang, 'Endir', 'Скачать', 'Download')}
                             >
                               <Download className="w-3.5 h-3.5" />
@@ -500,14 +500,14 @@ export const ProctoringRecordingsPanel: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-4xl w-full max-h-[92vh] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xl"
+            className="max-w-4xl w-full max-h-[92vh] overflow-y-auto rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-display font-bold text-lg text-[#111827] dark:text-white">
+                <h3 className="font-display font-bold text-lg text-[#1F2430] dark:text-white">
                   {activeRec.studentName} · {activeRec.className}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#7A8296]">
                   {activeRec.quizTitle} ({activeRec.assessmentType}) · {activeRec.startedAt} —{' '}
                   {activeRec.endedAt} · {formatDuration(activeRec.durationSec)} ·{' '}
                   {formatSize(activeRec.sizeBytes)}
@@ -516,13 +516,13 @@ export const ProctoringRecordingsPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveRec(null)}
-                className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="p-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="aspect-video rounded-lg overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+            <div className="aspect-video rounded-lg overflow-hidden bg-slate-950 border border-[#E8ECF5] dark:border-[#28324A] flex items-center justify-center">
               {videoLoading ? (
                 <div className="text-xs text-slate-300 font-semibold">
                   {tr(lang, 'Video qeyd yüklənir...', 'Загрузка видео...', 'Loading recording...')}
@@ -545,7 +545,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-slate-600 dark:text-slate-300">
+              <div className="text-xs text-[#7A8296] dark:text-slate-300">
                 {tr(lang, 'Vərəq dəyişmə sayı:', 'Смен вкладок:', 'Tab switches:')}{' '}
                 <strong className="font-mono">{activeRec.tabSwitchCount}</strong> ·{' '}
                 {tr(lang, 'Qeydə alınan hallar:', 'Событий:', 'Events:')}{' '}
@@ -554,7 +554,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void downloadProtectedFile(activeRec.fileId, activeRec.fileName)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{tr(lang, 'Yüklə', 'Скачать', 'Download')}</span>
@@ -563,7 +563,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
 
             {activeRec.violations.length > 0 && (
               <div className="space-y-1.5">
-                <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                <div className="text-xs font-bold text-[#7A8296] dark:text-slate-300">
                   {tr(lang, 'Pozuntu tarixçəsi', 'Хронология нарушений', 'Violation timeline')}
                 </div>
                 <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
@@ -576,7 +576,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                         {violationLabel(v.type, lang)}
                         {v.detail ? ` — ${v.detail}` : ''}
                       </span>
-                      <span className="font-mono text-xs text-slate-600 dark:text-slate-300 shrink-0">
+                      <span className="font-mono text-xs text-[#7A8296] dark:text-slate-300 shrink-0">
                         {v.timestamp}
                       </span>
                     </div>

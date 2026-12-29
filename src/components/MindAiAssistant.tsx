@@ -278,13 +278,13 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
             exit={{ x: 420 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg h-full bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-xl flex flex-col"
+            className="w-full max-w-lg h-full bg-white dark:bg-[#1E273B] border-l border-[#E8ECF5] dark:border-[#28324A] shadow-xl flex flex-col"
           >
             {/* Flowbite Drawer Header */}
-            <div className="px-5 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0 space-y-3">
+            <div className="px-5 py-4 border-b border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] shrink-0 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#ECEEFF] text-[#5B6CF9] dark:bg-blue-900 dark:text-blue-300 flex items-center justify-center shrink-0">
                     <BrainCircuit className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
@@ -292,7 +292,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                       <h2 className="font-semibold text-base text-gray-900 dark:text-white">
                         {t('mindAiName')}
                       </h2>
-                      <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded-sm dark:bg-blue-900 dark:text-blue-300">
+                      <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded-2xl dark:bg-blue-900 dark:text-blue-300">
                         {roleDescriptor}
                       </span>
                     </div>
@@ -329,11 +329,11 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-sm dark:bg-green-900 dark:text-green-300">
+                <span className="inline-flex items-center gap-1.5 bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-2xl dark:bg-green-900 dark:text-green-300">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   {t('mindAiSocraticBadge')}
                 </span>
-                <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded-sm dark:bg-gray-700 dark:text-gray-300 font-mono">
+                <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded-2xl dark:bg-gray-700 dark:text-gray-300 font-mono">
                   {tr(
                     lang,
                     `Gündəlik qalıq: ${remainingDaily}/${DAILY_AI_LIMIT}`,
@@ -346,7 +346,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
 
             {/* Body */}
             {isAssessmentLockActive ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-gray-50 dark:bg-gray-900">
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-gray-50 dark:bg-[#151C2C]">
                 <div className="w-14 h-14 rounded-lg bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300 flex items-center justify-center">
                   <Lock className="w-7 h-7" />
                 </div>
@@ -366,8 +366,8 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50 dark:bg-gray-900">
-                  <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs space-y-3">
+                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50 dark:bg-[#151C2C]">
+                  <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4 shadow-xs space-y-3">
                     <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>{t('mindAiName')}</span>
@@ -383,7 +383,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                             key={prompt}
                             type="button"
                             onClick={() => void sendPrompt(prompt)}
-                            className="w-full text-left px-3.5 py-2.5 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/60 hover:bg-gray-100 dark:hover:bg-gray-700 hover:border-blue-400 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors"
+                            className="w-full text-left px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-gray-600 bg-gray-50 dark:bg-gray-700/60 hover:bg-gray-100 dark:hover:bg-gray-700 hover:border-blue-400 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors"
                           >
                             {prompt}
                           </button>
@@ -403,7 +403,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                           className={`max-w-[88%] rounded-lg px-4 py-3 ${
                             isUser
                               ? 'bg-blue-700 dark:bg-blue-600 text-white text-sm'
-                              : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 shadow-xs'
+                              : 'bg-white dark:bg-[#1E273B] border border-[#E8ECF5] dark:border-[#28324A] text-gray-700 dark:text-gray-200 shadow-xs'
                           }`}
                         >
                           {isUser ? (
@@ -433,7 +433,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
 
                   {loading && (
                     <div className="flex justify-start">
-                      <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-2">
                         <BrainCircuit className="w-4 h-4 text-blue-600 animate-spin" />
                         <span>{t('mindAiThinking')}</span>
                       </div>
@@ -453,7 +453,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                 {/* Input Bar */}
                 <form
                   onSubmit={handleSubmit}
-                  className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0"
+                  className="p-4 border-t border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] shrink-0"
                 >
                   <div className="flex items-end gap-2">
                     <textarea

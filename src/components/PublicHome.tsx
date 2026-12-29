@@ -2,20 +2,24 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
+  BookOpenCheck,
   Calendar,
+  ChevronRight,
+  GraduationCap,
   Mail,
   MapPin,
   Newspaper,
   Phone,
   Search,
+  ShieldCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { useSchool } from '../context/SchoolContext';
 import { NewsCategory, NewsItem } from '../types/school';
 import { LiveBellWidget } from './LiveBellWidget';
-import { AnimatedCounter, RevealSection, SchoolEmblem } from './MotionPrimitives';
+import { SchoolEmblem } from './MotionPrimitives';
 import { PublicPage } from './Navbar';
-import { LIBRARY_IMAGE } from '../data/publicSeed';
 import { sanitizePlainText, sanitizeSafeImageUrl } from '../utils/sanitize';
 import { localizeHonorCategory, localizeNews, tr } from '../i18n/localize';
 
@@ -59,563 +63,417 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
     if (!selectedNews) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedNews(null);
-      }
+      if (e.key === 'Escape') setSelectedNews(null);
     };
     window.addEventListener('keydown', handleKeyDown);
-
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [selectedNews]);
 
-  const highlightCards = [
+  // 3 Signature Pastel Vertical Cards inspired by Academy "New Courses"
+  const academyCards = [
     {
-      title: tr(lang, 'Şagird və Valideyn', 'Ученик и родитель', 'Students & Parents'),
-      desc: tr(
-        lang,
-        'Qiymətlər, davamiyyət, ev tapşırıqları və yarımillik tabelə anlıq giriş.',
-        'Мгновенный доступ к оценкам, посещаемости, заданиям и табелю.',
-        'Direct access to grades, attendance, homework, and transcripts.'
-      ),
-      bg: 'bg-[#173F82] hover:bg-[#1E4B98]',
-      action: onOpenPortal,
+      title: t('cabinetStudent'),
+      meta: tr(lang, 'Jurnal, tapşırıq və testlər', 'Журнал, задания и тесты', 'Grades, tasks & quizzes'),
+      desc: t('cabinetStudentDesc'),
+      icon: GraduationCap,
+      cardBg: 'bg-[#FFF0E1] dark:bg-[#2F2418]',
+      iconBlock: 'bg-[#F59E0B] text-white',
+      arrowBtn: 'bg-[#F59E0B] hover:bg-[#D97706] text-white',
+      onClick: onOpenPortal,
     },
     {
-      title: tr(lang, 'Müəllim və İdarəetmə', 'Учитель и администрация', 'Teachers & Admin'),
-      desc: tr(
-        lang,
-        'Elektron jurnal, KSQ/BSQ testləri, dərs materialları və məktəb statistikası.',
-        'Электронный журнал, тесты МСО/БСО, материалы и аналитика школы.',
-        'Digital gradebook, KSQ/BSQ exams, resources, and analytics.'
-      ),
-      bg: 'bg-[#12346E] hover:bg-[#194083]',
-      action: onOpenPortal,
+      title: t('cabinetTeacher'),
+      meta: tr(lang, 'Qiymətləndirmə və siniflər', 'Оценивание и классы', 'Gradebook & classes'),
+      desc: t('cabinetTeacherDesc'),
+      icon: BookOpenCheck,
+      cardBg: 'bg-[#ECEEFF] dark:bg-[#222A42]',
+      iconBlock: 'bg-[#5B6CF9] text-white',
+      arrowBtn: 'bg-[#5B6CF9] hover:bg-[#4656E8] text-white',
+      onClick: onOpenPortal,
     },
     {
-      title: tr(lang, 'Həftəlik Dərs Cədvəli', 'Расписание уроков', 'Weekly Timetable'),
-      desc: tr(
-        lang,
-        'Azərbaycan və rus bölmələri üzrə bütün siniflərin aktual dərs cədvəli.',
-        'Актуальное расписание всех классов для азербайджанского и русского секторов.',
-        'Current schedules for every class across AZ and RU sections.'
-      ),
-      bg: 'bg-[#0D2857] hover:bg-[#14346C]',
-      action: () => onNavigatePage('timetable'),
+      title: t('cabinetParent'),
+      meta: tr(lang, 'İzləmə və idarəetmə', 'Контроль и управление', 'Tracking & management'),
+      desc: t('cabinetParentDesc'),
+      icon: Users,
+      cardBg: 'bg-[#E8F3FE] dark:bg-[#1A293B]',
+      iconBlock: 'bg-[#3B82F6] text-white',
+      arrowBtn: 'bg-[#3B82F6] hover:bg-[#2563EB] text-white',
+      onClick: onOpenPortal,
     },
   ];
 
-  const leadNews = filteredNews[0] || null;
-  const remainingNews = filteredNews.slice(1);
+  const newsIconStyles = [
+    'bg-[#ECEEFF] text-[#5B6CF9] dark:bg-[#5B6CF9]/20 dark:text-indigo-200',
+    'bg-[#E8F3FE] text-[#3B82F6] dark:bg-blue-500/20 dark:text-blue-200',
+    'bg-[#FFF0E1] text-[#F59E0B] dark:bg-amber-500/20 dark:text-amber-200',
+    'bg-[#E6F7F0] text-[#10B981] dark:bg-emerald-500/20 dark:text-emerald-200',
+  ];
 
   return (
-    <div className="overflow-x-clip bg-[#F4F6F9] dark:bg-gray-900">
-      {/* 1. REFERENCE-STYLE SPLIT HERO (Campus Photo + 3 Stacked Deep-Blue Highlight Cards) */}
-      <section id="hero" className="w-full bg-[#0D2857]">
-        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12">
-          {/* Left: Full Campus Photography + Bold Yellow/White Typography */}
-          <div className="lg:col-span-8 xl:col-span-9 relative min-h-[380px] sm:min-h-[450px] lg:min-h-[490px] flex items-center overflow-hidden">
-            <img
-              src={LIBRARY_IMAGE}
-              alt="147 THFL"
-              className="absolute inset-0 w-full h-full object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#091936]/90 via-[#091936]/60 to-[#091936]/20" />
+    <div className="max-w-[1380px] mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      {/* Main Floating Soft Rounded White Shell */}
+      <div className="rounded-[28px] bg-white dark:bg-[#182032] border border-[#EEF0F6] dark:border-[#28324A] shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] p-5 sm:p-8 lg:p-10 space-y-10">
+        {/* HERO + 3 PASTEL VERTICAL ACADEMY CARDS */}
+        <section id="hero" className="grid lg:grid-cols-12 gap-8 items-center">
+          {/* Left Hero Copy */}
+          <div className="lg:col-span-5 space-y-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#5B6CF9] dark:text-indigo-300">
+              {t('ministryName')} · {t('sinceYear')}
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#1F2430] dark:text-white leading-[1.15] tracking-tight">
+              {tr(
+                lang,
+                '147 nömrəli Texniki-Humanitar Fənlər Liseyi',
+                'Лицей технических и гуманитарных наук № 147',
+                'Technical & Humanitarian Lyceum No. 147'
+              )}
+            </h1>
+            <p className="text-sm sm:text-base text-[#636B82] dark:text-slate-300 leading-relaxed">
+              {tr(
+                lang,
+                'Şagird, müəllim, valideyn və rəhbər heyət üçün elektron jurnal, dərs cədvəli, imtahanlar və məktəb elanlarının rahat tədris platforması.',
+                'Удобная учебная платформа электронного журнала, расписания, экзаменов и объявлений для учеников, учителей и родителей.',
+                'A unified, friendly learning platform for gradebooks, timetables, exams, and official school updates.'
+              )}
+            </p>
 
-            <div className="relative z-10 px-6 sm:px-10 lg:px-14 py-12 max-w-2xl space-y-4">
-              <div className="space-y-1">
-                <div className="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-[#FACC15] leading-none">
-                  147 THFL
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onOpenPortal}
+                className="px-5 py-3 rounded-2xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-[0_12px_28px_-12px_rgba(91,108,249,0.75)] transition-colors"
+              >
+                <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
+                <ArrowRight className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigatePage('timetable')}
+                className="px-5 py-3 rounded-2xl bg-[#ECEEFF] hover:bg-[#DFE3FF] text-[#4656E8] dark:bg-[#222A42] dark:text-indigo-200 dark:hover:bg-[#2B3554] text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <Calendar className="size-4" />
+                <span>{t('viewTimetable')}</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-6 pt-3 border-t border-[#EEF0F6] dark:border-[#28324A]">
+              <div>
+                <div className="font-display text-xl font-extrabold text-[#1F2430] dark:text-white font-mono">
+                  1450+
                 </div>
-                <h1 className="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white leading-[1.06]">
-                  {tr(lang, 'Təhsil Portalı', 'Образовательный портал', 'Education Portal')}
-                </h1>
+                <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
+                  {t('statStudents')}
+                </div>
               </div>
-
-              <p className="text-sm sm:text-base text-blue-50/95 leading-relaxed max-w-lg font-medium">
-                {tr(
-                  lang,
-                  'Azərbaycan Respublikası Elm və Təhsil Nazirliyi. Şagird, müəllim, valideyn və rəhbər heyət üçün vahid elektron tədris sistemi.',
-                  'Министерство науки и образования Азербайджанской Республики. Единая электронная учебная система для учеников, учителей и родителей.',
-                  'Ministry of Science and Education of Azerbaijan. Unified digital education portal for students, teachers, parents, and leadership.'
-                )}
-              </p>
-
-              <div className="pt-2 flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  onClick={onOpenPortal}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#FACC15] hover:bg-[#EAB308] text-[#0F172A] text-sm font-bold rounded-xs transition-colors shadow-sm"
-                >
-                  <span>
-                    {currentUser
-                      ? tr(lang, 'Kabinetə keçid', 'Перейти в кабинет', 'Go to Cabinet')
-                      : t('portalLogin')}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('timetable')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-white underline underline-offset-4 hover:text-[#FACC15] transition-colors"
-                >
-                  <Calendar className="w-4 h-4" />
-                  <span>{t('viewTimetable')}</span>
-                </button>
+              <div>
+                <div className="font-display text-xl font-extrabold text-[#1F2430] dark:text-white font-mono">
+                  98%
+                </div>
+                <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
+                  {t('statAdmission')}
+                </div>
+              </div>
+              <div>
+                <div className="font-display text-xl font-extrabold text-[#5B6CF9] dark:text-indigo-300 font-mono">
+                  AZ / RU
+                </div>
+                <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
+                  {tr(lang, 'Bölmələr', 'Сектора', 'Sections')}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Right: 3 Stacked Deep-Blue Highlight Cards with Circular Arrow Buttons */}
-          <div className="lg:col-span-4 xl:col-span-3 flex flex-col divide-y divide-white/15">
-            {highlightCards.map((card) => (
-              <button
-                key={card.title}
-                type="button"
-                onClick={card.action}
-                className={`group flex-1 text-left px-6 py-6 sm:py-7 text-white transition-colors flex flex-col justify-between gap-3 ${card.bg}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="font-display text-base sm:text-lg font-bold leading-snug text-white">
-                    {card.title}
-                  </h2>
-                  <span className="w-8 h-8 rounded-full border border-white/60 group-hover:border-[#FACC15] group-hover:text-[#FACC15] flex items-center justify-center shrink-0 transition-colors">
-                    <ArrowRight className="w-4 h-4" />
-                  </span>
-                </div>
-                <p className="text-xs sm:text-[13px] text-blue-100/85 leading-relaxed">
-                  {card.desc}
-                </p>
-              </button>
-            ))}
+          {/* Right: 3 Pastel Vertical Cards */}
+          <div id="about" className="lg:col-span-7 grid sm:grid-cols-3 gap-4">
+            {academyCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.title}
+                  type="button"
+                  onClick={card.onClick}
+                  className={`group text-left rounded-3xl p-4 ${card.cardBg} flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-1`}
+                >
+                  <div className="space-y-4">
+                    <div
+                      className={`h-28 w-full rounded-2xl ${card.iconBlock} flex items-center justify-center shadow-sm`}
+                    >
+                      <Icon className="w-11 h-11 stroke-[1.75]" />
+                    </div>
+                    <div className="px-0.5">
+                      <h2 className="font-display text-[15px] font-extrabold text-[#1F2430] dark:text-white leading-snug">
+                        {card.title}
+                      </h2>
+                      <p className="text-[11.5px] font-medium text-[#636B82] dark:text-slate-300 mt-1 line-clamp-2">
+                        {card.meta}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[11px] font-bold text-[#1F2430]/60 dark:text-white/60">
+                      {tr(lang, 'Daxil ol', 'Войти', 'Open')}
+                    </span>
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-xl ${card.arrowBtn} transition-transform group-hover:translate-x-0.5`}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 2. REFERENCE-STYLE CRISP WHITE MOTTO BAND */}
-      <section className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="font-display text-lg sm:text-xl font-bold text-[#0F172A] dark:text-white tracking-tight">
-            {tr(
-              lang,
-              'Gələcəyiniz düşündüyünüzdən daha yaxındır.',
-              'Ваше будущее ближе, чем вы думаете.',
-              'Your future is closer than you think.'
-            )}
-          </p>
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#173F82] dark:text-blue-400">
-            {t('sinceYear')} · {tr(lang, 'AZ / RU bölmələri', 'Секторы AZ / RU', 'AZ / RU sections')}
-          </span>
-        </div>
-      </section>
-
-      {/* 3. COMPACT LIVE BELL WIDGET */}
-      <LiveBellWidget />
-
-      {/* 4. NEWS & ANNOUNCEMENTS */}
-      <section
-        id="news"
-        className="bg-white dark:bg-gray-800 border-y border-gray-200 dark:border-gray-700 py-14 sm:py-16"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <RevealSection>
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 pb-4 border-b-2 border-[#173F82] dark:border-blue-500">
+        {/* LOWER 2-COLUMN SECTION: NEWS LIST ("My Courses" style) + LIVE BELL & HONORS */}
+        <div className="grid lg:grid-cols-12 gap-8 items-start pt-2 border-t border-[#EEF0F6] dark:border-[#28324A]">
+          {/* Left: News & Announcements clean horizontal list */}
+          <section id="news" className="lg:col-span-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#102A5C] dark:text-white tracking-tight">
+                <h2 className="font-display text-2xl font-extrabold text-[#1F2430] dark:text-white">
                   {t('newsHeading')}
                 </h2>
-                <p className="text-gray-600 dark:text-gray-400 mt-1 text-sm sm:text-base">
+                <p className="text-sm text-[#7A8296] dark:text-slate-400 mt-0.5">
                   {t('newsSubheading')}
                 </p>
               </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <div className="inline-flex items-center gap-1 p-1 rounded-xs bg-gray-100 dark:bg-gray-700 overflow-x-auto">
-                  {(['Hamısı', 'Xəbərlər', 'Elanlar', 'Nailiyyətlər'] as const).map(
-                    (cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setNewsCategory(cat)}
-                        className={`px-3 py-1.5 rounded-xs text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                          newsCategory === cat
-                            ? 'bg-[#102A5C] text-white dark:bg-blue-600'
-                            : 'text-gray-700 dark:text-gray-300 hover:text-[#102A5C] dark:hover:text-white'
-                        }`}
-                      >
-                        {categoryLabels[cat]}
-                      </button>
-                    )
-                  )}
-                </div>
-
-                <div className="relative">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    id="news-search-input"
-                    type="text"
-                    maxLength={120}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t('searchNewsPlaceholder')}
-                    className="w-full sm:w-56 pl-9 pr-8 py-2 rounded-xs border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:border-[#173F82]"
-                  />
-                  {searchQuery.trim().length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label={t('clearSearchLabel')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+              <div className="relative">
+                <Search className="size-4 text-[#9AA3B5] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('searchNewsPlaceholder')}
+                  className="w-full sm:w-56 pl-10 pr-8 py-2 rounded-2xl border border-[#E8ECF5] bg-[#F7F8FC] text-sm text-[#1F2430] placeholder:text-[#9AA3B5] focus:outline-none focus:border-[#5B6CF9] dark:bg-[#151C2C] dark:border-[#28324A] dark:text-white"
+                />
+                {searchQuery.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label={t('clearSearchLabel')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9AA3B5] hover:text-[#1F2430] dark:hover:text-white"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
               </div>
+            </div>
+
+            {/* Category filter row */}
+            <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-[#F7F8FC] dark:bg-[#151C2C] overflow-x-auto max-w-full">
+              {(['Hamısı', 'Xəbərlər', 'Elanlar', 'Nailiyyətlər'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setNewsCategory(cat)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                    newsCategory === cat
+                      ? 'bg-white text-[#5B6CF9] shadow-xs dark:bg-[#222A42] dark:text-indigo-200'
+                      : 'text-[#7A8296] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {categoryLabels[cat]}
+                </button>
+              ))}
+            </div>
+
+            {/* Clean List Header */}
+            <div className="hidden sm:grid grid-cols-12 gap-3 px-3 text-[11px] font-semibold text-[#9AA3B5] dark:text-slate-500">
+              <div className="col-span-7">{tr(lang, 'Başlıq', 'Заголовок', 'Title')}</div>
+              <div className="col-span-3">{tr(lang, 'Kateqoriya', 'Категория', 'Category')}</div>
+              <div className="col-span-2 text-right">{tr(lang, 'Tarix', 'Дата', 'Date')}</div>
             </div>
 
             {filteredNews.length === 0 ? (
-              <div className="border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-10 text-center rounded-xs">
-                <Newspaper className="w-7 h-7 text-[#173F82] dark:text-blue-400 mx-auto mb-2.5" />
-                <div className="font-semibold text-gray-900 dark:text-white">
-                  {t('noNewsFound')}
+              <div className="rounded-3xl bg-[#F7F8FC] dark:bg-[#1E273B] p-8 text-center space-y-2">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECEEFF] text-[#5B6CF9] dark:bg-[#222A42]">
+                  <Newspaper className="w-6 h-6" />
                 </div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('noNewsHint')}</p>
+                <div className="font-bold text-[#1F2430] dark:text-white">{t('noNewsFound')}</div>
+                <p className="text-sm text-[#7A8296] dark:text-slate-400">{t('noNewsHint')}</p>
               </div>
             ) : (
-              <div className="space-y-6">
-                {leadNews && (() => {
-                  const locLead = localizeNews(leadNews, lang);
+              <div className="space-y-2">
+                {filteredNews.map((item, idx) => {
+                  const locItem = localizeNews(item, lang);
+                  const imgUrl = sanitizeSafeImageUrl(item.imageUrl);
+                  const tileStyle = newsIconStyles[idx % newsIconStyles.length];
                   return (
                     <article
-                      onClick={() => setSelectedNews(leadNews)}
+                      key={item.id}
+                      onClick={() => setSelectedNews(item)}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') setSelectedNews(leadNews);
+                        if (e.key === 'Enter' || e.key === ' ') setSelectedNews(item);
                       }}
-                      className="group cursor-pointer border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch rounded-xs hover:border-[#173F82] transition-colors"
+                      className="group cursor-pointer grid grid-cols-1 sm:grid-cols-12 gap-3 items-center p-3 rounded-2xl hover:bg-[#F7F8FC] dark:hover:bg-[#1E273B] border border-transparent hover:border-[#EEF0F6] dark:hover:border-[#28324A] transition-colors"
                     >
-                      <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto w-full overflow-hidden bg-gray-100 dark:bg-gray-700">
-                        {sanitizeSafeImageUrl(leadNews.imageUrl) ? (
+                      <div className="sm:col-span-7 flex items-center gap-3.5 min-w-0">
+                        {imgUrl ? (
                           <img
-                            src={sanitizeSafeImageUrl(leadNews.imageUrl)}
-                            alt={locLead.title}
+                            src={imgUrl}
+                            alt={locItem.title}
                             loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                            className="h-12 w-12 rounded-2xl object-cover shrink-0 bg-[#F7F8FC]"
                           />
                         ) : (
-                          <div className="w-full h-full min-h-[220px] flex items-center justify-center bg-[#102A5C] text-white">
-                            <Newspaper className="w-12 h-12 opacity-75" />
+                          <div
+                            className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 ${tileStyle}`}
+                          >
+                            <Newspaper className="w-5 h-5" />
                           </div>
                         )}
-                      </div>
-                      <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 font-medium mb-3">
-                            <span className="px-2 py-0.5 bg-[#102A5C] text-white font-semibold uppercase tracking-wide rounded-xs">
-                              {categoryLabels[leadNews.category] || locLead.category}
-                            </span>
-                            <span>{leadNews.date}</span>
-                            <span>·</span>
-                            <span>{locLead.author}</span>
-                          </div>
-                          <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-white leading-snug group-hover:text-[#173F82] dark:group-hover:text-blue-400 transition-colors">
-                            {locLead.title}
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-[#1F2430] dark:text-white group-hover:text-[#5B6CF9] dark:group-hover:text-indigo-300 truncate transition-colors">
+                            {locItem.title}
                           </h3>
-                          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-3 leading-relaxed">
-                            {locLead.summary}
+                          <p className="text-xs text-[#7A8296] dark:text-slate-400 truncate mt-0.5">
+                            {locItem.summary}
                           </p>
                         </div>
-                        <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-[#173F82] dark:text-blue-400">
-                          <span>{t('readMore')}</span>
-                          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                        </div>
+                      </div>
+
+                      <div className="sm:col-span-3 flex items-center gap-2 text-xs font-semibold text-[#636B82] dark:text-slate-300">
+                        <span>{categoryLabels[item.category] || locItem.category}</span>
+                      </div>
+
+                      <div className="sm:col-span-2 text-left sm:text-right text-xs font-mono font-medium text-[#7A8296] dark:text-slate-400">
+                        {item.date}
                       </div>
                     </article>
                   );
-                })()}
-
-                {remainingNews.length > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {remainingNews.map((item) => {
-                      const locItem = localizeNews(item, lang);
-                      return (
-                        <article
-                          key={item.id}
-                          onClick={() => setSelectedNews(item)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') setSelectedNews(item);
-                          }}
-                          className="group cursor-pointer border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden flex flex-col rounded-xs hover:border-[#173F82] transition-colors"
-                        >
-                          <div className="aspect-[16/10] w-full overflow-hidden bg-gray-100 dark:bg-gray-700">
-                            {sanitizeSafeImageUrl(item.imageUrl) ? (
-                              <img
-                                src={sanitizeSafeImageUrl(item.imageUrl)}
-                                alt={locItem.title}
-                                loading="lazy"
-                                decoding="async"
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-[#102A5C] text-white text-center">
-                                <Newspaper className="w-8 h-8 opacity-80 mb-2" />
-                                <span className="text-xs font-semibold tracking-wider text-[#FACC15]">
-                                  147 THFL
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                          <div className="p-5 flex-1 flex flex-col justify-between">
-                            <div>
-                              <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 font-medium mb-2.5">
-                                <span className="font-semibold text-[#173F82] dark:text-blue-400 uppercase tracking-wide">
-                                  {categoryLabels[item.category] || locItem.category}
-                                </span>
-                                <span>·</span>
-                                <span>{item.date}</span>
-                              </div>
-                              <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-white leading-snug group-hover:text-[#173F82] dark:group-hover:text-blue-400 transition-colors">
-                                {locItem.title}
-                              </h3>
-                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 line-clamp-3 leading-relaxed">
-                                {locItem.summary}
-                              </p>
-                            </div>
-                            <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs font-bold text-[#173F82] dark:text-blue-400">
-                              <span className="text-gray-500 dark:text-gray-400 font-medium">
-                                {locItem.author}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                {t('readMore')} <ArrowRight className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
+                })}
               </div>
             )}
-          </RevealSection>
-        </div>
-      </section>
+          </section>
 
-      {/* 5. HONORS */}
-      <section id="honors" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
-        <RevealSection>
-          <div className="mb-8 pb-3 border-b-2 border-[#173F82] dark:border-blue-500 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#102A5C] dark:text-white tracking-tight">
-                {t('honorsHeading')}
-              </h2>
-              <p className="text-gray-600 dark:text-gray-400 mt-1 text-sm sm:text-base">
-                {t('honorsSubheading')}
-              </p>
-            </div>
-          </div>
-
-          {state.honors.length === 0 ? (
-            <div className="border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-10 text-center rounded-xs">
-              <Award className="w-7 h-7 text-[#EAB308] mx-auto mb-2.5" />
-              <div className="font-semibold text-gray-900 dark:text-white">
-                {tr(lang, 'Hələlik qeyd yoxdur', 'Пока нет записей', 'No entries yet')}
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                {tr(
-                  lang,
-                  'Nailiyyətlər əlavə edildikdə burada görünəcək.',
-                  'Достижения появятся после публикации.',
-                  'Achievements will appear here once published.'
-                )}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {state.honors.map((student) => (
-                <div
-                  key={student.id}
-                  className="border border-gray-200 dark:border-gray-700 border-t-4 border-t-[#173F82] bg-white dark:bg-gray-800 p-5 rounded-xs"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400 font-medium mb-3">
-                    <span>
-                      {student.className} · {localizeHonorCategory(student.category, lang)}
-                    </span>
-                    <Award className="w-4 h-4 text-[#EAB308] shrink-0" />
-                  </div>
-                  <h3 className="font-bold text-base text-[#0F172A] dark:text-white">
-                    {student.fullName}
-                  </h3>
-                  <p className="text-sm text-[#173F82] dark:text-blue-400 font-medium mt-1">
-                    {student.achievement}
-                  </p>
-                  <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700 text-xs font-bold text-[#2E7D5B] dark:text-emerald-400">
-                    {student.metric}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </RevealSection>
-      </section>
-
-      {/* 6. ABOUT 147 THFL */}
-      <section
-        id="about"
-        className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 py-14 sm:py-16"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <RevealSection>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-5 space-y-4">
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#102A5C] dark:text-white tracking-tight">
-                  {t('aboutHeading')}
-                </h2>
-                <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed">
-                  {t('aboutDesc')}
-                </p>
-              </div>
-
-              <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {[
-                  { label: t('statStudents'), value: 1450, suffix: '+' },
-                  { label: t('statTeachers'), value: 95, suffix: '+' },
-                  { label: t('statAdmission'), value: 98, suffix: '%' },
-                  { label: t('statMedals'), value: 45, suffix: '+' },
-                ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="border border-gray-200 dark:border-gray-700 border-t-4 border-t-[#FACC15] bg-gray-50 dark:bg-gray-900 p-5 text-center rounded-xs"
-                  >
-                    <div className="text-2xl sm:text-3xl font-mono tabular-nums font-extrabold text-[#102A5C] dark:text-white">
-                      <AnimatedCounter target={stat.value} suffix={stat.suffix} />
-                    </div>
-                    <div className="text-xs text-gray-600 dark:text-gray-400 mt-1.5 font-medium">
-                      {stat.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </RevealSection>
-        </div>
-      </section>
-
-      {/* 7. DEEP NAVY ACADEMIC FOOTER */}
-      <footer id="contact" className="bg-[#0B214A] text-blue-100 border-t-4 border-[#FACC15]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+          {/* Right Rail: Live Bell Ring Card + Honors Stack + Admin Card */}
+          <div className="lg:col-span-4 space-y-6">
             <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <SchoolEmblem size="sm" />
-                <div>
-                  <div className="font-display text-lg font-extrabold text-white leading-none">
-                    147 THFL
-                  </div>
-                  <div className="text-[11px] text-[#FACC15] font-medium mt-0.5">
-                    {t('sinceYear')}
-                  </div>
+              <h3 className="font-display text-lg font-extrabold text-[#1F2430] dark:text-white">
+                {tr(lang, 'Canlı zəng cədvəli', 'Расписание звонков', 'Live Bell Status')}
+              </h3>
+              <LiveBellWidget />
+            </div>
+
+            {/* Honors Stack */}
+            <section id="honors" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-lg font-extrabold text-[#1F2430] dark:text-white">
+                  {t('honorsHeading')}
+                </h3>
+                <Award className="w-5 h-5 text-[#F59E0B]" />
+              </div>
+
+              {state.honors.length === 0 ? (
+                <div className="rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] p-5 text-center text-xs text-[#7A8296] dark:text-slate-400">
+                  {tr(lang, 'Hələlik qeyd yoxdur', 'Пока нет записей', 'No entries yet')}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {state.honors.slice(0, 4).map((student) => (
+                    <div
+                      key={student.id}
+                      className="rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-3.5 flex items-center gap-3"
+                    >
+                      <div className="h-10 w-10 rounded-2xl bg-[#FFF0E1] dark:bg-amber-500/20 text-[#F59E0B] flex items-center justify-center shrink-0">
+                        <Award className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold text-[#1F2430] dark:text-white truncate">
+                          {student.fullName}
+                        </div>
+                        <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 truncate">
+                          {student.className} · {localizeHonorCategory(student.category, lang)}
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-bold text-[#5B6CF9] dark:text-indigo-300 shrink-0">
+                        {student.metric}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Director / Admin quick card */}
+            <button
+              type="button"
+              onClick={onOpenPortal}
+              className="w-full text-left rounded-2xl bg-[#E6F7F0] dark:bg-emerald-950/40 p-4 flex items-center gap-3 hover:opacity-95 transition-opacity"
+            >
+              <div className="h-10 w-10 rounded-2xl bg-[#10B981] text-white flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold text-[#1F2430] dark:text-white truncate">
+                  {t('cabinetAdmin')}
+                </div>
+                <div className="text-[11px] text-[#4B6B5E] dark:text-emerald-200/80 truncate">
+                  {t('cabinetAdminDesc')}
                 </div>
               </div>
-              <p className="text-sm text-blue-100/80 leading-relaxed max-w-xs">
-                {t('footerTagline')}
-              </p>
-            </div>
-
-            <div className="space-y-2 text-sm">
-              <div className="font-bold text-white mb-2 uppercase text-xs tracking-wider">
-                {t('footerLinks')}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('home', 'news')}
-                  className="text-left hover:text-[#FACC15] transition-colors"
-                >
-                  {t('navNews')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('timetable')}
-                  className="text-left hover:text-[#FACC15] transition-colors"
-                >
-                  {t('ttHeading')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('home', 'honors')}
-                  className="text-left hover:text-[#FACC15] transition-colors"
-                >
-                  {t('navHonors')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePage('home', 'about')}
-                  className="text-left hover:text-[#FACC15] transition-colors"
-                >
-                  {t('navAbout')}
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenPortal}
-                  className="text-left font-semibold text-[#FACC15] hover:underline transition-colors"
-                >
-                  {t('portalLogin')}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2.5 text-sm">
-              <div className="font-bold text-white mb-2 uppercase text-xs tracking-wider">
-                {t('footerContact')}
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 shrink-0 text-[#FACC15]" />
-                <span>info@147thfl.edu.az</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 shrink-0 text-[#FACC15]" />
-                <span>+994 12 490 14 70</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 shrink-0 text-[#FACC15]" />
-                <span>{t('addressText')}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-blue-200/75">
-            <span>{t('footerRights')}</span>
-            <span>{t('ministryName')}</span>
+              <ChevronRight className="w-4 h-4 text-[#10B981] shrink-0" />
+            </button>
           </div>
         </div>
-      </footer>
 
-      {/* NEWS DETAIL MODAL */}
+        {/* Minimal Footer Row Inside Floating Shell */}
+        <footer
+          id="contact"
+          className="pt-6 border-t border-[#EEF0F6] dark:border-[#28324A] flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-[#7A8296] dark:text-slate-400"
+        >
+          <div className="flex items-center gap-2.5">
+            <SchoolEmblem size="sm" />
+            <div>
+              <span className="font-bold text-[#1F2430] dark:text-white">147 THFL</span>
+              <span className="mx-2">·</span>
+              <span>{t('footerRights')}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <span className="inline-flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-[#5B6CF9]" />
+              info@147thfl.edu.az
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-[#5B6CF9]" />
+              +994 12 490 14 70
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-[#5B6CF9]" />
+              {t('addressText')}
+            </span>
+          </div>
+        </footer>
+      </div>
+
+      {/* News Detail Modal */}
       {selectedNews && (() => {
         const locModal = localizeNews(selectedNews, lang);
         return (
           <div
-            className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
             onClick={() => setSelectedNews(null)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="max-w-2xl w-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-2xl max-h-[90vh] flex flex-col rounded-xs"
+              className="max-w-2xl w-full rounded-[28px] border border-[#EEF0F6] bg-white dark:bg-[#182032] dark:border-[#28324A] overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
             >
               {sanitizeSafeImageUrl(selectedNews.imageUrl) && (
-                <div className="aspect-[16/9] w-full overflow-hidden bg-gray-100 dark:bg-gray-700 shrink-0">
+                <div className="aspect-[16/9] w-full overflow-hidden bg-[#F7F8FC] dark:bg-[#151C2C] shrink-0">
                   <img
                     src={sanitizeSafeImageUrl(selectedNews.imageUrl)}
                     alt={locModal.title}
@@ -628,28 +486,29 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
               )}
               <div className="p-6 sm:p-8 overflow-y-auto space-y-4">
                 <div className="flex items-center justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 font-medium">
-                    <span className="px-2 py-0.5 bg-[#102A5C] text-white font-semibold uppercase tracking-wide rounded-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#7A8296] dark:text-slate-400">
+                    <span className="font-bold text-[#5B6CF9] dark:text-indigo-300">
                       {categoryLabels[selectedNews.category] || locModal.category}
                     </span>
-                    <span>{selectedNews.date}</span>
-                    <span>·</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono">{selectedNews.date}</span>
+                    <span aria-hidden="true">·</span>
                     <span>{locModal.author}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedNews(null)}
-                    className="p-1.5 text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                    className="p-2 rounded-2xl text-[#7A8296] hover:bg-[#F7F8FC] dark:hover:bg-[#222A42]"
                     aria-label={t('closeBtn')}
                   >
-                    <X className="w-5 h-5" />
+                    <X className="size-5" />
                   </button>
                 </div>
 
-                <h3 className="font-display text-2xl font-bold text-[#0F172A] dark:text-white leading-snug">
+                <h3 className="font-display text-2xl font-extrabold text-[#1F2430] dark:text-white leading-snug">
                   {locModal.title}
                 </h3>
-                <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line">
+                <p className="text-sm sm:text-base text-[#636B82] dark:text-slate-300 leading-relaxed whitespace-pre-line">
                   {locModal.content}
                 </p>
               </div>

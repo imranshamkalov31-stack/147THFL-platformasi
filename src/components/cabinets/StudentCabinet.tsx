@@ -70,7 +70,7 @@ const StudentJournalRow = React.memo(function StudentJournalRow({
 
   return (
     <tr className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
-      <td className="py-3.5 px-5 font-semibold text-[#111827] dark:text-white">
+      <td className="py-3.5 px-5 font-semibold text-[#1F2430] dark:text-white">
         {localizeSubject(rec.subject, lang)}
       </td>
       <td className="py-3.5 px-4">
@@ -92,7 +92,7 @@ const StudentJournalRow = React.memo(function StudentJournalRow({
           )}
         </div>
       </td>
-      <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
+      <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-[#7A8296] dark:text-slate-300">
         {rec.ksq.length > 0 ? rec.ksq.join(' · ') : '—'}
       </td>
       <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium">
@@ -362,10 +362,10 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white">
+              <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white">
                 {tr(lang, 'Şagird icmalı', 'Обзор ученика', 'Student overview')} · {classObj?.name}
               </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-[#7A8296] dark:text-slate-300">
                 {tr(
                   lang,
                   'Bugünkü dərslər, ballar və qarşıdakı imtahanlar.',
@@ -378,7 +378,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={() => setActiveTab('quiz')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-blue-950/30 text-[#1D4ED8] dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-blue-950/30 text-[#5B6CF9] dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t('kioskModeBadge')}</span>
@@ -386,7 +386,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={() => setTranscriptOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>{t('transcriptBtn')}</span>
@@ -396,11 +396,11 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
 
           {/* 3 KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
                 {tr(lang, 'Ümumi orta bal (GPA)', 'Средний балл (GPA)', 'Overall GPA')}
               </div>
-              <div className="font-mono tabular-nums text-3xl font-bold text-[#1D4ED8] dark:text-blue-400 mt-1.5">
+              <div className="font-mono tabular-nums text-3xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1.5">
                 {gpa > 0 ? gpa.toFixed(2) : '—'}
               </div>
               <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-medium">
@@ -408,21 +408,21 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
                 {tr(lang, 'Bu aykı qayıb sayı', 'Пропуски за месяц', 'Absences this month')}
               </div>
-              <div className="font-mono tabular-nums text-3xl font-bold text-[#111827] dark:text-white mt-1.5">
+              <div className="font-mono tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-1.5">
                 {absencesCount}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
                 {unexcusedCount} {tr(lang, 'üzrsüz', 'неуваж.', 'unexcused')} · {excusedCount}{' '}
                 {tr(lang, 'üzrlü', 'уваж.', 'excused')}
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
                 {tr(lang, 'Ən yaxın KSQ / BSQ imtahanı', 'Ближайший экзамен МСО / БСО', 'Nearest KSQ / BSQ exam')}
               </div>
               <div className="font-mono tabular-nums text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1.5">
@@ -430,7 +430,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   ? `${nearestExamDays} ${tr(lang, 'gün', 'дн.', 'days')}`
                   : tr(lang, 'Yoxdur', 'Нет', 'None')}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+              <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1 truncate">
                 {nearestExam
                   ? `${localizeSubject(nearestExam.subject, lang)} (${nearestExam.type})`
                   : tr(lang, 'Planlaşdırılmayıb', 'Не запланировано', 'Not scheduled')}
@@ -440,8 +440,8 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
 
           {/* Today's schedule + Subject Performance Bar Chart */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center justify-between">
                 <h2 className="font-display font-bold text-base">
                   {tr(lang, 'Bugünkü dərslər', 'Уроки сегодня', "Today's lessons")} ({localizeDay(todayDayName, lang)})
                 </h2>
@@ -483,12 +483,12 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                          <div className="text-xs text-[#7A8296] dark:text-slate-400 truncate">
                             {lesson.teacherName}
                           </div>
                         </div>
                       </div>
-                      <div className="text-right font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 shrink-0">
+                      <div className="text-right font-mono tabular-nums text-xs text-[#7A8296] dark:text-slate-400 shrink-0">
                         <div>{bell ? `${bell.start}` : ''}</div>
                         <div>{tr(lang, 'Otaq', 'Каб.', 'Room')} {lesson.room}</div>
                       </div>
@@ -499,13 +499,13 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             </div>
 
             {/* Subject Performance Visual Chart */}
-            <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h2 className="font-display font-bold text-base">
                     {tr(lang, 'Fənlər üzrə müvəffəqiyyət diaqramı', 'Диаграмма успеваемости по предметам', 'Subject performance chart')}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#7A8296] dark:text-slate-400">
                     {tr(
                       lang,
                       'KSQ və BSQ əsasında yarımillik 100 ballıq göstərici',
@@ -538,7 +538,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   return (
                     <div key={rec.id} className="space-y-1">
                       <div className="flex items-center justify-between text-xs sm:text-sm">
-                        <span className="font-medium text-[#111827] dark:text-slate-200">
+                        <span className="font-medium text-[#1F2430] dark:text-slate-200">
                           {localizeSubject(rec.subject, lang)}
                         </span>
                         <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
@@ -567,7 +567,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             <h1 className="font-display text-2xl font-bold">
               {tr(lang, 'Həftəlik dərs cədvəli', 'Недельное расписание уроков', 'Weekly timetable')} · {classObj?.name}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-[#7A8296] dark:text-slate-300">
               {tr(
                 lang,
                 'Bazar ertəsi – Şənbə günləri üzrə fənlər, müəllimlər və otaqlar.',
@@ -607,9 +607,9 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               return (
                 <div
                   key={day}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+                  className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden"
                 >
-                  <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 font-display font-bold">
+                  <div className="px-5 py-3.5 border-b border-slate-100 dark:border-[#28324A] bg-slate-50/70 dark:bg-slate-800/40 font-display font-bold">
                     {localizeDay(day, lang)}
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -628,12 +628,12 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                               <div className="font-semibold text-sm truncate">
                                 {localizeSubject(slot.subject, lang)}
                               </div>
-                              <div className="text-xs text-slate-500 truncate">
+                              <div className="text-xs text-[#7A8296] truncate">
                                 {slot.teacherName}
                               </div>
                             </div>
                           </div>
-                          <div className="text-right font-mono tabular-nums text-xs text-slate-500 shrink-0">
+                          <div className="text-right font-mono tabular-nums text-xs text-[#7A8296] shrink-0">
                             <div>{tr(lang, 'Otaq', 'Каб.', 'Room')} {slot.room}</div>
                             <div>{bell ? `${bell.start}–${bell.end}` : ''}</div>
                           </div>
@@ -656,7 +656,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <h1 className="font-display text-2xl font-bold">
                 {tr(lang, 'Elektron jurnal və qiymət hesablayıcı', 'Электронный журнал и калькулятор оценок', 'Electronic journal & grade calculator')}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-[#7A8296] dark:text-slate-400">
                 {tr(
                   lang,
                   'Rəsmi formula: Yarımillik bal = (KSQ ədədi ortası × 40%) + (BSQ × 60%)',
@@ -673,13 +673,13 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   value={journalSearch}
                   onChange={(e) => setJournalSearch(e.target.value)}
                   placeholder={tr(lang, 'Fənn axtar...', 'Поиск предмета...', 'Search subject...')}
-                  className="pl-8 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
+                  className="pl-8 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-44"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setTranscriptOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
               >
                 <Printer className="w-4 h-4" />
                 <span>{t('transcriptBtn')}</span>
@@ -687,10 +687,10 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[780px]">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800/40">
+                <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs font-semibold text-[#7A8296] dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3.5 px-5">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</th>
                   <th className="py-3.5 px-4">{tr(lang, 'Gündəlik qiymətlər', 'Текущие оценки', 'Daily grades')}</th>
                   <th className="py-3.5 px-4">{tr(lang, 'KSQ balları', 'Баллы МСО', 'KSQ scores')}</th>
@@ -715,7 +715,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
           </div>
 
           {/* Interactive Trial Calculator */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6">
             <div className="flex items-center gap-2.5 mb-4">
               <div className="w-9 h-9 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 flex items-center justify-center">
                 <Calculator className="w-5 h-5" />
@@ -724,7 +724,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 <h2 className="font-display font-bold text-lg">
                   {tr(lang, 'Qiymət hesablayıcısı', 'Калькулятор оценок', 'Grade calculator')}
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
+                <p className="text-xs text-[#7A8296] dark:text-slate-300">
                   {tr(
                     lang,
                     'KSQ və BSQ ballarını daxil edib yarımillik balı hesablayın.',
@@ -744,7 +744,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   { label: tr(lang, 'BSQ balı (0–100)', 'Балл БСО (0–100)', 'BSQ score (0–100)'), val: calcBsq, set: setCalcBsq },
                 ].map((inp) => (
                   <div key={inp.label}>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
                       {inp.label}
                     </label>
                     <input
@@ -754,23 +754,23 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       value={inp.val}
                       onChange={(e) => inp.set(e.target.value)}
                       placeholder="0–100"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                   </div>
                 ))}
               </div>
 
-              <div className="lg:col-span-5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 space-y-2">
+              <div className="lg:col-span-5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-[#E8ECF5] dark:border-slate-700 p-4 space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-600 dark:text-slate-300">
+                  <span className="text-[#7A8296] dark:text-slate-300">
                     {tr(lang, 'Hesablanan yarımillik bal:', 'Расчётный полугодовой балл:', 'Calculated semester score:')}
                   </span>
-                  <span className="font-mono tabular-nums font-bold text-lg text-[#111827] dark:text-white">
+                  <span className="font-mono tabular-nums font-bold text-lg text-[#1F2430] dark:text-white">
                     {calcSemester !== null ? `${calcSemester.toFixed(1)} / 100` : '—'}
                     {calcFinalGrade !== null && ` (${tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} ${calcFinalGrade})`}
                   </span>
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/70 dark:border-slate-700">
+                <div className="text-xs text-[#7A8296] dark:text-slate-400 space-y-1 pt-1 border-t border-[#E8ECF5]/70 dark:border-slate-700">
                   <div>
                     • {tr(lang, 'Yarımillik', 'Полугодовая', 'Semester')}{' '}
                     <strong className="text-emerald-600 dark:text-emerald-400">
@@ -817,7 +817,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             <h1 className="font-display text-2xl font-bold">
               {tr(lang, 'Davamiyyət jurnalı', 'Журнал посещаемости', 'Attendance log')}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-[#7A8296] dark:text-slate-300">
               {tr(
                 lang,
                 'Aylıq iştirak, üzrlü və üzrsüz qayıblar.',
@@ -828,24 +828,24 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs text-slate-500">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs text-[#7A8296]">
                 {tr(lang, 'İştirak edilib', 'Присутствовал', 'Present')}
               </div>
               <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                 {presentCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs text-slate-500">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs text-[#7A8296]">
                 {tr(lang, 'Üzrsüz qayıb', 'Неуваж. пропуск', 'Unexcused absence')}
               </div>
               <div className="font-mono tabular-nums text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
                 {unexcusedCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs text-slate-500">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs text-[#7A8296]">
                 {tr(lang, 'Üzrlü qayıb', 'Уваж. пропуск', 'Excused absence')}
               </div>
               <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
@@ -854,8 +854,8 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex flex-wrap items-center justify-between gap-3">
               <span className="font-display font-bold">
                 {tr(lang, 'Tarixlər üzrə davamiyyət qeydləri', 'Записи посещаемости по датам', 'Attendance records by date')} ({filteredAttendance.length})
               </span>
@@ -867,7 +867,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     value={attSearch}
                     onChange={(e) => setAttSearch(e.target.value)}
                     placeholder={tr(lang, 'Fənn və ya tarix...', 'Предмет или дата...', 'Subject or date...')}
-                    className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs w-40"
+                    className="pl-8 pr-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-40"
                   />
                 </div>
                 <select
@@ -875,7 +875,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   onChange={(e) =>
                     setAttFilter(e.target.value as 'ALL' | 'present' | 'absent' | 'excused')
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
                   <option value="present">{tr(lang, 'İştirak edir', 'Присутствует', 'Present')}</option>
@@ -886,7 +886,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             </div>
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredAttendance.length === 0 ? (
-                <div className="p-8 text-center text-sm text-slate-500">
+                <div className="p-8 text-center text-sm text-[#7A8296]">
                   {tr(lang, 'Seçilmiş filtr üzrə davamiyyət qeydi tapılmadı.', 'Записи посещаемости по фильтру не найдены.', 'No attendance records found for the selected filter.')}
                 </div>
               ) : (
@@ -912,7 +912,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                         <div className="font-semibold text-sm">
                           {localizeSubject(att.subject, lang)} · {att.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                         </div>
-                        <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+                        <div className="text-xs text-[#7A8296] font-mono tabular-nums mt-0.5">
                           {att.date}
                           {att.reason ? ` · ${tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} ${att.reason}` : ''}
                         </div>
@@ -939,7 +939,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <h1 className="font-display text-2xl font-bold">
                 {tr(lang, 'Qarşıdan gələn imtahanlar (KSQ / BSQ)', 'Предстоящие экзамены (МСО / БСО)', 'Upcoming exams (KSQ / BSQ)')}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-[#7A8296] dark:text-slate-400">
                 {classObj?.name} {tr(lang, 'sinfi üzrə summativ qiymətləndirmə qrafiki və mövzular', '— график суммативного оценивания и темы', '— summative assessment schedule and topics')}
               </p>
             </div>
@@ -951,13 +951,13 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   value={examSearch}
                   onChange={(e) => setExamSearch(e.target.value)}
                   placeholder={tr(lang, 'İmtahan / fənn...', 'Экзамен / предмет...', 'Exam / subject...')}
-                  className="pl-8 pr-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-40"
+                  className="pl-8 pr-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-40"
                 />
               </div>
               <select
                 value={examTypeFilter}
                 onChange={(e) => setExamTypeFilter(e.target.value as 'ALL' | 'KSQ' | 'BSQ')}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+                className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
               >
                 <option value="ALL">KSQ + BSQ</option>
                 <option value="KSQ">{tr(lang, 'Yalnız KSQ', 'Только МСО', 'KSQ only')}</option>
@@ -966,7 +966,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={() => setActiveTab('quiz')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>{t('tabQuiz')} ({t('kioskModeBadge')})</span>
@@ -979,10 +979,10 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               return (
                 <div
                   key={ex.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4"
+                  className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 flex flex-col justify-between gap-4"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-2">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#7A8296] mb-2">
                       <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                         {ex.type} · {localizeSubject(ex.subject, lang)}
                       </span>
@@ -990,14 +990,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                         {daysLeft} {tr(lang, 'gün qalıb', 'дн. осталось', 'days left')}
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-lg text-[#111827] dark:text-white">
+                    <h3 className="font-display font-bold text-lg text-[#1F2430] dark:text-white">
                       {ex.title}
                     </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
+                    <p className="text-sm text-[#7A8296] dark:text-slate-400 mt-2">
                       {tr(lang, 'Mövzular:', 'Темы:', 'Topics:')} {ex.topics}
                     </p>
                   </div>
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-mono tabular-nums text-slate-500">
+                  <div className="pt-3 border-t border-slate-100 dark:border-[#28324A] flex items-center justify-between text-xs font-mono tabular-nums text-[#7A8296]">
                     <span>
                       {ex.date} · {ex.time}
                     </span>
@@ -1018,7 +1018,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <h1 className="font-display text-2xl font-bold">
                 {tr(lang, 'Ev tapşırıqları', 'Домашние задания', 'Homework')}
               </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-[#7A8296] dark:text-slate-300">
                 {tr(
                   lang,
                   'Tamamladığınız tapşırıqları işarələyin.',
@@ -1035,13 +1035,13 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   value={hwSearch}
                   onChange={(e) => setHwSearch(e.target.value)}
                   placeholder={tr(lang, 'Tapşırıq / fənn...', 'Задание / предмет...', 'Task / subject...')}
-                  className="pl-8 pr-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
+                  className="pl-8 pr-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-44"
                 />
               </div>
               <select
                 value={hwStatusFilter}
                 onChange={(e) => setHwStatusFilter(e.target.value as 'ALL' | 'pending' | 'done')}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+                className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
               >
                 <option value="ALL">{tr(lang, 'Hamısı', 'Все', 'All')} ({classHomeworks.length})</option>
                 <option value="pending">{tr(lang, 'Gözləmədə', 'В ожидании', 'Pending')} ({pendingHomeworkCount})</option>
@@ -1060,11 +1060,11 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               return (
                 <div
                   key={hw.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
+                  className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#7A8296]">
                         <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                           {localizeSubject(hw.subject, lang)}
                         </span>
@@ -1075,7 +1075,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           {tr(lang, 'Son təhvil:', 'Сдать до:', 'Due:')} {hw.dueDate}
                         </span>
                         {hw.requiresFileSubmission && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-[#1D4ED8] dark:text-blue-300 font-semibold text-xs">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-[#5B6CF9] dark:text-blue-300 font-semibold text-xs">
                             <Upload className="w-3 h-3" />
                             <span>{tr(lang, 'Fayl təhvili', 'С файлом', 'File submission')}</span>
                           </span>
@@ -1088,7 +1088,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       >
                         {hw.title}
                       </h3>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">
+                      <p className="text-sm text-[#7A8296] dark:text-slate-400">
                         {hw.description}
                       </p>
 
@@ -1102,7 +1102,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                 hw.attachmentFileName || 'tapsiriq'
                               )
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/30 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300 hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/30 text-xs font-semibold text-[#5B6CF9] dark:text-blue-300 hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors"
                           >
                             <Paperclip className="w-3.5 h-3.5" />
                             <span>
@@ -1122,7 +1122,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                         className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                           isDone
                             ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                            : 'border-[#E8ECF5] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         <CheckCircle2 className="w-4 h-4" />
@@ -1137,9 +1137,9 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
 
                   {/* File Submission & Teacher Review Area */}
                   {(hw.requiresFileSubmission || submission) && (
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 space-y-3">
+                    <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-4 space-y-3">
                       {submission && (
-                        <div className="space-y-2 pb-3 border-b border-slate-200/70 dark:border-slate-800">
+                        <div className="space-y-2 pb-3 border-b border-[#E8ECF5]/70 dark:border-[#28324A]">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
                               <button
@@ -1147,11 +1147,11 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                 onClick={() =>
                                   downloadProtectedFile(submission.fileId, submission.fileName)
                                 }
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#1E273B] border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold text-[#5B6CF9] dark:text-blue-300"
                               >
                                 <Download className="w-3.5 h-3.5" />
                                 <span className="truncate max-w-[200px]">{submission.fileName}</span>
-                                <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                                <span className="text-xs font-mono text-[#7A8296] dark:text-slate-400">
                                   (
                                   {submission.sizeBytes >= 1024 * 1024
                                     ? `${(submission.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
@@ -1159,14 +1159,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                   )
                                 </span>
                               </button>
-                              <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                              <span className="text-xs font-mono text-[#7A8296] dark:text-slate-400">
                                 {submission.submittedAt}
                               </span>
                             </div>
 
                             <div className="flex items-center gap-2">
                               {submission.grade !== null && submission.grade !== undefined && (
-                                <span className="px-2.5 py-1 rounded-lg bg-blue-500/12 text-[#1D4ED8] dark:text-blue-300 font-mono font-bold text-xs">
+                                <span className="px-2.5 py-1 rounded-lg bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300 font-mono font-bold text-xs">
                                   {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {submission.grade}/100
                                 </span>
                               )}
@@ -1185,7 +1185,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           </div>
 
                           {submission.teacherFeedback && (
-                            <div className="text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 text-slate-700 dark:text-slate-200">
+                            <div className="text-xs rounded-lg bg-white dark:bg-[#1E273B] border border-[#E8ECF5] dark:border-[#28324A] px-3 py-2 text-slate-700 dark:text-slate-200">
                               <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                                 {tr(lang, 'Müəllim rəyi:', 'Комментарий учителя:', 'Teacher feedback:')}{' '}
                               </span>
@@ -1216,13 +1216,13 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                             'Заметка для учителя (необязательно)...',
                             'Optional note for teacher...'
                           )}
-                          className="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                          className="flex-1 px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs"
                         />
                         <label
                           className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors shrink-0 ${
                             isUploadingThis
-                              ? 'bg-slate-200 dark:bg-slate-800 text-slate-500 cursor-not-allowed'
-                              : 'bg-[#1D4ED8] dark:bg-[#2563EB] hover:bg-[#1E40AF] text-white'
+                              ? 'bg-slate-200 dark:bg-slate-800 text-[#7A8296] cursor-not-allowed'
+                              : 'bg-[#5B6CF9] dark:bg-[#2563EB] hover:bg-[#4656E8] text-white'
                           }`}
                         >
                           <Upload className="w-3.5 h-3.5" />
@@ -1256,7 +1256,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           />
                         </label>
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-[#7A8296] dark:text-slate-400">
                         {tr(
                           lang,
                           'Dəstəklənən formatlar: PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP (maks. 200 MB)',
@@ -1281,7 +1281,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <h1 className="font-display text-2xl font-bold">
                 {tr(lang, 'Elektron kitabxana', 'Электронная библиотека', 'Digital library')}
               </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-[#7A8296] dark:text-slate-300">
                 {tr(
                   lang,
                   'Fənlər üzrə dərs vəsaitləri, konspektlər və olimpiada materialları.',
@@ -1298,7 +1298,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   value={libSearch}
                   onChange={(e) => setLibSearch(e.target.value)}
                   placeholder={tr(lang, 'Vəsait / müəllif...', 'Пособие / автор...', 'Resource / author...')}
-                  className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-40"
+                  className="pl-8 pr-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-40"
                 />
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1310,7 +1310,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                       libSubjectFilter === sub
                         ? 'bg-[#2563EB] border-[#2563EB] text-white'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                        : 'border-[#E8ECF5] dark:border-slate-700 text-[#7A8296] dark:text-slate-300'
                     }`}
                   >
                     {sub === 'Hamısı' ? tr(lang, 'Hamısı', 'Все', 'All') : localizeSubject(sub, lang)}
@@ -1324,10 +1324,10 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             {filteredLibrary.map((item) => (
               <div
                 key={item.id}
-                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4"
+                className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 flex flex-col justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
+                  <div className="flex items-center gap-2 text-xs text-[#7A8296] mb-2">
                     <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                       {localizeSubject(item.subject, lang)}
                     </span>
@@ -1337,12 +1337,12 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     <span className="font-mono tabular-nums">{item.pagesOrDuration}</span>
                   </div>
                   <h3 className="font-display font-bold text-lg">{item.title}</h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
+                  <p className="text-sm text-[#7A8296] dark:text-slate-400 mt-1.5">
                     {item.summary}
                   </p>
                 </div>
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                  <span className="text-slate-500">{tr(lang, 'Müəllif:', 'Автор:', 'Author:')} {item.author}</span>
+                <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#28324A] text-xs">
+                  <span className="text-[#7A8296]">{tr(lang, 'Müəllif:', 'Автор:', 'Author:')} {item.author}</span>
                   <div className="flex items-center gap-2">
                     {item.attachmentFileId && (
                       <>
@@ -1356,7 +1356,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                             )
                           }
                           title={tr(lang, 'Yeni pəncərədə aç', 'Открыть в новой вкладке', 'Open in new tab')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-semibold text-xs transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-semibold text-xs transition-colors"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span>{tr(lang, 'Aç', 'Открыть', 'Open')}</span>
@@ -1410,7 +1410,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="max-w-xl w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 shadow-2xl"
+                className="max-w-xl w-full rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 shadow-2xl"
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
@@ -1431,7 +1431,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 p-4 text-sm whitespace-pre-line leading-relaxed font-mono text-slate-700 dark:text-slate-200">
                   {selectedLibraryItem.contentPreview}
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#28324A]">
                   {selectedLibraryItem.attachmentFileId && (
                     <>
                       <button
@@ -1443,7 +1443,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                             { inline: true }
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>{tr(lang, 'Faylı aç', 'Открыть файл', 'Open file')}</span>
@@ -1456,7 +1456,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                             selectedLibraryItem.attachmentFileName || `${selectedLibraryItem.title}.pdf`
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>{tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}</span>
@@ -1468,7 +1468,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       href={selectedLibraryItem.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>{tr(lang, 'Keçidə get', 'Открыть ссылку', 'Open link')}</span>
@@ -1477,7 +1477,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   <button
                     type="button"
                     onClick={() => setSelectedLibraryItem(null)}
-                    className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold text-[#7A8296] dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >
                     {t('closeBtn')}
                   </button>

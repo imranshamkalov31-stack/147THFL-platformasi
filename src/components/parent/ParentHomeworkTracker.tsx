@@ -63,13 +63,13 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
             <ClipboardList className="w-6 h-6 text-[#2563EB]" />
             <span>
               {child.fullName} — {tr(lang, 'Ev tapşırıqları izləmə', 'Контроль домашних заданий', 'Homework tracker')}
             </span>
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {tr(
               lang,
               'Sinif üzrə verilən tapşırıqlar, son tarixlər və icra vəziyyəti.',
@@ -87,14 +87,14 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(lang, 'Tapşırıq və ya fənn...', 'Задание или предмет...', 'Assignment or subject...')}
-              className="pl-8 pr-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
+              className="pl-8 pr-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-44"
             />
           </div>
 
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+            className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
           >
             <option value="ALL">{tr(lang, 'Bütün fənlər', 'Все предметы', 'All subjects')}</option>
             {subjectOptions.map((sub) => (
@@ -107,7 +107,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'pending' | 'done')}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+            className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
           >
             <option value="ALL">{tr(lang, 'Hamısı', 'Все', 'All')} ({classHomeworks.length})</option>
             <option value="pending">{tr(lang, 'Gözləmədə', 'В ожидании', 'Pending')} ({pendingCount})</option>
@@ -118,20 +118,20 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-600 dark:text-slate-300">{tr(lang, 'Ümumi tapşırıq', 'Всего заданий', 'Total assignments')}</div>
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+          <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Ümumi tapşırıq', 'Всего заданий', 'Total assignments')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold mt-1">
             {classHomeworks.length}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-600 dark:text-slate-300">{tr(lang, 'Tamamlanıb', 'Выполнено', 'Completed')}</div>
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+          <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Tamamlanıb', 'Выполнено', 'Completed')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {completedCount}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-600 dark:text-slate-300">{tr(lang, 'Gözləmədə', 'В ожидании', 'Pending')}</div>
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+          <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Gözləmədə', 'В ожидании', 'Pending')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {pendingCount}
           </div>
@@ -141,7 +141,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
       {/* Homework List */}
       <div className="space-y-3">
         {filtered.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-8 text-center text-sm text-[#7A8296]">
             {tr(lang, 'Seçilmiş filtr üzrə ev tapşırığı tapılmadı.', 'Домашние задания по выбранному фильтру не найдены.', 'No homework assignments found for this filter.')}
           </div>
         ) : (
@@ -153,11 +153,11 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
             return (
               <div
                 key={hw.id}
-                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+                className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#7A8296]">
                       <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                         {localizeSubject(hw.subject, lang)}
                       </span>
@@ -168,17 +168,17 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                         {tr(lang, 'Son təhvil:', 'Срок сдачи:', 'Due:')} {hw.dueDate}
                       </span>
                     </div>
-                    <h3 className="font-display font-bold text-base text-[#111827] dark:text-white">
+                    <h3 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                       {hw.title}
                     </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                    <p className="text-sm text-[#7A8296] dark:text-slate-300">
                       {hw.description}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {sub?.grade !== null && sub?.grade !== undefined && (
-                      <span className="px-2.5 py-1.5 rounded-lg bg-blue-500/12 text-[#1D4ED8] dark:text-blue-300 font-mono font-bold text-xs">
+                      <span className="px-2.5 py-1.5 rounded-lg bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300 font-mono font-bold text-xs">
                         {tr(lang, 'Bal:', 'Балл:', 'Score:')} {sub.grade}/100
                       </span>
                     )}
@@ -207,7 +207,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                   </div>
                 </div>
                 {sub?.teacherFeedback && (
-                  <div className="rounded-lg bg-[#F9FAFB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs text-slate-600 dark:text-slate-300">
+                  <div className="rounded-lg bg-[#F7F8FC] dark:bg-slate-950 border border-[#E8ECF5] dark:border-[#28324A] px-3.5 py-2 text-xs text-[#7A8296] dark:text-slate-300">
                     <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                       {tr(lang, 'Müəllim rəyi:', 'Комментарий учителя:', 'Teacher feedback:')}{' '}
                     </span>

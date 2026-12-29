@@ -72,18 +72,18 @@ class RouteErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F9FAFB] dark:bg-gray-900 flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center space-y-4 shadow-sm">
-            <h2 className="font-display text-lg font-bold text-[#111827] dark:text-white">
+        <div className="min-h-screen bg-[#EBF0FA] dark:bg-[#0F172A] flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-3xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] p-6 text-center space-y-4 shadow-sm">
+            <h2 className="font-display text-lg font-bold text-[#1F2430] dark:text-white">
               Səhifə yüklənərkən müvəqqəti xəta yarandı
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-[#7A8296] dark:text-slate-400">
               Portal yeniləndiyi üçün səhifəni yenidən yükləməyiniz tövsiyə olunur.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-5 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-sm font-semibold hover:opacity-95 transition-opacity"
+              className="px-5 py-2.5 rounded-2xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-sm font-semibold transition-colors"
             >
               Səhifəni yenilə
             </button>
@@ -116,8 +116,8 @@ const CabinetLoadingFallback: React.FC = () => {
   const { t } = useSchool();
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-center space-y-3">
-      <div className="w-9 h-9 border-3 border-blue-200 dark:border-blue-900 border-t-[#2563EB] rounded-full animate-spin" />
-      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono tracking-wider">
+      <div className="w-9 h-9 border-3 border-[#ECEEFF] dark:border-[#28324A] border-t-[#5B6CF9] rounded-full animate-spin" />
+      <span className="text-xs font-semibold text-[#7A8296] dark:text-slate-400 font-mono tracking-wider">
         {t('loadingText')}
       </span>
     </div>
@@ -150,7 +150,7 @@ const PublicRouteView: React.FC<PublicRouteViewProps> = ({
   }, [location.pathname, page, sectionId]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9FAFB] dark:bg-gray-900 text-[#111827] dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#EBF0FA] dark:bg-[#0F172A] text-[#1F2430] dark:text-[#F8FAFC]">
       <Navbar
         activePage={page}
         activeSectionId={sectionId}

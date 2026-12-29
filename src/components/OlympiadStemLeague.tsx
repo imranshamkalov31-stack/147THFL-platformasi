@@ -196,11 +196,11 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
         <div>
           <div className="flex items-center gap-2.5">
             <Trophy className="w-6 h-6 text-amber-500 shrink-0" />
-            <h2 className="font-display text-2xl font-bold text-[#111827] dark:text-white">
+            <h2 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white">
               {t('leagueTitle')}
             </h2>
           </div>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300 mt-1">
             {t('leagueSubtitle')}
           </p>
         </div>
@@ -226,7 +226,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                 setShowStemForm((p) => !p);
                 setShowMedalForm(false);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] hover:opacity-95 text-white text-xs font-semibold transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] hover:opacity-95 text-white text-xs font-semibold transition-opacity"
             >
               <Rocket className="w-4 h-4" />
               <span>{t('leagueAddStem')}</span>
@@ -236,7 +236,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
             <button
               type="button"
               onClick={onOpenPortal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold text-[#5B6CF9] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
             >
               <span>{t('portalLogin')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -251,7 +251,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
           onSubmit={handleAddMedal}
           className="rounded-lg border border-amber-300/60 dark:border-amber-800/50 bg-amber-50/40 dark:bg-amber-950/20 p-5 space-y-4"
         >
-          <div className="font-display font-bold text-base text-[#111827] dark:text-white flex items-center gap-2">
+          <div className="font-display font-bold text-base text-[#1F2430] dark:text-white flex items-center gap-2">
             <Medal className="w-4 h-4 text-amber-500" />
             <span>{t('leagueAddMedal')}</span>
           </div>
@@ -259,7 +259,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
             <select
               value={effectiveOlyStudentId}
               onChange={(e) => setOlyStudentId(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm font-medium"
             >
               {students.map((st) => {
                 const cls = state.classes.find((c) => c.id === st.classId);
@@ -277,7 +277,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
               value={olySubject}
               onChange={(e) => setOlySubject(e.target.value)}
               placeholder={tr(lang, 'Fənn (məs: Fizika)', 'Предмет (напр. Физика)', 'Subject (e.g. Physics)')}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm"
             />
 
             <input
@@ -286,13 +286,13 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
               value={olyCompetition}
               onChange={(e) => setOlyCompetition(e.target.value)}
               placeholder={tr(lang, 'Olimpiada / müsabiqə adı', 'Название олимпиады / конкурса', 'Olympiad / competition name')}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm lg:col-span-2"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm lg:col-span-2"
             />
 
             <select
               value={olyMedal}
               onChange={(e) => setOlyMedal(e.target.value as OlympiadMedal)}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm font-semibold"
             >
               <option value="Qızıl">{localizeMedal('Qızıl', lang)} (50 {t('leaguePointsWord')})</option>
               <option value="Gümüş">{localizeMedal('Gümüş', lang)} (35 {t('leaguePointsWord')})</option>
@@ -306,13 +306,13 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
               value={olyMentor}
               onChange={(e) => setOlyMentor(e.target.value)}
               placeholder={tr(lang, 'Mentor müəllim', 'Учитель-наставник', 'Mentor teacher')}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm w-full sm:w-64"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm w-full sm:w-64"
             />
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowMedalForm(false)}
-                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                className="px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold"
               >
                 {t('cancelBtn')}
               </button>
@@ -333,7 +333,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
           onSubmit={handleAddStem}
           className="rounded-lg border border-blue-300/60 dark:border-blue-800/50 bg-blue-50/40 dark:bg-blue-950/20 p-5 space-y-4"
         >
-          <div className="font-display font-bold text-base text-[#111827] dark:text-white flex items-center gap-2">
+          <div className="font-display font-bold text-base text-[#1F2430] dark:text-white flex items-center gap-2">
             <Cpu className="w-4 h-4 text-[#2563EB]" />
             <span>{t('leagueAddStem')}</span>
           </div>
@@ -344,12 +344,12 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
               value={stemTitle}
               onChange={(e) => setStemTitle(e.target.value)}
               placeholder={tr(lang, 'Layihənin adı', 'Название проекта', 'Project title')}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm sm:col-span-2"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm sm:col-span-2"
             />
             <select
               value={stemCategory}
               onChange={(e) => setStemCategory(e.target.value as StemCategory)}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm font-medium"
             >
               <option value="Robototexnika">{localizeStemCategory('Robototexnika', lang)}</option>
               <option value="Proqramlaşdırma">{localizeStemCategory('Proqramlaşdırma', lang)}</option>
@@ -360,7 +360,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
               value={effectiveStemClassId}
               onChange={(e) => setStemClassId(e.target.value)}
               disabled={mode === 'student' && Boolean(currentUser?.classId)}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium disabled:opacity-70"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm font-medium disabled:opacity-70"
             >
               {state.classes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -375,21 +375,21 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
               value={stemTeam}
               onChange={(e) => setStemTeam(e.target.value)}
               placeholder={tr(lang, 'Komanda üzvləri', 'Участники команды', 'Team members')}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm"
             />
             <input
               type="text"
               value={stemMentor}
               onChange={(e) => setStemMentor(e.target.value)}
               placeholder={tr(lang, 'Mentor müəllim', 'Учитель-наставник', 'Mentor teacher')}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm"
             />
             {mode !== 'student' && (
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={stemStatus}
                   onChange={(e) => setStemStatus(e.target.value as StemProjectStatus)}
-                  className="px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+                  className="px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
                 >
                   <option value="Hazırlanır">{localizeStemStatus('Hazırlanır', lang)}</option>
                   <option value="Təqdimata hazır">{localizeStemStatus('Təqdimata hazır', lang)}</option>
@@ -402,7 +402,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                   value={stemScore}
                   onChange={(e) => setStemScore(e.target.value)}
                   placeholder={tr(lang, 'Bal', 'Балл', 'Score')}
-                  className="px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
+                  className="px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] font-mono text-xs"
                 />
               </div>
             )}
@@ -418,13 +418,13 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
               'Техническое описание проекта и решаемая задача...',
               'Technical summary and problem solved by the project...'
             )}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowStemForm(false)}
-              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+              className="px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold"
             >
               {t('cancelBtn')}
             </button>
@@ -441,16 +441,16 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
       {/* Main Grid: Class Leaderboard + Olympiad Medals */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Leaderboard */}
-        <div className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <h3 className="font-display font-bold text-base text-[#111827] dark:text-white flex items-center gap-2">
+        <div className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center justify-between">
+            <h3 className="font-display font-bold text-base text-[#1F2430] dark:text-white flex items-center gap-2">
               <Award className="w-4 h-4 text-[#2563EB]" />
               <span>{t('leagueLeaderboard')}</span>
             </h3>
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {classLeaderboard.length === 0 ? (
-              <div className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <div className="px-5 py-8 text-center text-sm text-[#7A8296] dark:text-slate-400">
                 {tr(
                   lang,
                   'Liqa cədvəli üzrə hələlik nəticə qeydə alınmayıb.',
@@ -473,25 +473,25 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                           ? 'bg-slate-400 text-white'
                           : idx === 2
                           ? 'bg-orange-500 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                          : 'bg-slate-100 dark:bg-slate-800 text-[#7A8296] dark:text-slate-300'
                       }`}
                     >
                       #{idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <div className="font-semibold text-sm text-[#111827] dark:text-white">
+                      <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
                         {row.className}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                      <div className="text-xs text-[#7A8296] dark:text-slate-400 font-mono tabular-nums">
                         {row.medalsCount} {tr(lang, 'medal', 'медаль', 'medal')} · {row.projectsCount} STEM
                       </div>
                     </div>
                   </div>
                   <div className="text-right font-mono tabular-nums">
-                    <div className="font-bold text-sm text-[#1D4ED8] dark:text-blue-400">
+                    <div className="font-bold text-sm text-[#5B6CF9] dark:text-blue-400">
                       {row.totalPoints} {t('leaguePointsWord')}
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-[#7A8296] dark:text-slate-400">
                       {row.olympiadPoints} + {row.stemPoints}
                     </div>
                   </div>
@@ -502,9 +502,9 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
         </div>
 
         {/* Olympiad Medals List */}
-        <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="font-display font-bold text-base text-[#111827] dark:text-white flex items-center gap-2">
+        <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-display font-bold text-base text-[#1F2430] dark:text-white flex items-center gap-2">
               <Medal className="w-4 h-4 text-amber-500" />
               <span>{t('leagueMedals')}</span>
             </h3>
@@ -517,7 +517,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                   className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                     medalFilter === m
                       ? 'bg-[#2563EB] text-white'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      : 'text-[#7A8296] dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {m === 'ALL' ? t('catAll') : localizeMedal(m, lang)}
@@ -528,7 +528,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {filteredOlympiads.length === 0 ? (
-              <div className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <div className="px-5 py-8 text-center text-sm text-[#7A8296] dark:text-slate-400">
                 {tr(
                   lang,
                   'Hələlik olimpiada medalı əlavə edilməyib.',
@@ -544,17 +544,17 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-sm text-[#111827] dark:text-white">
+                      <span className="font-semibold text-sm text-[#1F2430] dark:text-white">
                         {entry.studentName}
                       </span>
-                      <span className="text-xs font-mono text-slate-500">
+                      <span className="text-xs font-mono text-[#7A8296]">
                         {entry.className}
                       </span>
                       <span className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
                         {localizeSubject(entry.subject, lang)}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                    <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-0.5">
                       {entry.competition} · {tr(lang, 'Mentor', 'Наставник', 'Mentor')}: {entry.mentorTeacher}
                     </div>
                   </div>
@@ -579,12 +579,12 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
 
       {/* STEM & Robotics Showcase */}
       <div className="space-y-4">
-        <h3 className="font-display font-bold text-lg text-[#111827] dark:text-white flex items-center gap-2">
+        <h3 className="font-display font-bold text-lg text-[#1F2430] dark:text-white flex items-center gap-2">
           <FlaskConical className="w-5 h-5 text-emerald-500" />
           <span>{t('leagueStemProjects')}</span>
         </h3>
         {state.stemProjects.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-8 text-center text-sm text-[#7A8296] dark:text-slate-400">
             {tr(
               lang,
               'Hələlik STEM layihəsi əlavə edilməyib.',
@@ -597,7 +597,7 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
             {state.stemProjects.map((proj) => (
               <div
                 key={proj.id}
-                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4"
+                className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs mb-2">
@@ -612,14 +612,14 @@ export const OlympiadStemLeague: React.FC<OlympiadStemLeagueProps> = ({
                       {localizeStemStatus(proj.status, lang)}
                     </span>
                   </div>
-                  <h4 className="font-display font-bold text-base text-[#111827] dark:text-white">
+                  <h4 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                     {proj.title}
                   </h4>
-                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                  <p className="text-sm text-[#7A8296] dark:text-slate-300 mt-1.5 leading-relaxed">
                     {proj.summary}
                   </p>
                 </div>
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="pt-3 border-t border-slate-100 dark:border-[#28324A] flex flex-wrap items-center justify-between gap-2 text-xs text-[#7A8296] dark:text-slate-400">
                   <span>
                     {proj.teamMembers} · {tr(lang, 'Mentor', 'Наставник', 'Mentor')}: {proj.mentorName}
                   </span>

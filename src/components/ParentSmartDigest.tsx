@@ -160,11 +160,11 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
       {/* Header + Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2.5">
+          <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2.5">
             <Sparkles className="w-6 h-6 text-[#2563EB] shrink-0" />
             <span>{t('digestTitle')}</span>
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300 mt-1">
             {child.fullName} ({childClass?.name}) — {t('digestSubtitle')}
           </p>
         </div>
@@ -173,7 +173,7 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>{t('digestPrintBtn')}</span>
@@ -181,14 +181,14 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
           <button
             type="button"
             onClick={onOpenTranscript}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold text-[#5B6CF9] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <span>{t('transcriptBtn')}</span>
           </button>
           <button
             type="button"
             onClick={onOpenChat}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             <span>{t('tabParentChat')}</span>
@@ -198,12 +198,12 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
 
       {/* 4 Weekly Insight KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs font-medium text-slate-600 dark:text-slate-300">{t('previewGpa')}</div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#1D4ED8] dark:text-blue-400 mt-1.5">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+          <div className="text-xs font-medium text-[#7A8296] dark:text-slate-300">{t('previewGpa')}</div>
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1.5">
             {analysis.gpa > 0 ? analysis.gpa.toFixed(2) : '—'}
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
             {t('previewAttendance')}: <strong className="font-mono">{analysis.attendanceRate}%</strong>
           </div>
         </div>
@@ -213,7 +213,7 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
             <TrendingUp className="w-3.5 h-3.5" />
             <span>{t('digestStrongest')}</span>
           </div>
-          <div className="font-display font-bold text-lg text-[#111827] dark:text-white mt-1.5 truncate">
+          <div className="font-display font-bold text-lg text-[#1F2430] dark:text-white mt-1.5 truncate">
             {analysis.strongest ? localizeSubject(analysis.strongest.subject, lang) : '—'}
           </div>
           <div className="font-mono tabular-nums text-xs text-emerald-700 dark:text-emerald-300 mt-1 font-semibold">
@@ -225,7 +225,7 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
           <div className="text-xs font-semibold text-amber-700 dark:text-amber-400">
             {t('digestFocus')}
           </div>
-          <div className="font-display font-bold text-lg text-[#111827] dark:text-white mt-1.5 truncate">
+          <div className="font-display font-bold text-lg text-[#1F2430] dark:text-white mt-1.5 truncate">
             {analysis.focusSubject ? localizeSubject(analysis.focusSubject.subject, lang) : '—'}
           </div>
           <div className="font-mono tabular-nums text-xs text-amber-700 dark:text-amber-300 mt-1 font-semibold">
@@ -233,12 +233,12 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs font-medium text-slate-600 dark:text-slate-300">{t('digestPendingHw')}</div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#111827] dark:text-white mt-1.5">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+          <div className="text-xs font-medium text-[#7A8296] dark:text-slate-300">{t('digestPendingHw')}</div>
+          <div className="font-mono tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-1.5">
             {analysis.pendingHomeworks.length}
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+          <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1 truncate">
             {analysis.exams[0]
               ? `${analysis.exams[0].type}: ${localizeSubject(analysis.exams[0].subject, lang)}`
               : '—'}
@@ -248,8 +248,8 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
 
       {/* Home Support Plan + Subject Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-          <h2 className="font-display font-bold text-lg text-[#111827] dark:text-white flex items-center gap-2">
+        <div className="lg:col-span-6 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
+          <h2 className="font-display font-bold text-lg text-[#1F2430] dark:text-white flex items-center gap-2">
             <BookOpenCheck className="w-5 h-5 text-[#2563EB]" />
             <span>{t('digestHomeTipTitle')}</span>
           </h2>
@@ -257,7 +257,7 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
             {analysis.guidanceBullets.map((tip, idx) => (
               <li
                 key={idx}
-                className="rounded-lg bg-[#F9FAFB] dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 p-3.5 text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2.5 leading-relaxed"
+                className="rounded-lg bg-[#F7F8FC] dark:bg-slate-950 border border-[#E8ECF5]/80 dark:border-[#28324A] p-3.5 text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2.5 leading-relaxed"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                 <span>{tip}</span>
@@ -266,8 +266,8 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
           </ul>
 
           {analysis.pendingHomeworks.length > 0 && (
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-              <div className="text-xs font-bold tracking-wide text-slate-500">
+            <div className="pt-2 border-t border-slate-100 dark:border-[#28324A] space-y-2">
+              <div className="text-xs font-bold tracking-wide text-[#7A8296]">
                 {t('digestPendingHw')}
               </div>
               {analysis.pendingHomeworks.slice(0, 3).map((hw) => (
@@ -278,21 +278,21 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
                   <span className="truncate font-medium">
                     {localizeSubject(hw.subject, lang)} — {hw.title}
                   </span>
-                  <span className="font-mono text-slate-500 shrink-0">{hw.dueDate}</span>
+                  <span className="font-mono text-[#7A8296] shrink-0">{hw.dueDate}</span>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-6 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-          <h2 className="font-display font-bold text-lg text-[#111827] dark:text-white flex items-center gap-2">
+        <div className="lg:col-span-6 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
+          <h2 className="font-display font-bold text-lg text-[#1F2430] dark:text-white flex items-center gap-2">
             <CalendarClock className="w-5 h-5 text-amber-500" />
             <span>{t('digestUpcomingExams')}</span>
           </h2>
 
           {analysis.exams.length === 0 ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#7A8296]">
               {tr(lang, 'Planlaşdırılmış imtahan yoxdur.', 'Запланированных экзаменов нет.', 'No upcoming exams scheduled.')}
             </p>
           ) : (
@@ -302,16 +302,16 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
                 return (
                   <div
                     key={ex.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 flex items-center justify-between gap-3"
+                    className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-4 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
                         {ex.type} · {localizeSubject(ex.subject, lang)}
                       </div>
-                      <div className="font-semibold text-sm text-[#111827] dark:text-white truncate mt-0.5">
+                      <div className="font-semibold text-sm text-[#1F2430] dark:text-white truncate mt-0.5">
                         {ex.title}
                       </div>
-                      <div className="text-xs text-slate-500 font-mono mt-0.5">
+                      <div className="text-xs text-[#7A8296] font-mono mt-0.5">
                         {ex.date} · {ex.time} · {t('roomLabel')} {ex.room}
                       </div>
                     </div>

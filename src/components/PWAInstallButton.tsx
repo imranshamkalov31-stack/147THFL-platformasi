@@ -61,7 +61,7 @@ export const PWAInstallButton: React.FC = () => {
         type="button"
         onClick={handleInstall}
         title={tr(lang, 'Tətbiqi quraşdır', 'Установить приложение', 'Install app')}
-        className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 text-xs font-semibold hover:bg-[#1D4ED8] hover:text-white dark:hover:bg-[#2563EB] dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+        className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/50 text-[#5B6CF9] dark:text-blue-300 text-xs font-semibold hover:bg-[#5B6CF9] hover:text-white dark:hover:bg-[#2563EB] dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span>{tr(lang, 'Tətbiqi yüklə', 'Установить', 'Install App')}</span>
@@ -76,7 +76,7 @@ export const PWAInstallButton: React.FC = () => {
           type="button"
           onClick={() => setShowIOSGuide(true)}
           title={tr(lang, 'Ana ekrana əlavə et', 'Добавить на экран «Домой»', 'Add to Home Screen')}
-          className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline">
@@ -90,22 +90,22 @@ export const PWAInstallButton: React.FC = () => {
             onClick={() => setShowIOSGuide(false)}
           >
             <div
-              className="w-full max-w-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl space-y-3"
+              className="w-full max-w-sm rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 shadow-xl space-y-3"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-[#111827] dark:text-white">
+                <h3 className="font-display text-base font-bold text-[#1F2430] dark:text-white">
                   {tr(lang, 'iPhone / iPad üçün quraşdırma', 'Установка на iPhone / iPad', 'Install on iPhone / iPad')}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="p-1 rounded-lg text-slate-400 hover:text-[#7A8296] dark:hover:text-slate-200"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-[#7A8296] dark:text-slate-300 leading-relaxed">
                 {tr(
                   lang,
                   '1. Safari alt panelində Paylaş (Share) düyməsinə toxunun.\n2. Aşağı sürüşdürüb «Ana ekrana əlavə et» (Add to Home Screen) seçin.',
@@ -113,7 +113,7 @@ export const PWAInstallButton: React.FC = () => {
                   '1. Tap the Share button in the Safari toolbar.\n2. Scroll down and tap Add to Home Screen.'
                 )}
               </p>
-              <div className="flex items-center gap-2 text-xs text-[#1D4ED8] dark:text-blue-400 font-medium">
+              <div className="flex items-center gap-2 text-xs text-[#5B6CF9] dark:text-blue-400 font-medium">
                 <Share className="w-4 h-4 shrink-0" />
                 <span>147 THFL Elektron Məktəb Portalı</span>
               </div>

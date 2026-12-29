@@ -43,13 +43,13 @@ export const TeacherScheduleAndSubs: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
             <Calendar className="w-6 h-6 text-[#2563EB]" />
             <span>
               {tr(lang, 'Şəxsi dərs cədvəlim və əvəzetmələr', 'Моё расписание и замены', 'My timetable & substitutions')}
             </span>
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {tr(
               lang,
               `Həftəlik dərs saatlarınız (${mySlots.length} saat) və əvəzetmələr.`,
@@ -66,14 +66,14 @@ export const TeacherScheduleAndSubs: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={tr(lang, 'Sinif və ya fənn axtar...', 'Поиск класса или предмета...', 'Search class or subject...')}
-            className="pl-8 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-48"
+            className="pl-8 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-48"
           />
         </div>
       </div>
 
       {/* Substitutions Involving Current Teacher */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold text-base">
+      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center gap-2 font-display font-bold text-base">
           <ArrowRightLeft className="w-4 h-4 text-[#2563EB]" />
           <span>
             {tr(lang, 'Mənə aid əvəzetmələr', 'Мои замены', 'My substitutions')} ({mySubstitutions.length})
@@ -81,7 +81,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
         </div>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {mySubstitutions.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-500">
+            <div className="p-6 text-center text-xs text-[#7A8296]">
               {tr(lang, 'Hazırda sizə aid əvəzetmə qeydi yoxdur.', 'На данный момент для вас замен нет.', 'No substitutions assigned to you right now.')}
             </div>
           ) : (
@@ -105,11 +105,11 @@ export const TeacherScheduleAndSubs: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+                    <div className="text-xs text-[#7A8296] font-mono tabular-nums mt-0.5">
                       {sub.date} · {sub.period}{tr(lang, '-ci dərs', '-й урок', 'th period')} · {clsName} · {localizeSubject(sub.subject, lang)}
                     </div>
                     {sub.note && (
-                      <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                      <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-0.5">
                         {tr(lang, 'Qeyd:', 'Примечание:', 'Note:')} {sub.note}
                       </div>
                     )}
@@ -144,17 +144,17 @@ export const TeacherScheduleAndSubs: React.FC = () => {
           return (
             <div
               key={day}
-              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+              className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden"
             >
-              <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between">
+              <div className="px-5 py-3.5 border-b border-slate-100 dark:border-[#28324A] bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between">
                 <span className="font-display font-bold">{localizeDay(day, lang)}</span>
-                <span className="font-mono text-xs text-slate-500">
+                <span className="font-mono text-xs text-[#7A8296]">
                   {daySlots.length} {tr(lang, 'dərs', 'ур.', 'lessons')}
                 </span>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {daySlots.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                  <div className="p-6 text-center text-xs text-[#7A8296] dark:text-slate-400">
                     {tr(lang, 'Dərs yoxdur', 'Уроков нет', 'No lessons')}
                   </div>
                 ) : (
@@ -175,12 +175,12 @@ export const TeacherScheduleAndSubs: React.FC = () => {
                             <div className="font-semibold text-sm truncate">
                               {clsName} · {localizeSubject(slot.subject, lang)}
                             </div>
-                            <div className="text-xs text-slate-500 font-mono">
+                            <div className="text-xs text-[#7A8296] font-mono">
                               {tr(lang, 'Otaq', 'Каб.', 'Room')} {slot.room}
                             </div>
                           </div>
                         </div>
-                        <span className="font-mono tabular-nums text-xs text-slate-500 shrink-0">
+                        <span className="font-mono tabular-nums text-xs text-[#7A8296] shrink-0">
                           {bell ? `${bell.start}–${bell.end}` : ''}
                         </span>
                       </div>

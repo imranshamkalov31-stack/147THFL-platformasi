@@ -123,12 +123,12 @@ export const FeedbackWidget: React.FC = () => {
           aria-labelledby="feedback-modal-title"
         >
           <div
-            className="w-full max-w-lg rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg overflow-hidden"
+            className="w-full max-w-lg rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] shadow-lg overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-200 dark:border-gray-600">
+            <div className="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-[#E8ECF5] dark:border-gray-600">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[#ECEEFF] text-[#5B6CF9] dark:bg-blue-900 dark:text-blue-300 flex items-center justify-center shrink-0">
                   <MessageSquarePlus className="w-4 h-4" />
                 </div>
                 <div>
@@ -155,14 +155,14 @@ export const FeedbackWidget: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="p-4 md:p-5 space-y-4">
               {currentUser ? (
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-xs">
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-[#E8ECF5] dark:border-gray-600 text-xs">
                   <span className="text-gray-500 dark:text-gray-300">
                     {t('feedbackSendingAs')}:{' '}
                     <strong className="text-gray-900 dark:text-white font-semibold">
                       {currentUser.fullName}
                     </strong>
                   </span>
-                  <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded-sm dark:bg-blue-900 dark:text-blue-300">
+                  <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded-2xl dark:bg-blue-900 dark:text-blue-300">
                     {getRoleLabel(currentUser.role)}
                   </span>
                 </div>
@@ -252,12 +252,12 @@ export const FeedbackWidget: React.FC = () => {
                 </p>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-200 dark:border-gray-600">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8ECF5] dark:border-gray-600">
                 <button
                   type="button"
                   onClick={handleClose}
                   disabled={submitting}
-                  className="py-2.5 px-5 text-sm font-medium text-gray-900 focus:outline-none bg-white rounded-lg border border-gray-200 hover:bg-gray-100 hover:text-blue-700 focus:z-10 focus:ring-4 focus:ring-gray-100 dark:focus:ring-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600 dark:hover:text-white dark:hover:bg-gray-700 disabled:opacity-50"
+                  className="py-2.5 px-5 text-sm font-medium text-gray-900 focus:outline-none bg-white rounded-lg border border-[#E8ECF5] hover:bg-gray-100 hover:text-blue-700 focus:z-10 focus:ring-4 focus:ring-gray-100 dark:focus:ring-gray-700 dark:bg-[#1E273B] dark:text-gray-400 dark:border-gray-600 dark:hover:text-white dark:hover:bg-gray-700 disabled:opacity-50"
                 >
                   {t('cancelBtn')}
                 </button>

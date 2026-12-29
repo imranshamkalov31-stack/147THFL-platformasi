@@ -6,7 +6,6 @@ import {
   GraduationCap,
   Menu,
   Moon,
-  Search,
   ShieldCheck,
   Sun,
   Users,
@@ -36,7 +35,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { theme, toggleTheme, currentUser, lang, setLang, t } = useSchool();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [headerQuery, setHeaderQuery] = useState('');
 
   const navItems: { label: string; page: PublicPage; sectionId?: string }[] = [
     { label: t('navHome'), page: 'home', sectionId: 'hero' },
@@ -44,7 +42,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: t('navTimetable'), page: 'timetable' },
     { label: t('navHonors'), page: 'home', sectionId: 'honors' },
     { label: t('navAbout'), page: 'home', sectionId: 'about' },
-    { label: t('footerContact'), page: 'home', sectionId: 'contact' },
   ];
 
   const handleLinkClick = (
@@ -59,20 +56,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     onNavigatePage(item.page, item.sectionId);
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onNavigatePage('home', 'news');
-    const q = headerQuery.trim();
-    if (q) {
-      window.setTimeout(() => {
-        const el = document.getElementById('news-search-input') as HTMLInputElement | null;
-        if (el) {
-          el.focus();
-        }
-      }, 150);
-    }
-  };
-
   const portalHref = currentUser
     ? getCabinetUrl(currentUser.role)
     : PUBLIC_PATHS.login;
@@ -80,189 +63,36 @@ export const Navbar: React.FC<NavbarProps> = ({
   const langs: AppLanguage[] = ['az', 'ru', 'en'];
 
   return (
-    <header className="no-print sticky top-0 z-40 w-full bg-[#102A5C] text-white shadow-md">
-      {/* Upper Brand & Utility Tier (inspired by Reference 1) */}
-      <div className="border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link
-            to={PUBLIC_PATHS.home}
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-              e.preventDefault();
-              onNavigatePage('home', 'hero');
-            }}
-            className="flex items-center gap-3 shrink-0 focus:outline-none"
-          >
-            <SchoolEmblem size="sm" />
-            <div className="leading-none">
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-display text-2xl font-extrabold tracking-tight text-white">
-                  147
-                </span>
-                <span className="font-display text-sm font-bold tracking-wider text-[#FACC15]">
-                  THFL
-                </span>
-              </div>
-              <div className="hidden sm:block text-[10px] font-medium uppercase tracking-[0.12em] text-blue-100/85 mt-1">
-                {tr(
-                  lang,
-                  'Texniki-Humanitar Fənlər Liseyi',
-                  'Лицей технических и гуманитарных наук',
-                  'Technical & Humanitarian Lyceum'
-                )}
-              </div>
+    <header className="no-print sticky top-0 z-50 w-full px-3 sm:px-6 pt-3">
+      <nav className="max-w-[1380px] w-full mx-auto px-4 sm:px-6 h-[68px] flex items-center justify-between gap-4 rounded-3xl bg-white/95 dark:bg-[#182032]/95 backdrop-blur-md border border-[#EEF0F6] dark:border-[#28324A] shadow-[0_14px_40px_-24px_rgba(30,41,59,0.16)]">
+        {/* Left: Emblem & Brand */}
+        <Link
+          to={PUBLIC_PATHS.home}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onNavigatePage('home', 'hero');
+          }}
+          className="flex items-center gap-3 shrink-0 focus:outline-none"
+        >
+          <SchoolEmblem size="sm" />
+          <div className="leading-tight">
+            <div className="font-display text-base font-extrabold text-[#1F2430] dark:text-white whitespace-nowrap">
+              147 THFL
             </div>
-          </Link>
-
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Language Switcher */}
-            <div
-              role="group"
-              aria-label="Language"
-              className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide"
-            >
-              {langs.map((code, idx) => (
-                <React.Fragment key={code}>
-                  {idx > 0 && <span className="text-white/30">|</span>}
-                  <button
-                    type="button"
-                    onClick={() => setLang(code)}
-                    className={`px-1.5 py-0.5 rounded-xs transition-colors ${
-                      lang === code
-                        ? 'text-[#FACC15]'
-                        : 'text-blue-100/80 hover:text-white'
-                    }`}
-                  >
-                    {code}
-                  </button>
-                </React.Fragment>
-              ))}
+            <div className="hidden sm:block text-[11px] font-medium text-[#7A8296] dark:text-slate-400 whitespace-nowrap">
+              {tr(
+                lang,
+                'Texniki-Humanitar Fənlər Liseyi',
+                'Лицей технических и гуманитарных наук',
+                'Technical & Humanitarian Lyceum'
+              )}
             </div>
-
-            {/* Subtle Search Box */}
-            <form onSubmit={handleSearchSubmit} className="hidden md:flex relative">
-              <input
-                type="text"
-                value={headerQuery}
-                onChange={(e) => setHeaderQuery(e.target.value)}
-                placeholder={tr(lang, 'Axtar...', 'Поиск...', 'Search...')}
-                className="w-44 lg:w-52 pl-3 pr-8 py-1.5 rounded-xs bg-[#0A1E44] border border-white/20 text-xs text-white placeholder:text-blue-200/60 focus:outline-none focus:border-[#FACC15] transition-colors"
-              />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-200/80 hover:text-white"
-              >
-                <Search className="w-3.5 h-3.5" />
-              </button>
-            </form>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
-              className="p-2 rounded-xs text-blue-100 hover:text-white hover:bg-white/10 transition-colors"
-            >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
-
-            <div className="hidden sm:block">
-              <PWAInstallButton />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setMobileOpen((p) => !p)}
-              aria-label="Toggle menu"
-              className="md:hidden p-2 rounded-xs text-blue-100 hover:text-white hover:bg-white/10"
-            >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
-        </div>
-      </div>
+        </Link>
 
-      {/* Lower Navigation Tier */}
-      <div className="hidden md:block bg-[#0B214A]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-4">
-          <nav className="flex items-center gap-1 lg:gap-2 h-full">
-            {navItems.map((item) => {
-              const targetPath = getPublicPath(item.page, item.sectionId);
-              const isActive =
-                item.page === 'timetable'
-                  ? activePage === 'timetable'
-                  : activePage === 'home' && (activeSectionId || 'hero') === item.sectionId;
-              return (
-                <Link
-                  key={item.label}
-                  to={targetPath}
-                  onClick={(e) => handleLinkClick(e, item)}
-                  className={`h-full inline-flex items-center px-3 text-xs lg:text-[13px] font-medium whitespace-nowrap border-b-2 transition-colors ${
-                    isActive
-                      ? 'text-white border-[#FACC15]'
-                      : 'text-blue-100/90 border-transparent hover:text-white hover:border-white/40'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {currentUser ? (
-            <Link
-              to={portalHref}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                e.preventDefault();
-                onOpenPortal();
-              }}
-              className="h-full inline-flex items-center gap-2 px-4 bg-[#2E7D5B] hover:bg-[#25684B] text-white text-xs font-semibold whitespace-nowrap transition-colors"
-            >
-              {currentUser.role === 'admin' && <ShieldCheck className="w-3.5 h-3.5" />}
-              {currentUser.role === 'teacher' && <BookOpenCheck className="w-3.5 h-3.5" />}
-              {currentUser.role === 'student' && <GraduationCap className="w-3.5 h-3.5" />}
-              {currentUser.role === 'parent' && <Users className="w-3.5 h-3.5" />}
-              <span className="max-w-[140px] truncate">{currentUser.fullName}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          ) : (
-            <Link
-              to={portalHref}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                e.preventDefault();
-                onOpenPortal();
-              }}
-              className="h-full inline-flex items-center gap-1.5 px-5 bg-[#3B8263] hover:bg-[#2F6B51] text-white text-xs font-semibold tracking-wide whitespace-nowrap transition-colors"
-            >
-              <span>{t('portalLogin')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* Mobile Dropdown */}
-      {mobileOpen && (
-        <div className="md:hidden bg-[#0B214A] border-t border-white/10 px-4 py-3 space-y-2">
-          <div className="flex items-center gap-1.5 pb-2">
-            {langs.map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                className={`flex-1 py-1.5 rounded-xs text-xs font-semibold uppercase border transition-colors ${
-                  lang === code
-                    ? 'bg-[#FACC15] border-[#FACC15] text-[#0F172A]'
-                    : 'border-white/20 text-blue-100'
-                }`}
-              >
-                {code.toUpperCase()}
-              </button>
-            ))}
-          </div>
-
+        {/* Center: Soft Navigation Pills */}
+        <div className="hidden lg:flex items-center gap-1">
           {navItems.map((item) => {
             const targetPath = getPublicPath(item.page, item.sectionId);
             const isActive =
@@ -274,16 +104,133 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={item.label}
                 to={targetPath}
                 onClick={(e) => handleLinkClick(e, item)}
-                className={`block w-full text-left px-3 py-2 rounded-xs text-sm font-medium transition-colors ${
+                className={`px-3.5 py-2 rounded-2xl text-sm font-semibold whitespace-nowrap transition-colors ${
                   isActive
-                    ? 'bg-white/15 text-[#FACC15]'
-                    : 'text-blue-100 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/20 dark:text-indigo-200'
+                    : 'text-[#636B82] hover:bg-[#F7F8FC] hover:text-[#1F2430] dark:text-slate-300 dark:hover:bg-[#1E273B] dark:hover:text-white'
                 }`}
               >
                 {item.label}
               </Link>
             );
           })}
+        </div>
+
+        {/* Right: Utilities & Primary Soft CTA */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div
+            role="group"
+            aria-label="Language"
+            className="hidden sm:inline-flex items-center p-1 rounded-2xl bg-[#F7F8FC] dark:bg-[#151C2C] border border-[#E8ECF5] dark:border-[#28324A]"
+          >
+            {langs.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase transition-colors ${
+                  lang === code
+                    ? 'bg-white text-[#5B6CF9] shadow-xs dark:bg-[#222A42] dark:text-indigo-200'
+                    : 'text-[#7A8296] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
+            className="h-10 w-10 inline-flex items-center justify-center rounded-2xl border border-[#E8ECF5] bg-[#F7F8FC] text-[#5B6478] hover:text-[#5B6CF9] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 transition-colors"
+          >
+            {theme === 'light' ? <Moon className="size-4" /> : <Sun className="size-4" />}
+          </button>
+
+          <div className="hidden sm:block">
+            <PWAInstallButton />
+          </div>
+
+          <Link
+            to={portalHref}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onOpenPortal();
+            }}
+            className="hidden sm:inline-flex items-center gap-x-2 bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-sm font-semibold rounded-2xl px-4 py-2.5 whitespace-nowrap shadow-[0_10px_24px_-10px_rgba(91,108,249,0.7)] transition-colors"
+          >
+            {currentUser ? (
+              <>
+                {currentUser.role === 'admin' && <ShieldCheck className="size-4" />}
+                {currentUser.role === 'teacher' && <BookOpenCheck className="size-4" />}
+                {currentUser.role === 'student' && <GraduationCap className="size-4" />}
+                {currentUser.role === 'parent' && <Users className="size-4" />}
+                <span className="max-w-[130px] truncate">{currentUser.fullName}</span>
+              </>
+            ) : (
+              <>
+                <span>{t('portalLogin')}</span>
+                <ArrowRight className="size-4" />
+              </>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((p) => !p)}
+            aria-label="Toggle menu"
+            className="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-2xl border border-[#E8ECF5] bg-[#F7F8FC] text-[#1F2430] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-white"
+          >
+            {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Dropdown */}
+      {mobileOpen && (
+        <div className="lg:hidden max-w-[1380px] mx-auto mt-2 rounded-3xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] px-4 py-4 space-y-3 shadow-lg">
+          <div className="flex items-center gap-1.5">
+            {langs.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                className={`flex-1 py-1.5 rounded-xl text-xs font-bold uppercase transition-colors ${
+                  lang === code
+                    ? 'bg-[#5B6CF9] text-white'
+                    : 'bg-[#F7F8FC] text-[#7A8296] dark:bg-[#1E273B] dark:text-slate-300'
+                }`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col space-y-1">
+            {navItems.map((item) => {
+              const targetPath = getPublicPath(item.page, item.sectionId);
+              const isActive =
+                item.page === 'timetable'
+                  ? activePage === 'timetable'
+                  : activePage === 'home' && (activeSectionId || 'hero') === item.sectionId;
+              return (
+                <Link
+                  key={item.label}
+                  to={targetPath}
+                  onClick={(e) => handleLinkClick(e, item)}
+                  className={`px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/20 dark:text-indigo-200'
+                      : 'text-[#636B82] hover:bg-[#F7F8FC] dark:text-slate-300 dark:hover:bg-[#1E273B]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
 
           <Link
             to={portalHref}
@@ -293,10 +240,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               onOpenPortal();
             }}
-            className="w-full mt-2 px-4 py-2.5 rounded-xs bg-[#3B8263] hover:bg-[#2F6B51] text-white text-sm font-semibold text-center flex items-center justify-center gap-2"
+            className="w-full py-2.5 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-semibold rounded-2xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white"
           >
             <span>{currentUser ? t('portalGo') : t('portalLogin')}</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="size-4" />
           </Link>
         </div>
       )}

@@ -1,70 +1,81 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Official Flowbite Admin Dashboard Tailwind v4 Theme */
+/* Soft Airy Academy LMS Theme Tokens */
 @theme {
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
-  --color-primary-950: #172554;
+  --color-academy-bg: #ebf0fa;
+  --color-academy-surface: #ffffff;
+  --color-academy-ink: #1f2430;
+  --color-academy-muted: #7a8296;
+  --color-academy-primary: #5b6cf9;
+  --color-academy-primary-dark: #4656e8;
+  --color-academy-primary-soft: #eceeff;
+  --color-academy-peach: #fff0e1;
+  --color-academy-peach-strong: #f59e0b;
+  --color-academy-sky: #e8f3fe;
+  --color-academy-sky-strong: #3b82f6;
+  --color-academy-mint: #e6f7f0;
+  --color-academy-mint-strong: #10b981;
+  --color-academy-line: #eef0f6;
 
-  /* Align slate tokens cleanly with Flowbite's official gray palette */
-  --color-slate-50: #f9fafb;
-  --color-slate-100: #f3f4f6;
-  --color-slate-200: #e5e7eb;
-  --color-slate-300: #d1d5db;
-  --color-slate-400: #9ca3af;
-  --color-slate-500: #6b7280;
-  --color-slate-600: #4b5563;
-  --color-slate-700: #374151;
-  --color-slate-800: #1f2937;
-  --color-slate-900: #111827;
-  --color-slate-950: #030712;
+  /* Align primary & slate utility palettes to the airy cool-indigo Academy theme */
+  --color-primary-50: #eceeff;
+  --color-primary-100: #dfe3ff;
+  --color-primary-200: #c5cdff;
+  --color-primary-300: #a0adff;
+  --color-primary-400: #7888ff;
+  --color-primary-500: #5b6cf9;
+  --color-primary-600: #4656e8;
+  --color-primary-700: #3846cf;
+  --color-primary-800: #2f3aa7;
+  --color-primary-900: #293384;
+  --color-primary-950: #1a1f52;
+
+  --color-slate-50: #f7f8fc;
+  --color-slate-100: #eef1f8;
+  --color-slate-200: #e3e7f1;
+  --color-slate-300: #cfd6e4;
+  --color-slate-400: #9aa3b8;
+  --color-slate-500: #7a8296;
+  --color-slate-600: #545d73;
+  --color-slate-700: #3a4256;
+  --color-slate-800: #222a3d;
+  --color-slate-900: #182032;
+  --color-slate-950: #0f172a;
 }
 
 @layer base {
   :root {
-    --font-display: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    --fb-bg: #f9fafb;
-    --fb-surface: #ffffff;
-    --fb-border: #e5e7eb;
-    --fb-primary: #1d4ed8;
-    --fb-primary-hover: #1e40af;
-    --fb-text: #111827;
-    --fb-muted: #6b7280;
+    --app-bg: #ebf0fa;
+    --app-surface: #ffffff;
+    --app-border: #eef0f6;
+    --app-text: #1f2430;
+    --app-muted: #7a8296;
   }
 
   html.dark {
-    --fb-bg: #111827;
-    --fb-surface: #1f2937;
-    --fb-border: #374151;
-    --fb-primary: #2563eb;
-    --fb-primary-hover: #1d4ed8;
-    --fb-text: #ffffff;
-    --fb-muted: #9ca3af;
+    --app-bg: #0f172a;
+    --app-surface: #182032;
+    --app-border: #28324a;
+    --app-text: #f8fafc;
+    --app-muted: #9aa3b8;
   }
 
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    background-color: var(--fb-bg);
-    color: var(--fb-text);
+    background-color: var(--app-bg);
+    color: var(--app-text);
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--fb-bg);
-    color: var(--fb-text);
+    background-color: var(--app-bg);
+    color: var(--app-text);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -100,109 +111,130 @@
   }
 }
 
-/* Official Flowbite Reusable Component Helpers */
-.fb-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-}
-
-html.dark .fb-card {
-  background-color: #1f2937;
-  border-color: #374151;
-}
-
-.fb-btn-primary {
-  background-color: #1d4ed8;
-  color: #ffffff;
-  border-radius: 0.5rem;
-  font-weight: 500;
-  transition: background-color 150ms ease, box-shadow 150ms ease;
-}
-.fb-btn-primary:hover {
-  background-color: #1e40af;
-}
-.fb-btn-primary:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 4px rgb(147 197 253 / 0.7);
-}
-html.dark .fb-btn-primary {
-  background-color: #2563eb;
-}
-html.dark .fb-btn-primary:hover {
-  background-color: #1d4ed8;
-}
-html.dark .fb-btn-primary:focus-visible {
-  box-shadow: 0 0 0 4px rgb(30 64 175 / 0.7);
-}
-
-/* Authentication Input Styling (clean light/dark surfaces + autofill override) */
+/* Soft Academy Authentication Input Styling (light + dark mode, autofill safe) */
 .login-clean-input {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: transparent !important;
+  background-color: #f6f8fc !important;
+  color: #1f2430 !important;
+  border: 1px solid #e3e7f1 !important;
+  border-radius: 1rem !important;
   color-scheme: light !important;
+}
+.login-clean-input::placeholder {
+  color: #9aa3b8 !important;
 }
 .login-clean-input:focus {
   background-color: #ffffff !important;
-  border-color: #facc15 !important;
-  box-shadow: 0 0 0 3px rgb(250 204 21 / 0.35) !important;
+  border-color: #5b6cf9 !important;
+  box-shadow: 0 0 0 4px rgb(91 108 249 / 0.14) !important;
   outline: none !important;
 }
 .login-clean-input:-webkit-autofill,
 .login-clean-input:-webkit-autofill:hover,
 .login-clean-input:-webkit-autofill:focus,
 .login-clean-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #0f172a !important;
-  caret-color: #0f172a !important;
+  -webkit-box-shadow: 0 0 0 1000px #f6f8fc inset !important;
+  -webkit-text-fill-color: #1f2430 !important;
+  caret-color: #1f2430 !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
 html.dark .login-clean-input {
-  background-color: #0b1220 !important;
+  background-color: #0f172a !important;
   color: #f8fafc !important;
-  border-color: rgba(147, 197, 253, 0.28) !important;
+  border-color: #28324a !important;
   color-scheme: dark !important;
 }
 html.dark .login-clean-input::placeholder {
-  color: #94a3b8 !important;
+  color: #64748b !important;
 }
 html.dark .login-clean-input:focus {
-  background-color: #0b1220 !important;
-  border-color: #facc15 !important;
-  box-shadow: 0 0 0 3px rgb(250 204 21 / 0.28) !important;
+  background-color: #0f172a !important;
+  border-color: #7888ff !important;
+  box-shadow: 0 0 0 4px rgb(91 108 249 / 0.24) !important;
   outline: none !important;
 }
 html.dark .login-clean-input:-webkit-autofill,
 html.dark .login-clean-input:-webkit-autofill:hover,
 html.dark .login-clean-input:-webkit-autofill:focus,
 html.dark .login-clean-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #0b1220 inset !important;
+  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
   -webkit-text-fill-color: #f8fafc !important;
   caret-color: #f8fafc !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Flowbite subtle scrollbars */
+/* Soft Rounded Academy Cards & Tables inside Dashboard */
+.academy-shell main .rounded-sm:not(#printable-transcript-sheet *):not(input):not(button),
+.academy-shell main .rounded-md:not(#printable-transcript-sheet *):not(input):not(button) {
+  border-radius: 1rem;
+}
+
+.academy-shell main table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.academy-shell main table thead,
+.academy-shell main table thead tr {
+  background-color: transparent !important;
+}
+
+.academy-shell main table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #9aa3b8;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid #eef0f6;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.academy-shell main table tbody tr {
+  border-bottom: 1px solid #f4f5fa;
+  transition: background-color 150ms ease;
+}
+
+.academy-shell main table tbody tr:hover {
+  background-color: #f8f9fe;
+}
+
+.academy-shell main table tbody td {
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+}
+
+html.dark .academy-shell main table thead th {
+  color: #7e89a6;
+  border-bottom-color: #28324a;
+}
+
+html.dark .academy-shell main table tbody tr {
+  border-bottom-color: #232c42;
+}
+
+html.dark .academy-shell main table tbody tr:hover {
+  background-color: rgba(91, 108, 249, 0.07);
+}
+
+/* Subtle clean scrollbars */
 :root,
 html:not(.dark),
 html:not(.dark) * {
   scrollbar-width: thin;
-  scrollbar-color: #d1d5db transparent;
+  scrollbar-color: #d7dced transparent;
 }
 
 html.dark,
 html.dark * {
   color-scheme: dark;
   scrollbar-width: thin;
-  scrollbar-color: #4b5563 transparent;
+  scrollbar-color: #33405c transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 *::-webkit-scrollbar-track {
@@ -210,50 +242,26 @@ html.dark * {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #d1d5db;
+  background: #d7dced;
   border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: #b5bed8;
 }
 
 html.dark *::-webkit-scrollbar-thumb {
-  background: #4b5563;
+  background: #33405c;
   border-radius: 9999px;
 }
 
 html.dark *::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+  background: #47577c;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-/* Flowbite consistent table styling inside dashboard main */
-main table thead {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: #374151;
-  background-color: #f9fafb;
-}
-
-html.dark main table thead {
-  color: #9ca3af;
-  background-color: #374151;
-}
-
-/* Normalize overly large border-radii in admin panels to Flowbite rounded-lg */
-main .rounded-3xl:not(#printable-transcript-sheet *),
-main .rounded-2xl:not(#printable-transcript-sheet *) {
-  border-radius: 0.5rem;
-}
-
-main .rounded-xl:not(#printable-transcript-sheet *) {
-  border-radius: 0.5rem;
+  width: 5px;
+  height: 5px;
 }
 
 @media print {
@@ -265,7 +273,7 @@ main .rounded-xl:not(#printable-transcript-sheet *) {
   }
   body {
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #1f2430 !important;
   }
   body.transcript-print-mode * {
     visibility: hidden;
@@ -284,6 +292,6 @@ main .rounded-xl:not(#printable-transcript-sheet *) {
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #1f2430 !important;
   }
 }

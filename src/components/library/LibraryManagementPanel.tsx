@@ -311,7 +311,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
       case 'Elektron Link':
         return <LinkIcon className="w-4 h-4 text-teal-500" />;
       default:
-        return <BookOpen className="w-4 h-4 text-slate-500" />;
+        return <BookOpen className="w-4 h-4 text-[#7A8296]" />;
     }
   };
 
@@ -328,10 +328,10 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 : tr(lang, 'Müəllim paneli', 'Панель учителя', 'Teacher Panel')}
             </span>
           </div>
-          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white">
+          <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white">
             {tr(lang, 'Elektron Kitabxana', 'Электронная библиотека', 'Library')}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {mode === 'admin'
               ? tr(
                   lang,
@@ -360,17 +360,17 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
         {/* Upload Form Card */}
         <form
           onSubmit={handleCreateResource}
-          className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4"
         >
-          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-[#28324A]">
             <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-[#2563EB] flex items-center justify-center shrink-0">
               <PlusCircle className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-display font-bold text-base text-[#111827] dark:text-white">
+              <h2 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                 {tr(lang, 'Yeni Material Yüklə', 'Загрузить новый материал', 'Upload New Material')}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#7A8296] dark:text-slate-400">
                 {tr(lang, 'PDF, Word, Təqdimat, Şəkil və ya elektron keçid', 'PDF, Word, презентация, фото или веб-ссылка', 'PDF, Word, PPTX, Image or Web link')}
               </p>
             </div>
@@ -394,11 +394,11 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
               {tr(lang, 'Fənn', 'Предмет', 'Subject')} *
             </label>
             {mode === 'teacher' ? (
-              <div className="px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 flex items-center justify-between text-sm">
-                <span className="font-semibold text-[#111827] dark:text-white">
+              <div className="px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 flex items-center justify-between text-sm">
+                <span className="font-semibold text-[#1F2430] dark:text-white">
                   {localizeSubject(currentUser?.subject || 'Təyin edilməyib', lang)}
                 </span>
-                <span className="text-xs font-mono text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+                <span className="text-xs font-mono text-[#7A8296] dark:text-slate-300 bg-white dark:bg-[#1E273B] px-2 py-0.5 rounded border border-[#E8ECF5] dark:border-slate-700">
                   {tr(lang, 'Öz fənniniz', 'Ваш предмет', 'Your subject')}
                 </span>
               </div>
@@ -406,7 +406,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
               <select
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               >
                 {DEFAULT_SUBJECTS.map((s) => (
                   <option key={s} value={s}>
@@ -433,7 +433,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 'Напр.: Тригонометрические уравнения — конспект к МСО',
                 'e.g. Trigonometric Equations — Review Notes'
               )}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
@@ -446,7 +446,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
               <select
                 value={gradeLevel}
                 onChange={(e) => setGradeLevel(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               >
                 {GRADE_LEVEL_OPTIONS.map((g) => (
                   <option key={g} value={g}>
@@ -463,7 +463,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as LibraryResourceType)}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               >
                 {RESOURCE_TYPES.map((tItem) => (
                   <option key={tItem} value={tItem}>
@@ -487,10 +487,10 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                     <FileDown className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#111827] dark:text-white truncate">
+                    <div className="font-semibold text-[#1F2430] dark:text-white truncate">
                       {attachedFile.fileName}
                     </div>
-                    <div className="text-xs font-mono text-slate-600 dark:text-slate-300">
+                    <div className="text-xs font-mono text-[#7A8296] dark:text-slate-300">
                       {attachedFile.sizeBytes >= 1024 * 1024
                         ? `${(attachedFile.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
                         : `${Math.max(1, Math.round(attachedFile.sizeBytes / 1024))} KB`}{' '}
@@ -509,14 +509,14 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 </button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#2563EB] dark:hover:border-blue-500 bg-[#F9FAFB] dark:bg-slate-950/60 cursor-pointer transition-colors group">
+              <label className="flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#2563EB] dark:hover:border-blue-500 bg-[#F7F8FC] dark:bg-slate-950/60 cursor-pointer transition-colors group">
                 <Upload className="w-6 h-6 text-slate-400 group-hover:text-[#2563EB] transition-colors mb-1.5" />
-                <span className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400">
+                <span className="text-xs font-semibold text-[#5B6CF9] dark:text-blue-400">
                   {isUploading
                     ? tr(lang, 'Fayl yüklənir...', 'Файл загружается...', 'Uploading file...')
                     : tr(lang, 'Fayl seçin (PDF, DOCX, PPTX, şəkil)', 'Выберите файл (PDF, DOCX, PPTX, фото)', 'Select file (PDF, DOCX, PPTX, image)')}
                 </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <span className="text-xs text-[#7A8296] dark:text-slate-400 mt-0.5">
                   PDF, Word (.docx), PowerPoint (.pptx), PNG, JPG
                 </span>
                 <input
@@ -541,7 +541,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 value={pagesOrDuration}
                 onChange={(e) => setPagesOrDuration(e.target.value)}
                 placeholder={tr(lang, 'Məs: 16 səhifə və ya 2.1 MB', 'Напр.: 16 страниц или 2.1 МБ', 'e.g. 16 pages or 2.1 MB')}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
 
@@ -554,7 +554,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 value={externalUrl}
                 onChange={(e) => setExternalUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
           </div>
@@ -574,7 +574,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 'Краткая аннотация к материалу или инструкции...',
                 'Brief description or instructions...'
               )}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
@@ -593,14 +593,14 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 'Формулы, правила или важные пункты для чтения на экране...',
                 'Formulas, key rules or study notes displayed on screen...'
               )}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting || isUploading}
-            className="w-full py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] hover:bg-[#1E40AF] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] hover:bg-[#4656E8] dark:hover:bg-[#5B6CF9] disabled:opacity-60 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
           >
             <Upload className="w-4 h-4" />
             <span>
@@ -612,10 +612,10 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
         </form>
 
         {/* Existing Materials List & Search */}
-        <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+        <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-display font-bold text-lg text-[#111827] dark:text-white">
+              <h2 className="font-display font-bold text-lg text-[#1F2430] dark:text-white">
                 {tr(lang, 'Materiallar', 'Материалы', 'Materials')} ({filteredList.length})
               </h2>
             </div>
@@ -628,13 +628,13 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={tr(lang, 'Material axtar...', 'Поиск по названию...', 'Search materials...')}
-                className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
           </div>
 
           {/* Filters Bar */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-[#28324A] text-xs">
             <div className="flex items-center gap-1 text-slate-400 shrink-0">
               <Filter className="w-3.5 h-3.5" />
               <span>{tr(lang, 'Filtrlər:', 'Фильтры:', 'Filters:')}</span>
@@ -644,7 +644,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
             <select
               value={selectedSubjectFilter}
               onChange={(e) => setSelectedSubjectFilter(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
+              className="px-2.5 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
             >
               <option value="ALL">{tr(lang, 'Bütün fənlər', 'Все предметы', 'All subjects')}</option>
               {allLibrarySubjects.map((s) => (
@@ -658,7 +658,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
             <select
               value={selectedTypeFilter}
               onChange={(e) => setSelectedTypeFilter(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
+              className="px-2.5 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
             >
               <option value="ALL">{tr(lang, 'Bütün növlər', 'Все форматы', 'All types')}</option>
               {RESOURCE_TYPES.map((tItem) => (
@@ -671,7 +671,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
 
           {/* List items */}
           {filteredList.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-lg text-slate-400">
+            <div className="text-center py-12 border-2 border-dashed border-[#E8ECF5] dark:border-[#28324A] rounded-lg text-slate-400">
               <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
               <p className="text-xs font-semibold">
                 {tr(lang, 'Seçilmiş filtrə uyğun material tapılmadı.', 'Материалы по выбранному фильтру не найдены.', 'No materials match the filter.')}
@@ -684,7 +684,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 return (
                   <div
                     key={item.id}
-                    className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 hover:border-slate-300 dark:hover:border-slate-700 transition-colors space-y-2.5"
+                    className="p-4 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 hover:border-slate-300 dark:hover:border-slate-700 transition-colors space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -696,12 +696,12 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                           {localizeSubject(item.subject, lang)}
                         </span>
                         <span className="text-slate-400 text-xs">·</span>
-                        <span className="text-xs text-slate-500">{item.gradeLevel}</span>
+                        <span className="text-xs text-[#7A8296]">{item.gradeLevel}</span>
                       </div>
 
                       <div className="flex items-center gap-1.5">
                         {item.pagesOrDuration && (
-                          <span className="font-mono tabular-nums text-xs text-slate-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800">
+                          <span className="font-mono tabular-nums text-xs text-slate-400 bg-white dark:bg-[#1E273B] px-2 py-0.5 rounded border border-[#E8ECF5] dark:border-[#28324A]">
                             {item.pagesOrDuration}
                           </span>
                         )}
@@ -717,7 +717,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                                 )
                               }
                               title={tr(lang, 'Yeni pəncərədə aç', 'Открыть в новой вкладке', 'Open in new tab')}
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                              className="p-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                             </button>
@@ -760,17 +760,17 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                       </div>
                     </div>
 
-                    <h3 className="font-display font-bold text-sm text-[#111827] dark:text-white">
+                    <h3 className="font-display font-bold text-sm text-[#1F2430] dark:text-white">
                       {item.title}
                     </h3>
 
                     {item.summary && (
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      <p className="text-xs text-[#7A8296] dark:text-slate-400 leading-relaxed">
                         {item.summary}
                       </p>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E8ECF5]/70 dark:border-[#28324A] text-xs text-[#7A8296] dark:text-slate-300">
                       <div className="flex items-center gap-1.5">
                         <span>{tr(lang, 'Müəllif:', 'Автор:', 'Author:')}</span>
                         <strong className="text-slate-700 dark:text-slate-300">{item.author}</strong>
@@ -801,7 +801,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-xl w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 shadow-2xl"
+            className="max-w-xl w-full rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
@@ -809,7 +809,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                   {localizeSubject(previewItem.subject, lang)}
                 </span>
                 <span className="text-slate-400 text-xs">·</span>
-                <span className="text-xs text-slate-500">{previewItem.gradeLevel}</span>
+                <span className="text-xs text-[#7A8296]">{previewItem.gradeLevel}</span>
               </div>
               <button
                 type="button"
@@ -822,16 +822,16 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
             </div>
 
             <div>
-              <h3 className="font-display text-xl font-bold text-[#111827] dark:text-white">
+              <h3 className="font-display text-xl font-bold text-[#1F2430] dark:text-white">
                 {previewItem.title}
               </h3>
-              <div className="text-xs text-slate-500 mt-1">
+              <div className="text-xs text-[#7A8296] mt-1">
                 {tr(lang, 'Müəllif:', 'Автор:', 'Author:')} {previewItem.author} · {previewItem.type}
               </div>
             </div>
 
             {previewItem.summary && (
-              <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border border-slate-200/80 dark:border-slate-700/80">
+              <div className="text-xs text-[#7A8296] dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border border-[#E8ECF5]/80 dark:border-slate-700/80">
                 {previewItem.summary}
               </div>
             )}
@@ -840,7 +840,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
               {previewItem.contentPreview || previewItem.summary || tr(lang, 'Ətraflı mətn qeyd edilməyib.', 'Подробный текст не указан.', 'No detailed text provided.')}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#28324A]">
               {previewItem.attachmentFileId && (
                 <>
                   <button
@@ -852,7 +852,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                         { inline: true }
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>{tr(lang, 'Faylı aç', 'Открыть файл', 'Open file')}</span>
@@ -865,7 +865,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                         previewItem.attachmentFileName || `${previewItem.title}.pdf`
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{tr(lang, 'Faylı endir', 'Скачать файл', 'Download file')}</span>
@@ -877,7 +877,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                   href={previewItem.externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>{tr(lang, 'Keçidə get', 'Открыть ссылку', 'Open link')}</span>
@@ -886,7 +886,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
               <button
                 type="button"
                 onClick={() => setPreviewItem(null)}
-                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold text-[#7A8296] dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 {t('closeBtn')}
               </button>

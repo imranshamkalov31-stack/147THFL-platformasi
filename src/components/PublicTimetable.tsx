@@ -207,7 +207,7 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
                 </span>
               </div>
               <span aria-hidden="true">·</span>
-              <span className="px-2 py-0.5 rounded-sm bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-xs font-medium">
+              <span className="px-2 py-0.5 rounded-2xl bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-xs font-medium">
                 {activeClass.section === 'Az' ? t('azSection') : t('ruSection')}
               </span>
               <span aria-hidden="true">·</span>
@@ -234,7 +234,7 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
                 <h3 className="font-display font-semibold text-sm text-gray-900 dark:text-white uppercase tracking-wide">
                   {dayLabelMap[day]}
                 </h3>
-                <span className="px-2 py-0.5 rounded-sm bg-gray-200 dark:bg-gray-600 font-mono tabular-nums text-xs font-medium text-gray-700 dark:text-gray-200">
+                <span className="px-2 py-0.5 rounded-2xl bg-gray-200 dark:bg-gray-600 font-mono tabular-nums text-xs font-medium text-gray-700 dark:text-gray-200">
                   {dayLessons.length} {t('lessonsCountWord')}
                 </span>
               </div>

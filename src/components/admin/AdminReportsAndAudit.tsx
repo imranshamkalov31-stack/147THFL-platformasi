@@ -173,11 +173,11 @@ export const AdminReportsAndAudit: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+          <h2 className="font-display text-xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
             <FileSpreadsheet className="w-5 h-5 text-[#2563EB]" />
             <span>{tr(lang, 'Hesabat generatoru və sistem loqları', 'Генератор отчётов и системные логи', 'Report generator & audit logs')}</span>
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {tr(
               lang,
               'Davamiyyət, zəif nəticə və müəllim aktivliyi hesabatları və audit tarixçəsi.',
@@ -187,14 +187,14 @@ export const AdminReportsAndAudit: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="inline-flex items-center p-1 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B]">
           <button
             type="button"
             onClick={() => setSubTab('reports')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'reports'
-                ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                : 'text-slate-600 dark:text-slate-300'
+                ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                : 'text-[#7A8296] dark:text-slate-300'
             }`}
           >
             {tr(lang, 'Hesabat generatoru (CSV)', 'Генератор отчётов (CSV)', 'Report generator (CSV)')}
@@ -204,8 +204,8 @@ export const AdminReportsAndAudit: React.FC = () => {
             onClick={() => setSubTab('audit')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'audit'
-                ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                : 'text-slate-600 dark:text-slate-300'
+                ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                : 'text-[#7A8296] dark:text-slate-300'
             }`}
           >
             {tr(lang, 'Sistem audit loqları', 'Журнал аудита', 'System audit logs')} ({state.auditLogs.length})
@@ -216,12 +216,12 @@ export const AdminReportsAndAudit: React.FC = () => {
       {subTab === 'reports' ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 flex flex-col justify-between gap-4">
               <div>
                 <h3 className="font-display font-bold text-base">
                   {tr(lang, 'Ümumi davamiyyət hesabatı', 'Сводный отчёт по посещаемости', 'Overall attendance report')}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                <p className="text-xs text-[#7A8296] dark:text-slate-300 mt-1">
                   {tr(
                     lang,
                     `Bütün aktiv şagirdlər üzrə iştirak, üzrlü və üzrsüz qayıb statistikası (${attendanceReportRows.length} şagird).`,
@@ -233,19 +233,19 @@ export const AdminReportsAndAudit: React.FC = () => {
               <button
                 type="button"
                 onClick={exportAttendanceCSV}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold"
               >
                 <Download className="w-4 h-4" />
                 <span>{tr(lang, 'Davamiyyəti CSV yüklə', 'Скачать посещаемость (CSV)', 'Download attendance CSV')}</span>
               </button>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 flex flex-col justify-between gap-4">
               <div>
                 <h3 className="font-display font-bold text-base">
                   {tr(lang, 'Zəif nəticəli şagirdlər hesabatı', 'Отчёт по низкой успеваемости', 'Low-performance report')}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                <p className="text-xs text-[#7A8296] dark:text-slate-300 mt-1">
                   {tr(
                     lang,
                     `GPA 3.5-dən aşağı olan və ya 55 baldan aşağı fənni olan şagirdlər (${weakStudentsRows.length} şagird).`,
@@ -264,12 +264,12 @@ export const AdminReportsAndAudit: React.FC = () => {
               </button>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 flex flex-col justify-between gap-4">
               <div>
                 <h3 className="font-display font-bold text-base">
                   {tr(lang, 'Müəllim aktivliyi hesabatı', 'Отчёт по активности учителей', 'Teacher activity report')}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                <p className="text-xs text-[#7A8296] dark:text-slate-300 mt-1">
                   {tr(
                     lang,
                     `Həftəlik dərs saatı, jurnal qeydləri, ev tapşırıqları və onlayn test sayı (${teacherActivityRows.length} müəllim).`,
@@ -290,14 +290,14 @@ export const AdminReportsAndAudit: React.FC = () => {
           </div>
 
           {/* Weak Performance Live Preview Table */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold text-base">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold text-base">
               {tr(lang, 'Zəif nəticəli şagirdlər — ixrac önbaxışı', 'Ученики с низкой успеваемостью — предпросмотр', 'Low-performing students — export preview')} ({weakStudentsRows.length})
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm min-w-[540px]">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
+                  <tr className="border-b border-slate-100 dark:border-[#28324A] text-xs text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
                     <th className="py-3 px-5">{tr(lang, 'Şagird', 'Ученик', 'Student')}</th>
                     <th className="py-3 px-4">{tr(lang, 'Sinif', 'Класс', 'Class')}</th>
                     <th className="py-3 px-4 text-right">GPA</th>
@@ -307,7 +307,7 @@ export const AdminReportsAndAudit: React.FC = () => {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {weakStudentsRows.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="py-8 text-center text-slate-500 text-xs">
+                      <td colSpan={4} className="py-8 text-center text-[#7A8296] text-xs">
                         {tr(lang, 'Hal-hazırda zəif nəticə meyarlarına düşən şagird yoxdur.', 'Учеников с низкой успеваемостью не выявлено.', 'No students currently meet low-performance criteria.')}
                       </td>
                     </tr>
@@ -315,11 +315,11 @@ export const AdminReportsAndAudit: React.FC = () => {
                     weakStudentsRows.map((row, idx) => (
                       <tr key={idx}>
                         <td className="py-3 px-5 font-semibold">{row.name}</td>
-                        <td className="py-3 px-4 text-xs text-slate-500">{row.className}</td>
+                        <td className="py-3 px-4 text-xs text-[#7A8296]">{row.className}</td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
                           {row.gpa.toFixed(2)}
                         </td>
-                        <td className="py-3 px-5 text-xs text-slate-600 dark:text-slate-300">
+                        <td className="py-3 px-5 text-xs text-[#7A8296] dark:text-slate-300">
                           {row.weakSubjects.join(', ') || tr(lang, 'Ümumi orta bal < 3.5', 'Общий средний балл < 3.5', 'Overall GPA < 3.5')}
                         </td>
                       </tr>
@@ -340,14 +340,14 @@ export const AdminReportsAndAudit: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={tr(lang, 'İstifadəçi və ya əməliyyat axtar...', 'Поиск пользователя или действия...', 'Search user or action...')}
-                className="pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-64"
+                className="pl-9 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-64"
               />
             </div>
 
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
             >
               <option value="ALL">{tr(lang, 'Bütün əməliyyat növləri', 'Все типы действий', 'All action types')}</option>
               {actionTypes.map((at) => (
@@ -358,15 +358,15 @@ export const AdminReportsAndAudit: React.FC = () => {
             </select>
           </div>
 
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold text-base">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center gap-2 font-display font-bold text-base">
               <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
               <span>{tr(lang, 'Təhlükəsizlik və dəyişiklik tarixçəsi (audit loq)', 'История безопасности и изменений (журнал аудита)', 'Security & change history (audit log)')}</span>
             </div>
 
             <table className="w-full text-left text-xs min-w-[740px]">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
+                <tr className="border-b border-slate-100 dark:border-[#28324A] text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3 px-5">{tr(lang, 'Tarix / saat', 'Дата / время', 'Date / time')}</th>
                   <th className="py-3 px-4">{tr(lang, 'İcraçı', 'Исполнитель', 'Actor')}</th>
                   <th className="py-3 px-4">{tr(lang, 'Əməliyyat', 'Операция', 'Action')}</th>
@@ -377,21 +377,21 @@ export const AdminReportsAndAudit: React.FC = () => {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-500">
+                    <td colSpan={5} className="py-8 text-center text-[#7A8296]">
                       {tr(lang, 'Seçilmiş filtr üzrə audit loq qeydi tapılmadı.', 'Записи аудита по фильтру не найдены.', 'No audit log entries match this filter.')}
                     </td>
                   </tr>
                 ) : (
                   filteredLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                      <td className="py-3 px-5 font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                      <td className="py-3 px-5 font-mono tabular-nums text-[#7A8296] whitespace-nowrap">
                         {log.timestamp}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-[#111827] dark:text-white">
+                        <div className="font-semibold text-[#1F2430] dark:text-white">
                           {log.actorName}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">{log.actorRole}</div>
+                        <div className="text-xs text-[#7A8296] dark:text-slate-400">{log.actorRole}</div>
                       </td>
                       <td className="py-3 px-4 font-mono font-semibold text-[#2563EB] dark:text-blue-400 whitespace-nowrap">
                         {log.actionType}
@@ -399,7 +399,7 @@ export const AdminReportsAndAudit: React.FC = () => {
                       <td className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-200">
                         {log.targetSummary}
                       </td>
-                      <td className="py-3 px-5 text-slate-600 dark:text-slate-300">
+                      <td className="py-3 px-5 text-[#7A8296] dark:text-slate-300">
                         {log.details}
                       </td>
                     </tr>

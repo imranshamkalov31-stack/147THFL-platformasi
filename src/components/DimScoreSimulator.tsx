@@ -356,7 +356,7 @@ export const DimScoreSimulator: React.FC = () => {
               )}
             </span>
           </div>
-          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white">
+          <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white">
             {tr(
               lang,
               'DİM bal hesablayıcısı',
@@ -364,7 +364,7 @@ export const DimScoreSimulator: React.FC = () => {
               'Admission score calculator'
             )}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {tr(
               lang,
               'Buraxılış (300) və blok (400) ballarını daxil edib hədəf ixtisasla müqayisə edin.',
@@ -376,7 +376,7 @@ export const DimScoreSimulator: React.FC = () => {
       </div>
 
       {/* 1. Group Selector Tabs */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 sm:p-2.5">
+      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-2 sm:p-2.5">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           {(
             [
@@ -410,8 +410,8 @@ export const DimScoreSimulator: React.FC = () => {
                 onClick={() => setSelectedGroup(item.group)}
                 className={`text-left p-3.5 rounded-lg border transition-all ${
                   isSelected
-                    ? 'border-[#2563EB] bg-[#1D4ED8] text-white shadow-md'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'border-[#2563EB] bg-[#5B6CF9] text-white shadow-md'
+                    : 'border-[#E8ECF5] dark:border-[#28324A] bg-slate-50/60 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -419,7 +419,7 @@ export const DimScoreSimulator: React.FC = () => {
                 </div>
                 <p
                   className={`text-xs mt-1 truncate ${
-                    isSelected ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'
+                    isSelected ? 'text-blue-100' : 'text-[#7A8296] dark:text-slate-400'
                   }`}
                 >
                   {item.desc}
@@ -434,17 +434,17 @@ export const DimScoreSimulator: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-6">
           {/* Graduation Exam (300) */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#28324A]">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 flex items-center justify-center font-bold text-xs">
                   300
                 </div>
                 <div>
-                  <h2 className="font-display font-bold text-base text-[#111827] dark:text-white">
+                  <h2 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                     {tr(lang, 'Buraxılış imtahanı', 'Выпускной экзамен', 'Graduation exam')}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#7A8296] dark:text-slate-400">
                     {tr(
                       lang,
                       'Maksimum 300 bal (hər fənn 0–100 bal)',
@@ -454,7 +454,7 @@ export const DimScoreSimulator: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <span className="font-mono tabular-nums text-base font-bold text-[#1D4ED8] dark:text-blue-400">
+              <span className="font-mono tabular-nums text-base font-bold text-[#5B6CF9] dark:text-blue-400">
                 {graduationTotal} / 300
               </span>
             </div>
@@ -463,7 +463,7 @@ export const DimScoreSimulator: React.FC = () => {
               {/* Language of instruction */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                  <label className="text-[#111827] dark:text-slate-200">
+                  <label className="text-[#1F2430] dark:text-slate-200">
                     {tr(
                       lang,
                       'Azərbaycan dili (tədris dili)',
@@ -480,7 +480,7 @@ export const DimScoreSimulator: React.FC = () => {
                       onChange={(e) =>
                         setGradAze(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                     <span className="text-xs text-slate-400 font-mono">/ 100</span>
                   </div>
@@ -499,7 +499,7 @@ export const DimScoreSimulator: React.FC = () => {
               {/* Math */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                  <label className="text-[#111827] dark:text-slate-200">
+                  <label className="text-[#1F2430] dark:text-slate-200">
                     {localizeSubject('Riyaziyyat', lang)}
                   </label>
                   <div className="flex items-center gap-2">
@@ -511,7 +511,7 @@ export const DimScoreSimulator: React.FC = () => {
                       onChange={(e) =>
                         setGradMath(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                     <span className="text-xs text-slate-400 font-mono">/ 100</span>
                   </div>
@@ -530,7 +530,7 @@ export const DimScoreSimulator: React.FC = () => {
               {/* Foreign Language */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                  <label className="text-[#111827] dark:text-slate-200">
+                  <label className="text-[#1F2430] dark:text-slate-200">
                     {tr(
                       lang,
                       'Xarici dil (ingilis dili)',
@@ -547,7 +547,7 @@ export const DimScoreSimulator: React.FC = () => {
                       onChange={(e) =>
                         setGradForeign(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                     <span className="text-xs text-slate-400 font-mono">/ 100</span>
                   </div>
@@ -566,14 +566,14 @@ export const DimScoreSimulator: React.FC = () => {
           </div>
 
           {/* Block Exam (400) */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#28324A]">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs">
                   400
                 </div>
                 <div>
-                  <h2 className="font-display font-bold text-base text-[#111827] dark:text-white">
+                  <h2 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                     {tr(
                       lang,
                       `İxtisas qrupu blok imtahanı (${selectedGroup} qrup)`,
@@ -581,7 +581,7 @@ export const DimScoreSimulator: React.FC = () => {
                       `Major block exam (Group ${selectedGroup})`
                     )}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#7A8296] dark:text-slate-400">
                     {tr(
                       lang,
                       'Maksimum 400 bal (1-ci fənn: 150 bal, 2-ci fənn: 150 bal, 3-cü fənn: 100 bal)',
@@ -600,7 +600,7 @@ export const DimScoreSimulator: React.FC = () => {
               {/* Sub 1 */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                  <label className="text-[#111827] dark:text-slate-200">
+                  <label className="text-[#1F2430] dark:text-slate-200">
                     1. {localizeSubject(blockConfig.sub1, lang)} ({tr(lang, 'əsas fənn', 'профильный', 'core')})
                   </label>
                   <div className="flex items-center gap-2">
@@ -614,7 +614,7 @@ export const DimScoreSimulator: React.FC = () => {
                           Math.min(blockConfig.max1, Math.max(0, Number(e.target.value) || 0))
                         )
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                     <span className="text-xs text-slate-400 font-mono">/ {blockConfig.max1}</span>
                   </div>
@@ -633,7 +633,7 @@ export const DimScoreSimulator: React.FC = () => {
               {/* Sub 2 */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                  <label className="text-[#111827] dark:text-slate-200">
+                  <label className="text-[#1F2430] dark:text-slate-200">
                     2. {localizeSubject(blockConfig.sub2, lang)} ({tr(lang, 'əsas fənn', 'профильный', 'core')})
                   </label>
                   <div className="flex items-center gap-2">
@@ -647,7 +647,7 @@ export const DimScoreSimulator: React.FC = () => {
                           Math.min(blockConfig.max2, Math.max(0, Number(e.target.value) || 0))
                         )
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                     <span className="text-xs text-slate-400 font-mono">/ {blockConfig.max2}</span>
                   </div>
@@ -666,7 +666,7 @@ export const DimScoreSimulator: React.FC = () => {
               {/* Sub 3 */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs sm:text-sm font-semibold">
-                  <label className="text-[#111827] dark:text-slate-200">
+                  <label className="text-[#1F2430] dark:text-slate-200">
                     3. {localizeSubject(blockConfig.sub3, lang)}
                   </label>
                   <div className="flex items-center gap-2">
@@ -680,7 +680,7 @@ export const DimScoreSimulator: React.FC = () => {
                           Math.min(blockConfig.max3, Math.max(0, Number(e.target.value) || 0))
                         )
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                     <span className="text-xs text-slate-400 font-mono">/ {blockConfig.max3}</span>
                   </div>
@@ -701,18 +701,18 @@ export const DimScoreSimulator: React.FC = () => {
 
         {/* Right Result & Target Card */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-sm">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-5 shadow-sm">
             <div>
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 tracking-wide">
+              <div className="text-xs font-semibold text-[#7A8296] dark:text-slate-400 tracking-wide">
                 {tr(lang, 'Toplanan yekun bal', 'Итоговый набранный балл', 'Projected total score')}
               </div>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="font-mono tabular-nums text-4xl sm:text-5xl font-black text-[#1D4ED8] dark:text-blue-400">
+                <span className="font-mono tabular-nums text-4xl sm:text-5xl font-black text-[#5B6CF9] dark:text-blue-400">
                   {totalScore}
                 </span>
                 <span className="font-mono text-lg font-bold text-slate-400">/ 700</span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-2 font-mono">
+              <div className="flex items-center gap-3 text-xs text-[#7A8296] dark:text-slate-400 mt-2 font-mono">
                 <span>
                   {tr(lang, 'Buraxılış', 'Выпускной', 'Graduation')}: {graduationTotal} {ptsWord}
                 </span>
@@ -723,8 +723,8 @@ export const DimScoreSimulator: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-              <label className="block text-xs font-bold text-[#111827] dark:text-slate-200">
+            <div className="pt-4 border-t border-slate-100 dark:border-[#28324A] space-y-3">
+              <label className="block text-xs font-bold text-[#1F2430] dark:text-slate-200">
                 {tr(
                   lang,
                   'Hədəf universitet və ixtisas seçimi:',
@@ -735,7 +735,7 @@ export const DimScoreSimulator: React.FC = () => {
               <select
                 value={selectedMajorId}
                 onChange={(e) => setSelectedMajorId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium text-[#111827] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium text-[#1F2430] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               >
                 {majors.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -755,7 +755,7 @@ export const DimScoreSimulator: React.FC = () => {
               {selectedMajorId === 'custom' && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <div>
-                    <label className="text-xs text-slate-600 dark:text-slate-300">
+                    <label className="text-xs text-[#7A8296] dark:text-slate-300">
                       {tr(lang, 'İxtisas adı', 'Специальность', 'Major name')}
                     </label>
                     <input
@@ -763,11 +763,11 @@ export const DimScoreSimulator: React.FC = () => {
                       value={customMajorName}
                       onChange={(e) => setCustomMajorName(e.target.value)}
                       placeholder={tr(lang, 'Məs: BANM Kimya', 'Напр.: БВШН Химия', 'e.g. BHOS Chemistry')}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-slate-600 dark:text-slate-300">
+                    <label className="text-xs text-[#7A8296] dark:text-slate-300">
                       {tr(lang, 'Keçid balı (150–700)', 'Проходной балл (150–700)', 'Cutoff (150–700)')}
                     </label>
                     <input
@@ -776,16 +776,16 @@ export const DimScoreSimulator: React.FC = () => {
                       max={700}
                       value={customMajorCutoff}
                       onChange={(e) => setCustomMajorCutoff(Number(e.target.value))}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono font-bold"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono font-bold"
                     />
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div className="pt-4 border-t border-slate-100 dark:border-[#28324A] space-y-3">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-slate-600 dark:text-slate-400 truncate max-w-[200px]">
+                <span className="text-[#7A8296] dark:text-slate-400 truncate max-w-[200px]">
                   {currentTarget.name}
                 </span>
                 <span className="font-mono tabular-nums text-slate-900 dark:text-white">
@@ -842,15 +842,15 @@ export const DimScoreSimulator: React.FC = () => {
             <button
               type="button"
               onClick={handleSaveResult}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#1D4ED8] hover:bg-[#1e40af] dark:bg-[#2563EB] text-white font-semibold text-sm transition-all shadow-xs"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#5B6CF9] hover:bg-[#4656E8] dark:bg-[#2563EB] text-white font-semibold text-sm transition-all shadow-xs"
             >
               <BookmarkPlus className="w-4 h-4" />
               <span>{tr(lang, 'Yadda saxla', 'Сохранить', 'Save')}</span>
             </button>
           </div>
 
-          <div className="rounded-lg border border-blue-200/70 dark:border-blue-900/40 bg-blue-50/50 dark:bg-blue-950/20 p-4 text-xs text-slate-600 dark:text-slate-300 space-y-1 leading-relaxed">
-            <div className="font-semibold text-[#1D4ED8] dark:text-blue-300 flex items-center gap-1.5">
+          <div className="rounded-lg border border-blue-200/70 dark:border-blue-900/40 bg-blue-50/50 dark:bg-blue-950/20 p-4 text-xs text-[#7A8296] dark:text-slate-300 space-y-1 leading-relaxed">
+            <div className="font-semibold text-[#5B6CF9] dark:text-blue-300 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{tr(lang, 'Hesablama qaydası', 'Правило расчёта', 'Scoring formula')}</span>
             </div>
@@ -867,23 +867,23 @@ export const DimScoreSimulator: React.FC = () => {
       </div>
 
       {/* 3. Attempt History Table */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-[#2563EB]" />
-            <h3 className="font-display font-bold text-base text-[#111827] dark:text-white">
+            <h3 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
               {tr(lang, 'Sınaq tarixçəsi', 'История', 'Saved history')} ({history.length})
             </h3>
           </div>
           {history.length > 0 && (
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-[#7A8296] dark:text-slate-400">
               {tr(lang, 'Brauzerdə saxlanılır', 'Сохраняется в браузере', 'Saved locally')}
             </span>
           )}
         </div>
 
         {history.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-[#7A8296]">
             {tr(
               lang,
               'Hələlik yadda saxlanılmış sınaq nəticəsi yoxdur.',
@@ -895,7 +895,7 @@ export const DimScoreSimulator: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[700px] text-sm">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800/40">
+                <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs font-semibold text-[#7A8296] dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3 px-5">{tr(lang, 'Tarix', 'Дата', 'Date')}</th>
                   <th className="py-3 px-4">{tr(lang, 'Qrup', 'Группа', 'Group')}</th>
                   <th className="py-3 px-4">{tr(lang, 'Buraxılış (300)', 'Выпускной (300)', 'Graduation (300)')}</th>
@@ -912,22 +912,22 @@ export const DimScoreSimulator: React.FC = () => {
                     key={row.id}
                     className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors font-sans"
                   >
-                    <td className="py-3.5 px-5 text-slate-500 font-mono text-xs whitespace-nowrap">
+                    <td className="py-3.5 px-5 text-[#7A8296] font-mono text-xs whitespace-nowrap">
                       {row.date}
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-[#1D4ED8] dark:text-blue-400">
+                    <td className="py-3.5 px-4 font-bold text-[#5B6CF9] dark:text-blue-400">
                       {row.group} {groupWord}
                     </td>
                     <td className="py-3.5 px-4 font-mono font-medium">{row.graduationScore}</td>
                     <td className="py-3.5 px-4 font-mono font-medium">{row.blockScore}</td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-base text-[#111827] dark:text-white">
+                    <td className="py-3.5 px-4 font-mono font-bold text-base text-[#1F2430] dark:text-white">
                       {row.totalScore}
                     </td>
                     <td className="py-3.5 px-4 font-sans text-xs">
                       <div className="font-semibold text-slate-800 dark:text-slate-200">
                         {row.targetMajor}
                       </div>
-                      <div className="text-slate-500 font-mono">
+                      <div className="text-[#7A8296] font-mono">
                         {tr(lang, 'Keçid', 'Порог', 'Cutoff')}: {row.targetCutoff} {ptsWord}
                       </div>
                     </td>

@@ -541,7 +541,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
     const drawComposite = () => {
       if (!recCtx) return;
-      recCtx.fillStyle = '#111827';
+      recCtx.fillStyle = '#1F2430';
       recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
       if (screenEl.readyState >= 2) {
         recCtx.drawImage(screenEl, 0, 0, recCanvas.width, recCanvas.height);
@@ -1125,7 +1125,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     const examBody = (
       <div className={isKioskActive ? 'max-w-4xl w-full mx-auto space-y-6' : 'space-y-6'}>
         {isKioskActive && (
-          <div className="rounded-lg bg-[#111827] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border border-slate-700">
+          <div className="rounded-lg bg-[#1F2430] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border border-slate-700">
             <div className="flex items-center gap-3 min-w-0">
               <SchoolEmblem size="sm" />
               <div className="min-w-0">
@@ -1174,7 +1174,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         )}
 
         {isProctoringActive && (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 font-mono font-bold text-rose-400">
                 <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
@@ -1250,7 +1250,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         )}
 
         {!isKioskActive && (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
                 {localizeSubject(activeQuiz.subject, lang)} · {questionIdx + 1} / {total}
@@ -1275,12 +1275,12 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         )}
 
         {activeQuiz.attachmentFileId && activeQuiz.attachmentFileName && (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 flex items-center justify-between gap-3">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 min-w-0">
               <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
               <span className="truncate font-medium">
                 {tr(lang, 'Əlavə edilmiş Word sənədi:', 'Прикреплённый Word-документ:', 'Attached Word document:')}{' '}
-                <strong className="text-[#111827] dark:text-white">
+                <strong className="text-[#1F2430] dark:text-white">
                   {activeQuiz.attachmentFileName}
                 </strong>
               </span>
@@ -1293,7 +1293,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   activeQuiz.attachmentFileName!
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{tr(lang, 'Endir (.docx)', 'Скачать (.docx)', 'Download (.docx)')}</span>
@@ -1319,7 +1319,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     ? 'bg-[#2563EB] border-[#2563EB] text-white'
                     : isAnswered
                     ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                    : 'border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-[#7A8296] dark:text-slate-300'
                 }`}
               >
                 {idx + 1}
@@ -1330,8 +1330,8 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
         {/* Question Card */}
         {q && (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 sm:p-8 space-y-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums text-[#7A8296] dark:text-slate-400">
               <span>
                 {activeQuiz.title} · {questionIdx + 1} / {total}
               </span>
@@ -1343,13 +1343,13 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               </span>
             </div>
 
-            <h3 className="font-display text-lg sm:text-xl font-bold leading-snug text-[#111827] dark:text-white whitespace-pre-line">
+            <h3 className="font-display text-lg sm:text-xl font-bold leading-snug text-[#1F2430] dark:text-white whitespace-pre-line">
               {questionIdx + 1}. {q.text}
             </h3>
 
             {q.type === 'open' ? (
               <div className="space-y-2">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#7A8296] dark:text-slate-300">
                   <PenLine className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>
                     {tr(
@@ -1374,9 +1374,9 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     'Введите решение или пояснение...',
                     'Enter your solution or explanation...'
                   )}
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm text-[#111827] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full px-4 py-3 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm text-[#1F2430] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 />
-                <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 text-right">
+                <div className="text-xs font-mono tabular-nums text-[#7A8296] dark:text-slate-400 text-right">
                   {(openAnswers[q.id] || '').length} / 2500
                 </div>
               </div>
@@ -1392,15 +1392,15 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: idx }))}
                       className={`w-full text-left px-4 py-3.5 rounded-lg border transition-all flex items-center gap-3 ${
                         chosen
-                          ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/40 text-[#111827] dark:text-white ring-1 ring-[#2563EB]'
-                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                          ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/40 text-[#1F2430] dark:text-white ring-1 ring-[#2563EB]'
+                          : 'border-[#E8ECF5] dark:border-[#28324A] hover:bg-slate-50 dark:hover:bg-slate-800/50'
                       }`}
                     >
                       <span
                         className={`w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
                           chosen
                             ? 'bg-[#2563EB] text-white'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                            : 'bg-slate-100 dark:bg-slate-800 text-[#7A8296] dark:text-slate-300'
                         }`}
                       >
                         {letter}
@@ -1412,12 +1412,12 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#28324A]">
               <button
                 type="button"
                 disabled={questionIdx === 0}
                 onClick={() => setQuestionIdx((i) => Math.max(0, i - 1))}
-                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-40 text-xs font-semibold"
+                className="px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 disabled:opacity-40 text-xs font-semibold"
               >
                 {t('prevQuestion')}
               </button>
@@ -1425,7 +1425,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 <button
                   type="button"
                   onClick={() => setQuestionIdx((i) => Math.min(total - 1, i + 1))}
-                  className="px-4 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold"
+                  className="px-4 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold"
                 >
                   {t('nextQuestion')}
                 </button>
@@ -1446,7 +1446,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
     if (isKioskActive) {
       return (
-        <div className="fixed inset-0 z-50 bg-[#F9FAFB] dark:bg-gray-900 overflow-y-auto p-4 sm:p-8 flex flex-col justify-center">
+        <div className="fixed inset-0 z-50 bg-[#F7F8FC] dark:bg-[#151C2C] overflow-y-auto p-4 sm:p-8 flex flex-col justify-center">
           {examBody}
         </div>
       );
@@ -1461,7 +1461,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     return (
       <div className="space-y-6">
         {proctorUploading && (
-          <div className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 px-4 py-3 text-xs font-semibold text-[#1D4ED8] dark:text-blue-200 flex items-center gap-2">
+          <div className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 px-4 py-3 text-xs font-semibold text-[#5B6CF9] dark:text-blue-200 flex items-center gap-2">
             <Video className="w-4 h-4 animate-pulse" />
             <span>
               {tr(
@@ -1482,7 +1482,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
           <span>{t('backToQuizCenter')}</span>
         </button>
 
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
@@ -1494,7 +1494,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
             <div className="flex items-center gap-4">
               <div className="text-right">
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-[#7A8296]">
                   {attempt.pendingManualReview
                     ? tr(lang, 'İlkin nəticə (açıq suallar gözləyir)', 'Предв. результат', 'Preliminary score')
                     : t('quizFinalResult')}
@@ -1514,7 +1514,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
           </div>
 
           {(attempt.syncedToJournal || attempt.kioskUsed || attempt.pendingManualReview || attempt.reviewedByTeacher) && (
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-3 text-xs">
+            <div className="pt-3 border-t border-slate-100 dark:border-[#28324A] flex flex-wrap gap-3 text-xs">
               {attempt.pendingManualReview && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 font-semibold">
                   <Clock className="w-4 h-4" />
@@ -1546,7 +1546,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 <div
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold ${
                     (attempt.tabSwitchCount ?? 0) === 0
-                      ? 'bg-blue-500/10 border-blue-500/25 text-[#1D4ED8] dark:text-blue-300'
+                      ? 'bg-blue-500/10 border-blue-500/25 text-[#5B6CF9] dark:text-blue-300'
                       : 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300'
                   }`}
                 >
@@ -1573,24 +1573,24 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               return (
                 <div
                   key={q.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+                  className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="font-semibold text-sm sm:text-base whitespace-pre-line">
                       {idx + 1}. {q.text}
                     </h3>
-                    <span className="font-mono tabular-nums text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                    <span className="font-mono tabular-nums text-xs font-semibold text-[#7A8296] dark:text-slate-300 shrink-0">
                       {attempt.pendingManualReview && awarded === undefined
                         ? tr(lang, 'Yoxlanılır', 'Проверяется', 'Pending')
                         : `${awarded ?? 0} / ${maxPts} ${tr(lang, 'bal', 'балл', 'pt')}`}
                     </span>
                   </div>
 
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-3.5 text-xs space-y-1">
-                    <div className="font-semibold text-slate-500">
+                  <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-3.5 text-xs space-y-1">
+                    <div className="font-semibold text-[#7A8296]">
                       {tr(lang, 'Sizin cavabınız:', 'Ваш ответ:', 'Your answer:')}
                     </div>
-                    <div className="text-[#111827] dark:text-slate-100 whitespace-pre-line">
+                    <div className="text-[#1F2430] dark:text-slate-100 whitespace-pre-line">
                       {studentAnswer || '—'}
                     </div>
                   </div>
@@ -1608,7 +1608,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
                   {feedback && (
                     <div className="rounded-lg border border-blue-500/30 bg-blue-500/5 p-3.5 text-xs space-y-1">
-                      <div className="font-semibold text-[#1D4ED8] dark:text-blue-300">
+                      <div className="font-semibold text-[#5B6CF9] dark:text-blue-300">
                         {tr(lang, 'Müəllim rəyi:', 'Комментарий учителя:', 'Teacher feedback:')}
                       </div>
                       <div className="text-slate-700 dark:text-slate-200 whitespace-pre-line">
@@ -1618,7 +1618,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   )}
 
                   {q.explanation && (
-                    <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 rounded-lg px-3 py-2">
+                    <div className="text-xs text-[#7A8296] dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 rounded-lg px-3 py-2">
                       {t('quizExplanationPrefix')} {q.explanation}
                     </div>
                   )}
@@ -1631,7 +1631,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             return (
               <div
                 key={q.id}
-                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+                className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-sm sm:text-base">
@@ -1658,7 +1658,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     const isRightOpt = oIdx === q.correctIndex;
                     const isUserOpt = oIdx === chosen;
                     let cls =
-                      'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300';
+                      'border-[#E8ECF5] dark:border-[#28324A] text-[#7A8296] dark:text-slate-300';
                     if (isRightOpt) {
                       cls =
                         'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 font-semibold';
@@ -1675,7 +1675,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 </div>
 
                 {q.explanation && (
-                  <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 rounded-lg px-3 py-2">
+                  <div className="text-xs text-[#7A8296] dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 rounded-lg px-3 py-2">
                     {t('quizExplanationPrefix')} {q.explanation}
                   </div>
                 )}
@@ -1715,7 +1715,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   inspectedQuiz.attachmentFileName!
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <Download className="w-3.5 h-3.5 text-[#2563EB]" />
               <span>{inspectedQuiz.attachmentFileName}</span>
@@ -1723,7 +1723,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
           )}
         </div>
 
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
@@ -1733,14 +1733,14 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               </div>
               <h2 className="font-display text-2xl font-bold mt-1">{inspectedQuiz.title}</h2>
             </div>
-            <div className="text-xs font-mono tabular-nums text-slate-500">
+            <div className="text-xs font-mono tabular-nums text-[#7A8296]">
               {tr(lang, 'Təhvil verən şagirdlər:', 'Сдали тест:', 'Submissions:')}{' '}
-              <strong className="text-[#111827] dark:text-white">{quizAttempts.length}</strong>
+              <strong className="text-[#1F2430] dark:text-white">{quizAttempts.length}</strong>
             </div>
           </div>
 
           {quizAttempts.length === 0 ? (
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-8 text-center text-sm text-slate-500">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-8 text-center text-sm text-[#7A8296]">
               {tr(
                 lang,
                 'Bu test üzrə hələ heç bir şagird cavab göndərməyib.',
@@ -1750,7 +1750,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#7A8296] dark:text-slate-300">
                 <Users className="w-4 h-4 text-[#2563EB]" />
                 <span>
                   {tr(lang, 'Şagirdi seçin:', 'Выберите ученика:', 'Select student attempt:')}
@@ -1768,8 +1768,8 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       }
                       className={`px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors flex items-center gap-2 ${
                         isSelected
-                          ? 'bg-[#1D4ED8] dark:bg-[#2563EB] border-transparent text-white'
-                          : 'border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          ? 'bg-[#5B6CF9] dark:bg-[#2563EB] border-transparent text-white'
+                          : 'border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       <span>{att.studentName}</span>
@@ -1791,12 +1791,12 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
         {activeInspectedAttempt && (
           <form onSubmit={handleSaveManualGrade} className="space-y-4">
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h3 className="font-display text-lg font-bold">
                   {activeInspectedAttempt.studentName}
                 </h3>
-                <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                <div className="text-xs text-[#7A8296] mt-0.5 flex flex-wrap items-center gap-2">
                   <span>
                     {tr(lang, 'Tamamlandı:', 'Завершено:', 'Completed:')}{' '}
                     {activeInspectedAttempt.completedAt}
@@ -1823,7 +1823,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
               <div className="flex items-center gap-3">
                 <div className="text-right">
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-[#7A8296]">
                     {activeInspectedAttempt.pendingManualReview
                       ? tr(lang, 'Yoxlama gözləyir', 'Ожидает проверки', 'Awaiting review')
                       : tr(lang, 'Yekun bal', 'Итоговый балл', 'Total score')}
@@ -1850,22 +1850,22 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 return (
                   <div
                     key={q.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+                    className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <h4 className="font-semibold text-sm sm:text-base whitespace-pre-line">
                         {idx + 1}. {q.text}
                       </h4>
-                      <span className="text-xs font-mono tabular-nums text-slate-500 shrink-0">
+                      <span className="text-xs font-mono tabular-nums text-[#7A8296] shrink-0">
                         {tr(lang, 'Açıq sual', 'Открытый', 'Open')} · max {maxPts} {tr(lang, 'bal', 'б.', 'pt')}
                       </span>
                     </div>
 
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-3.5 text-xs space-y-1">
-                      <div className="font-semibold text-slate-500">
+                    <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-3.5 text-xs space-y-1">
+                      <div className="font-semibold text-[#7A8296]">
                         {tr(lang, 'Şagirdin cavabı:', 'Ответ ученика:', 'Student answer:')}
                       </div>
-                      <div className="text-sm text-[#111827] dark:text-white whitespace-pre-line">
+                      <div className="text-sm text-[#1F2430] dark:text-white whitespace-pre-line">
                         {studentText || tr(lang, 'Cavab yazılmayıb.', 'Ответ не дан.', 'No answer submitted.')}
                       </div>
                     </div>
@@ -1893,7 +1893,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                           onChange={(e) =>
                             setOpenScoresDraft((p) => ({ ...p, [q.id]: e.target.value }))
                           }
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-sm"
+                          className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
                         />
                       </div>
                       <div className="sm:col-span-9">
@@ -1912,7 +1912,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                             'Пояснение для ученика...',
                             'Add feedback for the student...'
                           )}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs"
+                          className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs"
                         />
                       </div>
                     </div>
@@ -1925,7 +1925,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               return (
                 <div
                   key={q.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+                  className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <h4 className="font-semibold text-sm sm:text-base">
@@ -1948,7 +1948,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       const isRightOpt = oIdx === q.correctIndex;
                       const isUserOpt = oIdx === chosen;
                       let cls =
-                        'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300';
+                        'border-[#E8ECF5] dark:border-[#28324A] text-[#7A8296] dark:text-slate-300';
                       if (isRightOpt) {
                         cls =
                           'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 font-semibold';
@@ -2002,18 +2002,18 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             <h1 className="font-display text-2xl font-bold">
               {t('quizTeacherTitle')}
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-[#7A8296] dark:text-slate-400">
               {t('quizTeacherSub')}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
+          <div className="inline-flex rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] p-1">
             <button
               type="button"
               onClick={() => setTeacherTab('manage')}
               className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 teacherTab === 'manage'
-                  ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                  : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               {tr(lang, 'Testlər və nəticələr', 'Тесты и результаты', 'Quizzes & results')}
@@ -2024,7 +2024,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 teacherTab === 'live'
                   ? 'bg-rose-600 text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Radio className="w-3.5 h-3.5" />
@@ -2040,7 +2040,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
           {/* Quiz & KSQ/BSQ Builder Form */}
           <form
             onSubmit={handlePublishQuiz}
-            className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5"
+            className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-lg font-bold">{t('quizCreateTitle')}</h2>
@@ -2056,7 +2056,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   type="button"
                   disabled={docxUploading}
                   onClick={() => docxInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 hover:border-[#2563EB] text-xs font-semibold transition-colors disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 hover:border-[#2563EB] text-xs font-semibold transition-colors disabled:opacity-60"
                 >
                   <FileUp className="w-4 h-4 text-[#2563EB]" />
                   <span>
@@ -2077,10 +2077,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               <div className="rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/30 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
-                  <span className="font-semibold truncate text-[#111827] dark:text-white">
+                  <span className="font-semibold truncate text-[#1F2430] dark:text-white">
                     {attachedDocx.fileName}
                   </span>
-                  <span className="text-slate-500 font-mono tabular-nums shrink-0">
+                  <span className="text-[#7A8296] font-mono tabular-nums shrink-0">
                     (
                     {attachedDocx.sizeBytes >= 1024 * 1024
                       ? `${(attachedDocx.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
@@ -2094,7 +2094,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     setAttachedDocx(null);
                     setDocxWarnings([]);
                   }}
-                  className="text-slate-500 hover:text-rose-600 p-1"
+                  className="text-[#7A8296] hover:text-rose-600 p-1"
                   aria-label="Remove attached Word file"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -2110,7 +2110,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
             {/* Assessment Type Selector */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-[#111827] dark:text-white">
+              <label className="block text-xs font-bold text-[#1F2430] dark:text-white">
                 {t('kioskAssessmentTypeLabel')}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -2126,9 +2126,9 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       ),
                       Icon: BookOpen,
                       activeClass:
-                        'bg-[#1D4ED8] dark:bg-[#2563EB] border-[#1D4ED8] dark:border-[#2563EB] text-white shadow-sm',
+                        'bg-[#5B6CF9] dark:bg-[#2563EB] border-[#5B6CF9] dark:border-[#2563EB] text-white shadow-sm',
                       iconActiveClass: 'bg-white/15 text-white',
-                      iconIdleClass: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+                      iconIdleClass: 'bg-slate-100 dark:bg-slate-800 text-[#7A8296] dark:text-slate-300',
                     },
                     {
                       type: 'KSQ' as const,
@@ -2140,9 +2140,9 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       ),
                       Icon: FileCheck,
                       activeClass:
-                        'bg-[#1D4ED8] dark:bg-[#2563EB] border-[#1D4ED8] dark:border-[#2563EB] text-white shadow-sm',
+                        'bg-[#5B6CF9] dark:bg-[#2563EB] border-[#5B6CF9] dark:border-[#2563EB] text-white shadow-sm',
                       iconActiveClass: 'bg-white/15 text-white',
-                      iconIdleClass: 'bg-blue-50 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300',
+                      iconIdleClass: 'bg-blue-50 dark:bg-blue-950/50 text-[#5B6CF9] dark:text-blue-300',
                     },
                     {
                       type: 'BSQ' as const,
@@ -2154,7 +2154,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       ),
                       Icon: Award,
                       activeClass:
-                        'bg-[#1D4ED8] dark:bg-[#2563EB] border-[#1D4ED8] dark:border-[#2563EB] text-white shadow-sm',
+                        'bg-[#5B6CF9] dark:bg-[#2563EB] border-[#5B6CF9] dark:border-[#2563EB] text-white shadow-sm',
                       iconActiveClass: 'bg-white/15 text-white',
                       iconIdleClass: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300',
                     },
@@ -2182,7 +2182,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       className={`group flex flex-col items-start gap-2.5 p-3.5 rounded-lg border text-left transition-all ${
                         isActive
                           ? activeClass
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:border-[#2563EB]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/60'
+                          : 'border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B]/80 text-slate-700 dark:text-slate-200 hover:border-[#2563EB]/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/60'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-2">
@@ -2196,7 +2196,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         <span
                           className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                             isActive
-                              ? 'border-white/80 bg-white text-[#1D4ED8]'
+                              ? 'border-white/80 bg-white text-[#5B6CF9]'
                               : 'border-slate-300 dark:border-slate-600'
                           }`}
                         >
@@ -2226,7 +2226,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     'Напр.: KSQ №5 — Логарифмические функции',
                     'e.g., KSQ #5 — Logarithmic functions'
                   )}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                 />
               </div>
               <div>
@@ -2236,7 +2236,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 <select
                   value={classId}
                   onChange={(e) => setClassId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
                 >
                   {state.classes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -2252,7 +2252,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   required
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                 />
               </div>
               <div>
@@ -2265,13 +2265,13 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   max={180}
                   value={duration}
                   onChange={(e) => setDuration(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
             </div>
 
             {/* Secure Exam Controls */}
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950/70 p-4 sm:p-5 space-y-4">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950/70 p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="flex items-start gap-3 cursor-pointer select-none">
                   <input
@@ -2284,14 +2284,14 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         setProctoringMode('light');
                       }
                     }}
-                    className="w-4 h-4 mt-0.5 rounded border-slate-300 dark:border-slate-600 text-[#1D4ED8] focus:ring-[#2563EB] accent-[#1D4ED8]"
+                    className="w-4 h-4 mt-0.5 rounded border-slate-300 dark:border-slate-600 text-[#5B6CF9] focus:ring-[#2563EB] accent-[#5B6CF9]"
                   />
                   <div>
-                    <span className="text-xs font-bold text-[#111827] dark:text-white flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400" />
+                    <span className="text-xs font-bold text-[#1F2430] dark:text-white flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-[#5B6CF9] dark:text-blue-400" />
                       {t('kioskRequireToggle')}
                     </span>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <p className="text-xs text-[#7A8296] dark:text-slate-300 mt-0.5">
                       {tr(
                         lang,
                         'Tam ekran və pəncərədən çıxış nəzarəti aktivdir.',
@@ -2305,7 +2305,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${
                     kioskRequired
                       ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                      : 'bg-slate-100 dark:bg-slate-800 text-[#7A8296] dark:text-slate-300 border border-[#E8ECF5] dark:border-slate-700'
                   }`}
                 >
                   {kioskRequired
@@ -2316,7 +2316,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
               {/* Sub-controls open ONLY when secure exam mode is active */}
               {kioskRequired && (
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="pt-4 border-t border-[#E8ECF5] dark:border-[#28324A] space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -2328,7 +2328,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         value={accessPin}
                         onChange={(e) => setAccessPin(e.target.value)}
                         placeholder="••••"
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs tracking-widest focus:outline-none focus:border-[#2563EB]"
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] font-mono text-xs tracking-widest focus:outline-none focus:border-[#2563EB]"
                       />
                     </div>
                     {assessmentType !== 'Practice' && (
@@ -2347,8 +2347,8 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   </div>
 
                   {/* Exam Supervision Mode Selector */}
-                  <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800/70 space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#111827] dark:text-white">
+                  <div className="pt-2 border-t border-[#E8ECF5]/70 dark:border-[#28324A]/70 space-y-2.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#1F2430] dark:text-white">
                       <span>
                         {tr(
                           lang,
@@ -2363,7 +2363,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         className={`flex items-start gap-3 p-3.5 rounded-lg border cursor-pointer transition-all ${
                           proctoringMode === 'light'
                             ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 ring-1 ring-emerald-500/20'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
+                            : 'border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
                         <input
@@ -2384,7 +2384,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                           <ShieldCheck className="w-4 h-4" />
                         </span>
                         <div className="text-xs min-w-0">
-                          <div className="font-bold text-[#111827] dark:text-white">
+                          <div className="font-bold text-[#1F2430] dark:text-white">
                             {tr(
                               lang,
                               'Standart nəzarət',
@@ -2392,7 +2392,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                               'Standard monitoring'
                             )}
                           </div>
-                          <div className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 mt-1">
+                          <div className="text-xs leading-relaxed text-[#7A8296] dark:text-slate-300 mt-1">
                             {tr(
                               lang,
                               'Vaxt limiti və səhifədən çıxışa avtomatik nəzarət aktivdir. Kamera və səs qeydi aparılmır.',
@@ -2406,7 +2406,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         className={`flex items-start gap-3 p-3.5 rounded-lg border cursor-pointer transition-all ${
                           proctoringMode === 'video'
                             ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/30 ring-1 ring-[#2563EB]/20'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
+                            : 'border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
                         <input
@@ -2420,14 +2420,14 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         <span
                           className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                             proctoringMode === 'video'
-                              ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                              : 'bg-blue-50 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-400'
+                              ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                              : 'bg-blue-50 dark:bg-blue-950/50 text-[#5B6CF9] dark:text-blue-400'
                           }`}
                         >
                           <Video className="w-4 h-4" />
                         </span>
                         <div className="text-xs min-w-0">
-                          <div className="font-bold text-[#111827] dark:text-white">
+                          <div className="font-bold text-[#1F2430] dark:text-white">
                             {tr(
                               lang,
                               'Kamera və ekran nəzarəti',
@@ -2435,7 +2435,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                               'Camera & screen monitoring'
                             )}
                           </div>
-                          <div className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 mt-1">
+                          <div className="text-xs leading-relaxed text-[#7A8296] dark:text-slate-300 mt-1">
                             {tr(
                               lang,
                               'Kamera, mikrofon və ekran paylaşımı aktiv olur; qeydlər arxivdə 30 gün saxlanılır.',
@@ -2453,7 +2453,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-bold text-[#7A8296] dark:text-slate-300">
                   {tr(lang, 'Suallar', 'Вопросы', 'Questions')} ({questionsDraft.length})
                 </span>
                 <div className="flex items-center gap-3">
@@ -2481,19 +2481,19 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 return (
                   <div
                     key={qd.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 space-y-3"
+                    className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-[#2563EB]">#{qIdx + 1}</span>
-                        <div className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                        <div className="inline-flex items-center p-0.5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B]">
                           <button
                             type="button"
                             onClick={() => switchQuestionType(qIdx, 'mcq')}
                             className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                               qType === 'mcq'
-                                ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                                ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                                : 'text-[#7A8296] dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             {tr(lang, 'Qapalı (A/B/C/D)', 'Тест', 'MCQ')}
@@ -2504,7 +2504,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                             className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                               qType === 'open'
                                 ? 'bg-emerald-600 text-white'
-                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                                : 'text-[#7A8296] dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             {tr(lang, 'Açıq sual', 'Открытый', 'Open')}
@@ -2513,7 +2513,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <label className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <label className="inline-flex items-center gap-1 text-xs font-semibold text-[#7A8296] dark:text-slate-300">
                           <span>{tr(lang, 'Bal:', 'Балл:', 'Pts:')}</span>
                           <input
                             type="number"
@@ -2526,7 +2526,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                                 p.map((item, i) => (i === qIdx ? { ...item, points: pts } : item))
                               );
                             }}
-                            className="w-14 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs text-center"
+                            className="w-14 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] font-mono text-xs text-center"
                           />
                         </label>
                         {questionsDraft.length > 1 && (
@@ -2562,7 +2562,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                             'Текст открытого вопроса...',
                             'Open-ended question prompt...'
                           )}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                          className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm"
                         />
                         <textarea
                           rows={2}
@@ -2581,7 +2581,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                             'Эталонный ответ / критерий оценки (необяз.)...',
                             'Model answer / grading rubric (optional)...'
                           )}
-                          className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                          className="w-full px-3 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs"
                         />
                       </>
                     ) : (
@@ -2597,7 +2597,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                             );
                           }}
                           placeholder={tr(lang, 'Sualın mətni...', 'Текст вопроса...', 'Question prompt...')}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                          className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm"
                         />
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2631,7 +2631,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                                   );
                                 }}
                                 placeholder={`${['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || oIdx + 1}`}
-                                className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                                className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs"
                               />
                             </div>
                           ))}
@@ -2651,7 +2651,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                         );
                       }}
                       placeholder={t('quizExplanationPrefix')}
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs"
                     />
                   </div>
                 );
@@ -2660,7 +2660,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
             <button
               type="submit"
-              className="w-full py-3 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-sm font-semibold"
+              className="w-full py-3 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-sm font-semibold"
             >
               {t('quizPublishBtn')}
             </button>
@@ -2668,7 +2668,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
           {/* Published Tests & Results */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3">
               <h2 className="font-display font-bold text-base">
                 {t('quizExistingTitle')} ({state.quizzes.length})
               </h2>
@@ -2682,7 +2682,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   return (
                     <div
                       key={qz.id}
-                      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-3.5 space-y-2"
+                      className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-3.5 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                         <span className="text-[#2563EB]">
@@ -2690,14 +2690,14 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                           {t('quizQuestionWord')}
                           {openCount > 0 ? ` (${openCount} ${tr(lang, 'açıq', 'откр.', 'open')})` : ''}
                         </span>
-                        <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+                        <span className="font-mono text-xs text-[#7A8296] dark:text-slate-300">
                           {kind}
                           {qz.accessPin ? ` · PIN: ${qz.accessPin}` : ''}
                         </span>
                       </div>
                       <div className="font-semibold text-sm">{qz.title}</div>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="text-xs text-slate-600 dark:text-slate-300 font-mono tabular-nums">
+                        <div className="text-xs text-[#7A8296] dark:text-slate-300 font-mono tabular-nums">
                           {attempts.length} {tr(lang, 'cavab', 'ответов', 'attempts')} ·{' '}
                           {qz.durationMinutes} {t('quizMinuteWord')}
                           {pendingCount > 0 && (
@@ -2717,7 +2717,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                                   qz.attachmentFileName!
                                 )
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
                             >
                               <Download className="w-3 h-3" />
                               <span>DOCX</span>
@@ -2731,7 +2731,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                                 attemptId: attempts[0]?.id || null,
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95"
                           >
                             <Eye className="w-3 h-3" />
                             <span>
@@ -2747,12 +2747,12 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3">
               <h2 className="font-display font-bold text-base">
                 {t('quizRecentResults')} ({state.quizAttempts.length})
               </h2>
               {state.quizAttempts.length === 0 ? (
-                <p className="text-xs text-slate-500">—</p>
+                <p className="text-xs text-[#7A8296]">—</p>
               ) : (
                 <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
                   {state.quizAttempts.map((att) => {
@@ -2760,7 +2760,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     return (
                       <div
                         key={att.id}
-                        className="flex items-center justify-between gap-2 text-xs py-2.5 border-b last:border-b-0 border-slate-100 dark:border-slate-800"
+                        className="flex items-center justify-between gap-2 text-xs py-2.5 border-b last:border-b-0 border-slate-100 dark:border-[#28324A]"
                       >
                         <div className="min-w-0">
                           <div className="font-semibold truncate">
@@ -2771,8 +2771,8 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                               </span>
                             )}
                           </div>
-                          <div className="text-slate-600 dark:text-slate-300 truncate">{qz?.title}</div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                          <div className="text-[#7A8296] dark:text-slate-300 truncate">{qz?.title}</div>
+                          <div className="text-xs text-[#7A8296] dark:text-slate-400 font-mono tabular-nums">
                             {att.completedAt}
                             {att.kioskUsed
                               ? ` · ${t('kioskFocusLossLabel')}: ${att.tabSwitchCount ?? 0}`
@@ -2798,7 +2798,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                               onClick={() =>
                                 setTeacherInspecting({ quiz: qz, attemptId: att.id })
                               }
-                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#2563EB] text-xs font-semibold"
+                              className="px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 hover:border-[#2563EB] text-xs font-semibold"
                             >
                               {att.pendingManualReview
                                 ? tr(lang, 'Yoxla', 'Оценить', 'Grade')
@@ -2826,13 +2826,13 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         <h1 className="font-display text-2xl font-bold">
           {t('quizStudentTitle')}
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[#7A8296] dark:text-slate-400">
           {t('quizStudentSub')}
         </p>
       </div>
 
       {studentClassQuizzes.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-10 text-center text-sm text-[#7A8296]">
           {t('quizNotCompleted')}
         </div>
       ) : (
@@ -2850,10 +2850,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             return (
               <div
                 key={qz.id}
-                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between gap-4"
+                className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 flex flex-col justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-2">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#7A8296] mb-2">
                     <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                       {qz.assessmentType || 'Practice'} · {localizeSubject(qz.subject, lang)} ·{' '}
                       {qz.questions.length} {t('quizQuestionWord')}
@@ -2863,10 +2863,10 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                       {qz.durationMinutes} {t('quizMinuteWord')}
                     </span>
                   </div>
-                  <h3 className="font-display text-lg font-bold text-[#111827] dark:text-white">
+                  <h3 className="font-display text-lg font-bold text-[#1F2430] dark:text-white">
                     {qz.title}
                   </h3>
-                  <div className="text-xs text-slate-500 mt-1.5 flex flex-wrap items-center gap-2">
+                  <div className="text-xs text-[#7A8296] mt-1.5 flex flex-wrap items-center gap-2">
                     <span>
                       {qz.createdByName} · {qz.createdAt}
                     </span>
@@ -2898,7 +2898,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     {(qz.hasAccessPin || qz.accessPin) && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono text-slate-500 dark:text-slate-400">
+                        <span className="font-mono text-[#7A8296] dark:text-slate-400">
                           PIN (••••)
                         </span>
                       </>
@@ -2924,7 +2924,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div className="pt-4 border-t border-slate-100 dark:border-[#28324A] flex flex-wrap items-center justify-between gap-3">
                   {myAttempt ? (
                     <>
                       <div className="inline-flex items-center gap-2 text-xs font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
@@ -2946,14 +2946,14 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                               attempt: myAttempt,
                             });
                           }}
-                          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                          className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold"
                         >
                           {t('viewAnswers')}
                         </button>
                         <button
                           type="button"
                           onClick={() => requestStartQuiz(qz)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold"
                         >
                           <Play className="w-3.5 h-3.5" />
                           <span>{t('retakeQuiz')}</span>
@@ -2962,11 +2962,11 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                     </>
                   ) : (
                     <>
-                      <span className="text-xs text-slate-500">{t('quizNotCompleted')}</span>
+                      <span className="text-xs text-[#7A8296]">{t('quizNotCompleted')}</span>
                       <button
                         type="button"
                         onClick={() => requestStartQuiz(qz)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold"
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold"
                       >
                         {isKiosk ? (
                           <Lock className="w-3.5 h-3.5" />
@@ -2993,7 +2993,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
           <form
             onSubmit={handlePinSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="max-w-sm w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 shadow-2xl"
+            className="max-w-sm w-full rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-display font-bold text-base">
@@ -3003,14 +3003,14 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               <button
                 type="button"
                 onClick={() => setPinGateQuiz(null)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-slate-400 hover:text-[#7A8296]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="text-xs text-slate-600 dark:text-slate-400">
-              <span className="font-semibold text-[#111827] dark:text-white">
+            <div className="text-xs text-[#7A8296] dark:text-slate-400">
+              <span className="font-semibold text-[#1F2430] dark:text-white">
                 {pinGateQuiz.title}
               </span>
               <p className="mt-1">{t('kioskWarningBanner')}</p>
@@ -3025,7 +3025,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
                 setPinError('');
               }}
               placeholder={t('kioskPinPlaceholder')}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-center text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full px-4 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-center text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
 
             {pinError && (
@@ -3037,7 +3037,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-sm font-semibold"
+              className="w-full py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-sm font-semibold"
             >
               {t('kioskUnlockBtn')}
             </button>

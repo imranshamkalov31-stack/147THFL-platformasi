@@ -3,6 +3,7 @@ import {
   Bell,
   BookOpenCheck,
   BrainCircuit,
+  Check,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
@@ -21,8 +22,10 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
 import { AppLanguage } from '../i18n/translations';
-import { localizeSubject } from '../i18n/localize';
+import { localizeSubject, tr } from '../i18n/localize';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { getBakuBellStatus } from '../utils/grading';
+import { SchoolEmblem } from './MotionPrimitives';
 
 const MindAiAssistant = lazyWithRetry(() =>
   import('./MindAiAssistant').then((m) => ({ default: m.MindAiAssistant }))
@@ -44,6 +47,64 @@ interface DashboardShellProps {
   onOpenMessagesTab?: () => void;
   children: React.ReactNode;
 }
+
+const MONTH_NAMES: Record<AppLanguage, string[]> = {
+  az: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'],
+  ru: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+
+const WEEKDAY_SHORT: Record<AppLanguage, string[]> = {
+  az: ['B.e', 'Ç.a', 'Çər', 'C.a', 'Cüm', 'Şən', 'Baz'],
+  ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+};
+
+const ProgressRing: React.FC<{
+  percent: number;
+  inverted?: boolean;
+  strokeColor?: string;
+}> = ({ percent, inverted = false, strokeColor = '#5B6CF9' }) => {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  const radius = 19;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="relative flex h-12 w-12 items-center justify-center shrink-0">
+      <svg className="h-12 w-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+        <circle
+          cx="24"
+          cy="24"
+          r={radius}
+          fill="none"
+          stroke={inverted ? 'rgba(255,255,255,0.28)' : 'currentColor'}
+          className={inverted ? '' : 'text-[#ECEEFF] dark:text-[#28324A]'}
+          strokeWidth="3.5"
+        />
+        <circle
+          cx="24"
+          cy="24"
+          r={radius}
+          fill="none"
+          stroke={inverted ? '#FFFFFF' : strokeColor}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+          className="transition-all duration-500"
+        />
+      </svg>
+      <span
+        className={`absolute text-[10px] font-bold font-mono tabular-nums ${
+          inverted ? 'text-white' : 'text-[#1F2430] dark:text-white'
+        }`}
+      >
+        {clamped}%
+      </span>
+    </div>
+  );
+};
 
 export const DashboardShell: React.FC<DashboardShellProps> = ({
   navItems,
@@ -73,6 +134,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [notifOpen, setNotifOpen] = useState(false);
   const [mindAiOpen, setMindAiOpen] = useState(false);
 
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [calOffset, setCalOffset] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
   useEffect(() => {
     if (isAssessmentLockActive && mindAiOpen) {
       setMindAiOpen(false);
@@ -80,6 +149,16 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   }, [isAssessmentLockActive, mindAiOpen]);
 
   const langs: AppLanguage[] = ['az', 'ru', 'en'];
+
+  const activeNavItem = useMemo(
+    () => navItems.find((n) => n.id === activeTab),
+    [navItems, activeTab]
+  );
+
+  const bellStatus = useMemo(
+    () => getBakuBellStatus(state.bellSchedule, now, lang),
+    [state.bellSchedule, now, lang]
+  );
 
   const userRoleDescriptor = useMemo(() => {
     if (!currentUser) return '';
@@ -90,7 +169,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         : null;
       const subjLabel = localizeSubject(currentUser.subject, lang);
       return hrClass
-        ? `${subjLabel} ${t('roleTeacherSuffix')} · ${hrClass} ${t('roleHomeroomSuffix')}`
+        ? `${subjLabel} ${t('roleTeacherSuffix')} · ${hrClass}`
         : `${subjLabel} ${t('roleTeacherSuffix')}`;
     }
     if (currentUser.role === 'student') {
@@ -130,219 +209,111 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   const unreadCount = userNotifications.filter((n) => !n.read).length;
 
+  const readProgress = useMemo(() => {
+    if (userNotifications.length === 0) return 100;
+    const readCount = userNotifications.length - unreadCount;
+    return Math.round((readCount / userNotifications.length) * 100);
+  }, [userNotifications.length, unreadCount]);
+
+  const homeworkProgress = useMemo(() => {
+    const items = state.homeworks || [];
+    if (items.length === 0) return { count: 0, pct: 0 };
+    if (currentUser?.role === 'student') {
+      const scoped = items.filter((h) => !currentUser.classId || h.classId === currentUser.classId);
+      const total = scoped.length;
+      if (total === 0) return { count: 0, pct: 0 };
+      const done = scoped.filter((h) => h.completedByStudentIds?.includes(currentUser.id)).length;
+      return { count: total, pct: Math.round((done / total) * 100) };
+    }
+    const withDone = items.filter((h) => (h.completedByStudentIds?.length || 0) > 0).length;
+    return { count: items.length, pct: Math.round((withDone / items.length) * 100) };
+  }, [state.homeworks, currentUser]);
+
+  // Mini month calendar computation (Monday first)
+  const calendarData = useMemo(() => {
+    const base = new Date(now.getFullYear(), now.getMonth() + calOffset, 1);
+    const year = base.getFullYear();
+    const month = base.getMonth();
+    const firstDayJs = base.getDay(); // 0=Sun..6=Sat
+    const startOffset = (firstDayJs + 6) % 7; // 0=Mon..6=Sun
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const prevMonthDays = new Date(year, month, 0).getDate();
+
+    const cells: { day: number; currentMonth: boolean; isToday: boolean }[] = [];
+    for (let i = startOffset - 1; i >= 0; i--) {
+      cells.push({ day: prevMonthDays - i, currentMonth: false, isToday: false });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const isToday =
+        year === now.getFullYear() &&
+        month === now.getMonth() &&
+        d === now.getDate();
+      cells.push({ day: d, currentMonth: true, isToday });
+    }
+    while (cells.length < 35) {
+      cells.push({
+        day: cells.length - startOffset - daysInMonth + 1,
+        currentMonth: false,
+        isToday: false,
+      });
+    }
+    if (cells.length > 35 && cells.length < 42) {
+      while (cells.length < 42) {
+        cells.push({
+          day: cells.length - startOffset - daysInMonth + 1,
+          currentMonth: false,
+          isToday: false,
+        });
+      }
+    }
+
+    return {
+      label: `${MONTH_NAMES[lang][month]} ${year}`,
+      cells,
+    };
+  }, [now, calOffset, lang]);
+
+  const openMindAi = () => {
+    if (isAssessmentLockActive) {
+      showToast(t('mindAiLockedTitle'), 'warning');
+      return;
+    }
+    setMindAiOpen(true);
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white flex flex-col">
-      {/* Official Flowbite Full-Width Top Navbar */}
-      <header className="no-print sticky top-0 z-40 w-full h-16 bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700 px-3 sm:px-5 flex items-center justify-between gap-3">
-        {/* Left: Drawer Trigger + Brand + User */}
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label={t('openMenuLabel')}
-            className="lg:hidden inline-flex items-center p-2 text-sm text-gray-500 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="hidden lg:flex items-center gap-2.5 pr-4 border-r border-gray-200 dark:border-gray-700 shrink-0"
-          >
-            <div className="w-8 h-8 rounded-lg bg-blue-700 dark:bg-blue-600 text-white flex items-center justify-center shrink-0">
-              <CabinetIcon className="w-4 h-4" />
-            </div>
-            <span className="text-base font-bold text-gray-900 dark:text-white whitespace-nowrap">
-              {t('brandShort')}
-            </span>
-          </button>
-
-          <div className="min-w-0 leading-tight">
-            <div className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-              {currentUser?.fullName || cabinetMeta.title}
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
-              {cabinetMeta.title} · {userRoleDescriptor}
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
-          {/* Mind AI Launcher */}
-          <button
-            type="button"
-            onClick={() => {
-              if (isAssessmentLockActive) {
-                showToast(t('mindAiLockedTitle'), 'warning');
-                return;
-              }
-              setMindAiOpen(true);
-            }}
-            title={isAssessmentLockActive ? t('mindAiLockedTitle') : t('mindAiSubtitle')}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-              isAssessmentLockActive
-                ? 'bg-yellow-100 text-yellow-800 border border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-800 cursor-not-allowed'
-                : 'text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800'
-            }`}
-          >
-            {isAssessmentLockActive ? (
-              <Lock className="w-3.5 h-3.5 shrink-0" />
-            ) : (
-              <BrainCircuit className="w-3.5 h-3.5 shrink-0" />
-            )}
-            <span className="hidden sm:inline">
-              {isAssessmentLockActive ? t('mindAiLockedShort') : t('mindAiBtn')}
-            </span>
-          </button>
-
-          {/* Language Switcher */}
-          <div
-            role="group"
-            aria-label="Language"
-            className="hidden xl:inline-flex rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-0.5"
-          >
-            {langs.map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                className={`px-2 py-1 rounded-md text-xs font-medium uppercase transition-colors ${
-                  lang === code
-                    ? 'bg-blue-700 text-white dark:bg-blue-600'
-                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
-                }`}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
-
-          {/* Messages */}
-          {onOpenMessagesTab && (
-            <button
-              type="button"
-              onClick={onOpenMessagesTab}
-              title={t('chatTitle')}
-              aria-label={t('chatTitle')}
-              className="relative p-2 text-gray-500 rounded-lg hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700 transition-colors"
-            >
-              <MessageSquare className="w-5 h-5" />
-              {unreadChatCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-green-600 border-2 border-white rounded-full -top-0.5 -end-0.5 absolute dark:border-gray-800">
-                  {unreadChatCount}
-                </span>
-              )}
-            </button>
-          )}
-
-          {/* Notifications Popover */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setNotifOpen((p) => !p)}
-              aria-label={t('notificationsTitle')}
-              className="relative p-2 text-gray-500 rounded-lg hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700 transition-colors"
-            >
-              <Bell className="w-5 h-5" />
-              {unreadCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-red-500 border-2 border-white rounded-full -top-0.5 -end-0.5 absolute dark:border-gray-800">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-
-            {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 z-50 bg-white divide-y divide-gray-100 rounded-lg shadow-lg border border-gray-200 dark:bg-gray-700 dark:divide-gray-600 dark:border-gray-600 overflow-hidden">
-                <div className="px-4 py-2.5 flex items-center justify-between bg-gray-50 dark:bg-gray-700">
-                  <span className="font-medium text-sm text-gray-700 dark:text-white">
-                    {t('notificationsTitle')} ({unreadCount} {t('unreadWord')})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={markAllNotificationsRead}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline"
-                  >
-                    <CheckCheck className="w-3.5 h-3.5" />
-                    {t('markAllRead')}
-                  </button>
-                </div>
-                <div className="max-h-80 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-600 bg-white dark:bg-gray-800">
-                  {userNotifications.length === 0 ? (
-                    <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
-                      {t('noNotifications')}
-                    </div>
-                  ) : (
-                    userNotifications.slice(0, 12).map((n) => (
-                      <button
-                        key={n.id}
-                        type="button"
-                        onClick={() => markNotificationRead(n.id)}
-                        className={`w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/70 transition-colors ${
-                          !n.read ? 'bg-blue-50/70 dark:bg-blue-900/20' : ''
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-gray-900 dark:text-white">
-                            {n.title}
-                          </span>
-                          <span className="text-xs text-blue-600 dark:text-blue-400 shrink-0 font-mono">
-                            {n.date}
-                          </span>
-                        </div>
-                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
-                          {n.message}
-                        </p>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="p-2 text-gray-500 rounded-lg hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700 transition-colors"
-          >
-            {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={logout}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 focus:ring-4 focus:ring-red-100 dark:bg-gray-800 dark:text-red-400 dark:border-red-900 dark:hover:bg-red-950/50 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>{t('logout')}</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Body: Flowbite Left Sidebar + Main Workspace */}
-      <div className="flex-1 flex min-h-0">
-        {/* Desktop Sidebar */}
+    <div className="academy-shell min-h-screen bg-[#EBF0FA] text-[#1F2430] dark:bg-[#0F172A] dark:text-[#F8FAFC] p-0 lg:p-4">
+      <div className="mx-auto max-w-[1600px] bg-white dark:bg-[#182032] lg:rounded-[28px] lg:shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] border border-[#EEF0F6]/80 dark:border-[#28324A] flex min-h-screen lg:min-h-[calc(100vh-2rem)] overflow-x-clip">
+        {/* LEFT SOFT WHITE SIDEBAR */}
         <aside
-          className={`no-print hidden lg:flex flex-col sticky top-16 h-[calc(100vh-4rem)] bg-white border-r border-gray-200 dark:bg-gray-800 dark:border-gray-700 transition-all duration-200 shrink-0 ${
-            collapsed ? 'w-[72px]' : 'w-64'
+          className={`no-print hidden lg:flex flex-col shrink-0 border-r border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] lg:rounded-l-[28px] transition-all duration-300 ${
+            collapsed ? 'w-[84px]' : 'w-[248px]'
           }`}
         >
-          <div className="px-3 pt-3 pb-1 flex items-center justify-between">
-            {!collapsed && (
-              <span className="px-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                {cabinetMeta.title}
-              </span>
-            )}
+          {/* Logo Header */}
+          <div className="flex items-center justify-between gap-2 px-5 py-6 shrink-0">
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="flex items-center gap-3 min-w-0 focus:outline-none"
+            >
+              <SchoolEmblem size="sm" />
+              {!collapsed && (
+                <div className="text-left min-w-0 leading-tight">
+                  <div className="font-display text-base font-extrabold text-[#1F2430] dark:text-white truncate">
+                    147 THFL
+                  </div>
+                  <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 truncate">
+                    {cabinetMeta.title}
+                  </div>
+                </div>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => setCollapsed((p) => !p)}
               aria-label={collapsed ? t('expandMenuLabel') : t('collapseMenuLabel')}
-              className={`p-1.5 text-gray-500 rounded-lg hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700 ${
-                collapsed ? 'mx-auto' : ''
-              }`}
+              className="h-7 w-7 rounded-xl inline-flex items-center justify-center text-[#7A8296] hover:text-[#5B6CF9] hover:bg-[#ECEEFF] dark:hover:bg-[#222A42] dark:hover:text-indigo-300 transition-colors shrink-0"
             >
               {collapsed ? (
                 <ChevronRight className="w-4 h-4" />
@@ -352,7 +323,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             </button>
           </div>
 
-          <nav className="flex-1 min-h-0 px-3 py-2 space-y-1 overflow-y-auto custom-scrollbar">
+          {/* Nav Items */}
+          <nav className="flex-1 min-h-0 px-3.5 pb-4 overflow-y-auto custom-scrollbar space-y-1">
             {navItems.map((item, idx) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -368,8 +340,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 <React.Fragment key={item.id}>
                   {showGroupHeader && (
                     <div
-                      className={`px-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 ${
-                        idx === 0 ? 'pt-2 pb-1' : 'pt-4 pb-1 mt-2 border-t border-gray-100 dark:border-gray-700'
+                      className={`text-[11px] font-semibold uppercase tracking-wider text-[#9AA3B5] dark:text-slate-500 px-3.5 mb-1.5 ${
+                        idx === 0 ? 'mt-1' : 'mt-5'
                       }`}
                     >
                       {item.group}
@@ -379,24 +351,22 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     type="button"
                     onClick={() => onSelectTab(item.id)}
                     title={collapsed ? item.label : undefined}
-                    className={`w-full flex items-center justify-between gap-2 p-2.5 text-sm font-medium rounded-lg group transition-colors ${
+                    className={`w-full flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold transition-all duration-200 ${
                       active
-                        ? 'text-blue-700 bg-blue-50 dark:text-blue-400 dark:bg-gray-700'
-                        : 'text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700'
+                        ? 'bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/20 dark:text-indigo-200'
+                        : 'text-[#7A8296] hover:bg-[#F7F8FC] hover:text-[#1F2430] dark:text-slate-400 dark:hover:bg-[#1E273B] dark:hover:text-white'
                     } ${collapsed ? 'justify-center px-0' : ''}`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex items-center gap-3 min-w-0">
                       <Icon
-                        className={`w-5 h-5 shrink-0 transition-colors ${
-                          active
-                            ? 'text-blue-700 dark:text-blue-400'
-                            : 'text-gray-500 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white'
+                        className={`w-[18px] h-[18px] shrink-0 ${
+                          active ? 'text-[#5B6CF9] dark:text-indigo-300' : ''
                         }`}
                       />
                       {!collapsed && <span className="truncate">{item.label}</span>}
-                    </div>
+                    </span>
                     {!collapsed && badgeCount > 0 && (
-                      <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-medium text-blue-800 bg-blue-100 rounded-full dark:bg-blue-900 dark:text-blue-300">
+                      <span className="inline-flex items-center justify-center rounded-xl bg-[#5B6CF9] px-2 py-0.5 text-[11px] font-bold text-white">
                         {badgeCount}
                       </span>
                     )}
@@ -406,81 +376,441 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             })}
           </nav>
 
-          <div className="p-3 border-t border-gray-200 dark:border-gray-700 space-y-1 shrink-0">
-            <button
-              type="button"
-              onClick={onBackHome}
-              className={`w-full flex items-center gap-3 p-2.5 text-sm font-medium text-gray-900 rounded-lg hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700 transition-colors ${
-                collapsed ? 'justify-center px-0' : ''
-              }`}
-            >
-              <Home className="w-5 h-5 text-gray-500 dark:text-gray-400 shrink-0" />
-              {!collapsed && <span className="truncate">{t('navHome')}</span>}
-            </button>
-            <button
-              type="button"
-              onClick={logout}
-              className={`w-full flex items-center gap-3 p-2.5 text-sm font-medium text-red-700 rounded-lg hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors ${
-                collapsed ? 'justify-center px-0' : ''
-              }`}
-            >
-              <LogOut className="w-5 h-5 shrink-0" />
-              {!collapsed && <span className="truncate">{t('logout')}</span>}
-            </button>
+          {/* Bottom Mind AI Promo Card + Home/Logout */}
+          <div className="px-3.5 pb-5 pt-2 space-y-3 shrink-0">
+            {!collapsed ? (
+              <div className="rounded-3xl bg-[#ECEEFF] dark:bg-[#222A42] p-4 text-center space-y-2.5">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-white dark:bg-[#182032] text-[#5B6CF9] shadow-xs">
+                  {isAssessmentLockActive ? (
+                    <Lock className="w-5 h-5 text-amber-500" />
+                  ) : (
+                    <BrainCircuit className="w-5 h-5" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-[#1F2430] dark:text-white">
+                    {isAssessmentLockActive ? t('mindAiLockedShort') : 'Mind AI'}
+                  </div>
+                  <p className="text-[11px] leading-snug text-[#636B82] dark:text-slate-300 mt-0.5">
+                    {isAssessmentLockActive
+                      ? t('mindAiLockedTitle')
+                      : t('mindAiSubtitle')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={openMindAi}
+                  className={`w-full rounded-2xl py-2 text-xs font-semibold transition-colors ${
+                    isAssessmentLockActive
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 cursor-not-allowed'
+                      : 'bg-[#5B6CF9] hover:bg-[#4656E8] text-white'
+                  }`}
+                >
+                  {isAssessmentLockActive ? t('mindAiLockedShort') : t('mindAiBtn')}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={openMindAi}
+                title={isAssessmentLockActive ? t('mindAiLockedTitle') : t('mindAiBtn')}
+                className={`mx-auto flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${
+                  isAssessmentLockActive
+                    ? 'bg-amber-100 text-amber-700 cursor-not-allowed'
+                    : 'bg-[#ECEEFF] text-[#5B6CF9] hover:bg-[#5B6CF9] hover:text-white dark:bg-[#222A42] dark:text-indigo-300'
+                }`}
+              >
+                {isAssessmentLockActive ? (
+                  <Lock className="w-5 h-5" />
+                ) : (
+                  <BrainCircuit className="w-5 h-5" />
+                )}
+              </button>
+            )}
+
+            <div className="flex items-center gap-1.5 pt-1 border-t border-[#EEF0F6] dark:border-[#28324A]">
+              <button
+                type="button"
+                onClick={onBackHome}
+                title={t('navHome')}
+                className={`flex-1 flex items-center justify-center gap-2 rounded-2xl px-2.5 py-2 text-xs font-semibold text-[#7A8296] hover:bg-[#F7F8FC] hover:text-[#1F2430] dark:text-slate-400 dark:hover:bg-[#1E273B] dark:hover:text-white transition-colors`}
+              >
+                <Home className="w-4 h-4 shrink-0" />
+                {!collapsed && <span className="truncate">{t('navHome')}</span>}
+              </button>
+              {!collapsed && (
+                <button
+                  type="button"
+                  onClick={logout}
+                  title={t('logout')}
+                  className="flex h-9 w-9 items-center justify-center rounded-2xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
         </aside>
 
-        {/* Main Workspace Content */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-7 max-w-screen-2xl w-full mx-auto">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16 }}
-          >
-            {children}
-          </motion.div>
-        </main>
+        {/* CENTER WORKSPACE COLUMN */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Top Airy Header */}
+          <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-7 py-5 bg-white/95 dark:bg-[#182032]/95 backdrop-blur-sm border-b border-[#EEF0F6] lg:border-b-0 dark:border-[#28324A]">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label={t('openMenuLabel')}
+                className="lg:hidden flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#1F2430] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-white shrink-0"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#1F2430] dark:text-white truncate">
+                  {activeNavItem?.label || cabinetMeta.title}
+                </h1>
+                <p className="text-xs font-medium text-[#7A8296] dark:text-slate-400 truncate sm:hidden">
+                  {cabinetMeta.title} · 147 THFL
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Mobile Mind AI button */}
+              <button
+                type="button"
+                onClick={openMindAi}
+                title={isAssessmentLockActive ? t('mindAiLockedTitle') : t('mindAiBtn')}
+                className={`lg:hidden flex h-10 w-10 items-center justify-center rounded-2xl transition-colors ${
+                  isAssessmentLockActive
+                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                    : 'bg-[#ECEEFF] text-[#5B6CF9] dark:bg-[#222A42] dark:text-indigo-300'
+                }`}
+              >
+                {isAssessmentLockActive ? (
+                  <Lock className="w-4 h-4" />
+                ) : (
+                  <BrainCircuit className="w-4 h-4" />
+                )}
+              </button>
+
+              {/* Language Pill */}
+              <div
+                role="group"
+                aria-label="Language"
+                className="hidden sm:inline-flex items-center rounded-2xl bg-[#F7F8FC] dark:bg-[#151C2C] border border-[#E8ECF5] dark:border-[#28324A] p-1"
+              >
+                {langs.map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase transition-colors ${
+                      lang === code
+                        ? 'bg-white text-[#5B6CF9] shadow-xs dark:bg-[#222A42] dark:text-indigo-200'
+                        : 'text-[#7A8296] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+
+              {/* Messages Icon */}
+              {onOpenMessagesTab && (
+                <button
+                  type="button"
+                  onClick={onOpenMessagesTab}
+                  aria-label={t('chatTitle')}
+                  title={t('chatTitle')}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#5B6478] hover:text-[#5B6CF9] hover:border-[#D4DBFF] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 dark:hover:text-indigo-300 transition-colors"
+                >
+                  <MessageSquare className="w-[18px] h-[18px]" />
+                  {unreadChatCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#5B6CF9] px-1 text-[10px] font-bold text-white">
+                      {unreadChatCount}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {/* Notifications Popover */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((p) => !p)}
+                  aria-label={t('notificationsTitle')}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#5B6478] hover:text-[#5B6CF9] hover:border-[#D4DBFF] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 dark:hover:text-indigo-300 transition-colors"
+                >
+                  <Bell className="w-[18px] h-[18px]" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2.5 w-80 sm:w-96 z-50 rounded-3xl border border-[#E8ECF5] bg-white shadow-[0_20px_50px_-20px_rgba(30,41,59,0.22)] dark:border-[#28324A] dark:bg-[#1E273B] overflow-hidden">
+                    <div className="px-5 py-3.5 flex items-center justify-between border-b border-[#EEF0F6] dark:border-[#28324A]">
+                      <span className="text-sm font-bold text-[#1F2430] dark:text-white">
+                        {t('notificationsTitle')} ({unreadCount})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={markAllNotificationsRead}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B6CF9] dark:text-indigo-300 hover:underline"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                        {t('markAllRead')}
+                      </button>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-[#EEF0F6] dark:divide-[#28324A]">
+                      {userNotifications.length === 0 ? (
+                        <div className="p-6 text-center text-sm text-[#7A8296] dark:text-slate-400">
+                          {t('noNotifications')}
+                        </div>
+                      ) : (
+                        userNotifications.slice(0, 12).map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => markNotificationRead(n.id)}
+                            className={`w-full text-left px-5 py-3.5 hover:bg-[#F7F8FC] dark:hover:bg-[#222A42] transition-colors ${
+                              !n.read ? 'bg-[#ECEEFF]/50 dark:bg-[#5B6CF9]/10' : ''
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-semibold text-[#1F2430] dark:text-white">
+                                {n.title}
+                              </span>
+                              <span className="text-[11px] text-[#7A8296] dark:text-slate-400 font-mono shrink-0">
+                                {n.date}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#636B82] dark:text-slate-300 mt-1">
+                              {n.message}
+                            </p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Theme Toggle */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle theme"
+                className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#5B6478] hover:text-[#5B6CF9] hover:border-[#D4DBFF] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 dark:hover:text-indigo-300 transition-colors"
+              >
+                {theme === 'light' ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
+              </button>
+            </div>
+          </header>
+
+          {/* Main Workspace Canvas */}
+          <main className="flex-1 min-w-0 px-4 sm:px-7 pb-8 pt-2">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16 }}
+            >
+              {children}
+            </motion.div>
+          </main>
+        </div>
+
+        {/* RIGHT PROFILE, CALENDAR & PROGRESS-RING RAIL */}
+        <aside className="no-print hidden xl:flex flex-col w-[296px] shrink-0 border-l border-[#EEF0F6] dark:border-[#28324A] p-6 gap-6 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
+          {/* Profile Block */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-extrabold text-[#1F2430] dark:text-white">
+                {tr(lang, 'Profil', 'Профиль', 'Profile')}
+              </h2>
+              <button
+                type="button"
+                onClick={logout}
+                title={t('logout')}
+                aria-label={t('logout')}
+                className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#5B6478] hover:text-rose-500 hover:border-rose-200 dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-col items-center text-center pt-1">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#ECEEFF] dark:bg-[#222A42] ring-4 ring-[#F7F8FC] dark:ring-[#1E273B] text-[#5B6CF9] dark:text-indigo-300">
+                <CabinetIcon className="w-9 h-9" />
+              </div>
+              <div className="mt-3 flex items-center gap-1.5 max-w-full">
+                <span className="text-[15px] font-bold text-[#1F2430] dark:text-white truncate">
+                  {currentUser?.fullName || cabinetMeta.title}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5B6CF9] text-white"
+                >
+                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                </span>
+              </div>
+              <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400 mt-0.5 line-clamp-1">
+                {userRoleDescriptor}
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Mini Month Calendar */}
+          <div className="space-y-3 pt-1">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-[#1F2430] dark:text-white">
+                {calendarData.label}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCalOffset((p) => p - 1)}
+                  aria-label="Previous month"
+                  className="flex h-7 w-7 items-center justify-center rounded-xl text-[#7A8296] hover:bg-[#ECEEFF] hover:text-[#5B6CF9] dark:hover:bg-[#222A42] transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalOffset((p) => p + 1)}
+                  aria-label="Next month"
+                  className="flex h-7 w-7 items-center justify-center rounded-xl text-[#7A8296] hover:bg-[#ECEEFF] hover:text-[#5B6CF9] dark:hover:bg-[#222A42] transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-y-1 text-center">
+              {WEEKDAY_SHORT[lang].map((dayLabel) => (
+                <div
+                  key={dayLabel}
+                  className="text-[10px] font-semibold text-[#9AA3B5] dark:text-slate-500 pb-1"
+                >
+                  {dayLabel}
+                </div>
+              ))}
+              {calendarData.cells.map((cell, idx) => (
+                <div key={idx} className="flex items-center justify-center h-8">
+                  <span
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors ${
+                      cell.isToday
+                        ? 'bg-[#5B6CF9] text-white shadow-[0_6px_16px_-4px_rgba(91,108,249,0.55)]'
+                        : cell.currentMonth
+                        ? 'text-[#1F2430] dark:text-slate-200'
+                        : 'text-[#C4CBD9] dark:text-slate-600'
+                    }`}
+                  >
+                    {cell.day}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Progress Ring Cards ("Dərs və Gedişat") */}
+          <div className="space-y-3 pt-1">
+            <h3 className="font-display text-base font-extrabold text-[#1F2430] dark:text-white">
+              {tr(lang, 'Dərs və gedişat', 'Уроки и прогресс', 'Lesson & Progress')}
+            </h3>
+
+            {/* Featured Primary Solid Periwinkle Card: Live Baku Bell */}
+            <div className="rounded-2xl bg-[#5B6CF9] p-3.5 text-white flex items-center gap-3 shadow-[0_14px_28px_-14px_rgba(91,108,249,0.65)]">
+              <ProgressRing percent={bellStatus.progressPercent} inverted />
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-bold truncate">
+                  {bellStatus.headline}
+                </div>
+                <div className="text-[11px] text-white/80 font-mono tabular-nums mt-0.5 truncate">
+                  {bellStatus.bakuTimeFormatted} · {bellStatus.remainingFormatted}
+                </div>
+              </div>
+            </div>
+
+            {/* White Card: Tasks / Homeworks */}
+            <div className="rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-3.5 flex items-center gap-3">
+              <ProgressRing percent={homeworkProgress.pct} strokeColor="#5B6CF9" />
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-bold text-[#1F2430] dark:text-white truncate">
+                  {tr(lang, 'Tapşırıqlar', 'Задания', 'Homework')}
+                </div>
+                <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 mt-0.5">
+                  {homeworkProgress.count}{' '}
+                  {tr(lang, 'tapşırıq', 'заданий', 'tasks')}
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#9AA3B5] shrink-0" />
+            </div>
+
+            {/* White Card: Notifications / Read Status */}
+            <button
+              type="button"
+              onClick={() => setNotifOpen((p) => !p)}
+              className="w-full text-left rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#1E273B] hover:border-[#D4DBFF] dark:hover:border-[#5B6CF9]/40 p-3.5 flex items-center gap-3 transition-colors"
+            >
+              <ProgressRing percent={readProgress} strokeColor="#F59E0B" />
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-bold text-[#1F2430] dark:text-white truncate">
+                  {t('notificationsTitle')}
+                </div>
+                <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 mt-0.5">
+                  {unreadCount > 0
+                    ? `${unreadCount} ${tr(lang, 'oxunmamış', 'новых', 'unread')}`
+                    : tr(lang, 'Hamısı oxunub', 'Все прочитано', 'All read')}
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#9AA3B5] shrink-0" />
+            </button>
+          </div>
+        </aside>
       </div>
 
-      {/* Mobile Sidebar Drawer */}
+      {/* MOBILE SLIDE-OVER DRAWER (Soft White Academy Style) */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-gray-900/50 lg:hidden"
+            className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] lg:hidden"
             onClick={() => setMobileMenuOpen(false)}
           >
             <motion.div
-              initial={{ x: -280 }}
+              initial={{ x: -290 }}
               animate={{ x: 0 }}
-              exit={{ x: -280 }}
-              transition={{ duration: 0.2 }}
+              exit={{ x: -290 }}
+              transition={{ duration: 0.22 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-64 h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 p-3 flex flex-col justify-between overflow-hidden"
+              className="w-[280px] h-full bg-white dark:bg-[#182032] text-[#1F2430] dark:text-white flex flex-col justify-between overflow-hidden rounded-r-[28px] shadow-2xl"
             >
               <div className="min-h-0 flex-1 flex flex-col">
-                <div className="flex items-center justify-between gap-2 px-1 pb-3 border-b border-gray-200 dark:border-gray-700 mb-3 shrink-0">
+                <div className="flex items-center justify-between gap-2 px-5 py-5 border-b border-[#EEF0F6] dark:border-[#28324A] shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-blue-700 dark:bg-blue-600 text-white flex items-center justify-center shrink-0">
-                      <CabinetIcon className="w-4 h-4" />
+                    <SchoolEmblem size="sm" />
+                    <div className="min-w-0">
+                      <div className="font-display font-extrabold text-sm truncate">147 THFL</div>
+                      <div className="text-[11px] text-[#7A8296] truncate">{cabinetMeta.title}</div>
                     </div>
-                    <span className="font-semibold text-sm text-gray-900 dark:text-white truncate">
-                      {cabinetMeta.title}
-                    </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-gray-700"
+                    className="p-2 rounded-xl text-[#7A8296] hover:bg-[#F7F8FC] dark:hover:bg-[#1E273B]"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="flex-1 min-h-0 space-y-1 overflow-y-auto custom-scrollbar">
+                <div className="flex-1 min-h-0 px-3.5 py-4 space-y-1 overflow-y-auto custom-scrollbar">
                   {navItems.map((item, idx) => {
                     const Icon = item.icon;
                     const active = activeTab === item.id;
@@ -496,8 +826,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       <React.Fragment key={item.id}>
                         {showGroupHeader && (
                           <div
-                            className={`px-2 text-xs font-semibold uppercase tracking-wider text-gray-400 ${
-                              idx === 0 ? 'pt-1 pb-1' : 'pt-3 pb-1 mt-2 border-t border-gray-100 dark:border-gray-700'
+                            className={`text-[11px] font-semibold uppercase tracking-wider text-[#9AA3B5] px-3.5 mb-1.5 ${
+                              idx === 0 ? 'mt-1' : 'mt-5'
                             }`}
                           >
                             {item.group}
@@ -509,18 +839,18 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                             onSelectTab(item.id);
                             setMobileMenuOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-lg text-sm font-medium ${
+                          className={`w-full flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
                             active
-                              ? 'bg-blue-50 text-blue-700 dark:bg-gray-700 dark:text-blue-400'
-                              : 'text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700'
+                              ? 'bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/20 dark:text-indigo-200'
+                              : 'text-[#7A8296] hover:bg-[#F7F8FC] dark:text-slate-300 dark:hover:bg-[#1E273B]'
                           }`}
                         >
                           <span className="flex items-center gap-3 min-w-0">
-                            <Icon className="w-5 h-5 shrink-0" />
+                            <Icon className="w-[18px] h-[18px] shrink-0" />
                             <span className="truncate">{item.label}</span>
                           </span>
                           {badgeCount > 0 && (
-                            <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-medium text-blue-800 bg-blue-100 rounded-full dark:bg-blue-900 dark:text-blue-300">
+                            <span className="inline-flex items-center justify-center rounded-xl bg-[#5B6CF9] px-2 py-0.5 text-[11px] font-bold text-white">
                               {badgeCount}
                             </span>
                           )}
@@ -531,35 +861,35 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-gray-200 dark:border-gray-700 space-y-2 shrink-0">
+              <div className="p-4 border-t border-[#EEF0F6] dark:border-[#28324A] space-y-2.5 shrink-0">
                 <div className="flex items-center gap-1.5">
                   {langs.map((code) => (
                     <button
                       key={code}
                       type="button"
                       onClick={() => setLang(code)}
-                      className={`flex-1 py-1.5 rounded-lg text-xs font-medium uppercase border ${
+                      className={`flex-1 py-1.5 rounded-xl text-xs font-bold uppercase transition-colors ${
                         lang === code
-                          ? 'bg-blue-700 border-blue-700 text-white'
-                          : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300'
+                          ? 'bg-[#5B6CF9] text-white'
+                          : 'bg-[#F7F8FC] text-[#7A8296] dark:bg-[#1E273B] dark:text-slate-300'
                       }`}
                     >
-                      {code.toUpperCase()}
+                      {code}
                     </button>
                   ))}
                 </div>
                 <button
                   type="button"
                   onClick={onBackHome}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-lg text-sm font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700"
+                  className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-[#7A8296] hover:bg-[#F7F8FC] dark:text-slate-300 dark:hover:bg-[#1E273B]"
                 >
-                  <Home className="w-4 h-4 text-gray-500" />
+                  <Home className="w-4 h-4" />
                   <span>{t('navHome')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={logout}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-lg text-sm font-medium text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                  className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>{t('logout')}</span>

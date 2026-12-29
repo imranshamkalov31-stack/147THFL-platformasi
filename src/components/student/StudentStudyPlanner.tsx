@@ -200,11 +200,11 @@ export const StudentStudyPlanner: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+        <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
           <Target className="w-6 h-6 text-[#2563EB]" />
           <span>{tr(lang, 'Şəxsi dərs planlayıcı və akademik hədəflər', 'Личный планировщик и учебные цели', 'Personal study planner & academic goals')}</span>
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-[#7A8296] dark:text-slate-300">
           {tr(
             lang,
             'Fokus taymeri ilə hazırlaşın, fənlər üzrə hədəf balı seçin və şəxsi tapşırıqları izləyin.',
@@ -216,13 +216,13 @@ export const StudentStudyPlanner: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Pomodoro / Focus Timer */}
-        <div className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5 h-fit">
+        <div className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-5 h-fit">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-display font-bold text-lg">
               <Timer className="w-5 h-5 text-[#2563EB]" />
               <span>{tr(lang, 'Fokus taymeri', 'Фокус-таймер', 'Focus timer')}</span>
             </div>
-            <span className="font-mono tabular-nums text-xs text-slate-500">
+            <span className="font-mono tabular-nums text-xs text-[#7A8296]">
               {tr(lang, 'Tamamlanmış sessiya:', 'Завершено сессий:', 'Completed sessions:')}{' '}
               <strong className="text-[#2563EB]">{sessionsCompleted}</strong>
             </span>
@@ -234,8 +234,8 @@ export const StudentStudyPlanner: React.FC = () => {
               onClick={() => switchTimerMode('focus')}
               className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 mode === 'focus'
-                  ? 'bg-white dark:bg-slate-900 text-[#111827] dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-white dark:bg-[#1E273B] text-[#1F2430] dark:text-white shadow-xs'
+                  : 'text-[#7A8296] dark:text-slate-400'
               }`}
             >
               {tr(lang, 'Dərs sessiyası (25 dəq)', 'Учебная сессия (25 мин)', 'Study session (25 min)')}
@@ -245,21 +245,21 @@ export const StudentStudyPlanner: React.FC = () => {
               onClick={() => switchTimerMode('break')}
               className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 mode === 'break'
-                  ? 'bg-white dark:bg-slate-900 text-[#111827] dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-white dark:bg-[#1E273B] text-[#1F2430] dark:text-white shadow-xs'
+                  : 'text-[#7A8296] dark:text-slate-400'
               }`}
             >
               {tr(lang, 'Qısa fasilə (5 dəq)', 'Короткий перерыв (5 мин)', 'Short break (5 min)')}
             </button>
           </div>
 
-          <div className="rounded-lg bg-[#F9FAFB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-6 text-center space-y-2">
-            <div className="text-xs font-semibold text-slate-500">
+          <div className="rounded-lg bg-[#F7F8FC] dark:bg-slate-950 border border-[#E8ECF5] dark:border-[#28324A] p-6 text-center space-y-2">
+            <div className="text-xs font-semibold text-[#7A8296]">
               {mode === 'focus'
                 ? `${tr(lang, 'Hazırlıq fənni:', 'Предмет подготовки:', 'Study subject:')} ${localizeSubject(focusSubject, lang)}`
                 : tr(lang, 'İstirahət vaxtı', 'Время отдыха', 'Break time')}
             </div>
-            <div className="font-mono tabular-nums text-5xl font-bold text-[#1D4ED8] dark:text-blue-400">
+            <div className="font-mono tabular-nums text-5xl font-bold text-[#5B6CF9] dark:text-blue-400">
               {formattedTime}
             </div>
           </div>
@@ -271,7 +271,7 @@ export const StudentStudyPlanner: React.FC = () => {
             <select
               value={focusSubject}
               onChange={(e) => setFocusSubject(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold"
+              className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
             >
               {[
                 'Riyaziyyat',
@@ -294,7 +294,7 @@ export const StudentStudyPlanner: React.FC = () => {
             <button
               type="button"
               onClick={() => setRunning((r) => !r)}
-              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-sm font-semibold"
+              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-sm font-semibold"
             >
               {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               <span>
@@ -306,7 +306,7 @@ export const StudentStudyPlanner: React.FC = () => {
             <button
               type="button"
               onClick={() => switchTimerMode(mode)}
-              className="px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="px-4 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{tr(lang, 'Sıfırla', 'Сброс', 'Reset')}</span>
@@ -315,7 +315,7 @@ export const StudentStudyPlanner: React.FC = () => {
         </div>
 
         {/* Personal Study Checklist */}
-        <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+        <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-display font-bold text-lg">
               {tr(lang, 'Şəxsi hazırlıq siyahısı', 'Личный план подготовки', 'Personal study checklist')} ({goals.filter((g) => !g.done).length}{' '}
@@ -329,7 +329,7 @@ export const StudentStudyPlanner: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={tr(lang, 'Axtar...', 'Поиск...', 'Search...')}
-                  className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs w-36"
+                  className="pl-8 pr-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-36"
                 />
               </div>
               <div className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs">
@@ -346,8 +346,8 @@ export const StudentStudyPlanner: React.FC = () => {
                     onClick={() => setFilterStatus(f.id)}
                     className={`px-2.5 py-1 rounded-md font-semibold ${
                       filterStatus === f.id
-                        ? 'bg-white dark:bg-slate-900 text-[#111827] dark:text-white'
-                        : 'text-slate-500'
+                        ? 'bg-white dark:bg-[#1E273B] text-[#1F2430] dark:text-white'
+                        : 'text-[#7A8296]'
                     }`}
                   >
                     {f.label}
@@ -364,12 +364,12 @@ export const StudentStudyPlanner: React.FC = () => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={tr(lang, 'Yeni hazırlıq hədəfi əlavə et...', 'Добавить учебную цель...', 'Add new study goal...')}
-              className="sm:col-span-5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs"
+              className="sm:col-span-5 px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs"
             />
             <select
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="sm:col-span-3 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+              className="sm:col-span-3 px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
             >
               {[
                 'Riyaziyyat',
@@ -390,11 +390,11 @@ export const StudentStudyPlanner: React.FC = () => {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="sm:col-span-2 px-2 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-xs"
+              className="sm:col-span-2 px-2 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs"
             />
             <button
               type="submit"
-              className="sm:col-span-2 inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold"
+              className="sm:col-span-2 inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{tr(lang, 'Əlavə et', 'Добавить', 'Add')}</span>
@@ -403,7 +403,7 @@ export const StudentStudyPlanner: React.FC = () => {
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {filteredGoals.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500">
+              <div className="py-8 text-center text-xs text-[#7A8296]">
                 {tr(lang, 'Bu filtr üzrə şəxsi hədəf tapılmadı.', 'Цели по этому фильтру не найдены.', 'No personal goals found for this filter.')}
               </div>
             ) : (
@@ -430,13 +430,13 @@ export const StudentStudyPlanner: React.FC = () => {
                       <div
                         className={`text-sm font-semibold ${
                           goal.done
-                            ? 'line-through text-slate-500 dark:text-slate-400'
-                            : 'text-[#111827] dark:text-white'
+                            ? 'line-through text-[#7A8296] dark:text-slate-400'
+                            : 'text-[#1F2430] dark:text-white'
                         }`}
                       >
                         {goal.title}
                       </div>
-                      <div className="text-xs text-slate-500 font-mono tabular-nums">
+                      <div className="text-xs text-[#7A8296] font-mono tabular-nums">
                         {localizeSubject(goal.subject, lang)} · {goal.dueDate}
                       </div>
                     </div>
@@ -458,14 +458,14 @@ export const StudentStudyPlanner: React.FC = () => {
       </div>
 
       {/* Subject Grade Target Tracker */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold text-base">
+      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold text-base">
           {tr(lang, 'Fənlər üzrə yarımillik hədəf izləməsi', 'Отслеживание полугодовых целей по предметам', 'Semester target tracking by subject')}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm min-w-[640px]">
             <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
+              <tr className="border-b border-slate-100 dark:border-[#28324A] text-xs text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
                 <th className="py-3 px-5">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</th>
                 <th className="py-3 px-4 text-right">{tr(lang, 'Cari bal (0-100)', 'Текущий балл (0-100)', 'Current score (0-100)')}</th>
                 <th className="py-3 px-4 text-right">{tr(lang, 'Cari qiymət', 'Текущая оценка', 'Current grade')}</th>
@@ -499,7 +499,7 @@ export const StudentStudyPlanner: React.FC = () => {
                           const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
                           setTargets((p) => ({ ...p, [rec.subject]: val }));
                         }}
-                        className="w-20 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-xs text-right"
+                        className="w-20 px-2.5 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs text-right"
                       />
                     </td>
                     <td className="py-3 px-5 text-right font-mono tabular-nums text-xs font-semibold">

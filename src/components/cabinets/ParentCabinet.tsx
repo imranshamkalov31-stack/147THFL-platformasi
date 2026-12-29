@@ -389,12 +389,12 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
     >
       {/* Multi-Child Switcher */}
       {children.length > 0 && (
-        <div className="mb-6 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mb-6 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-[#7A8296] dark:text-slate-400">
               {tr(lang, 'Seçilmiş övlad', 'Выбранный ученик', 'Selected child')}
             </div>
-            <div className="font-display font-bold text-base text-[#111827] dark:text-white">
+            <div className="font-display font-bold text-base text-[#1F2430] dark:text-white">
               {activeChild?.fullName} · {childClass?.name}
             </div>
           </div>
@@ -412,8 +412,8 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       onClick={() => setSelectedChildId(ch.id)}
                       className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                         selected
-                          ? 'bg-white dark:bg-slate-900 text-[#111827] dark:text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                          ? 'bg-white dark:bg-[#1E273B] text-[#1F2430] dark:text-white shadow-xs'
+                          : 'text-[#7A8296] dark:text-slate-400 hover:text-slate-900'
                       }`}
                     >
                       {ch.fullName} ({cls?.name})
@@ -426,7 +426,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               <button
                 type="button"
                 onClick={() => setActiveTab('digest')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-blue-950/30 text-[#1D4ED8] dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-blue-950/30 text-[#5B6CF9] dark:text-blue-300 text-xs font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-950/50 transition-colors whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t('tabParentDigest')}</span>
@@ -436,7 +436,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               <button
                 type="button"
                 onClick={() => setTranscriptOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>{t('transcriptBtn')}</span>
@@ -450,17 +450,17 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
       {activeTab === 'summary' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs text-slate-500">{tr(lang, 'Cari sinif', 'Текущий класс', 'Current class')}</div>
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs text-[#7A8296]">{tr(lang, 'Cari sinif', 'Текущий класс', 'Current class')}</div>
               <div className="font-display text-2xl font-bold mt-1">{childClass?.name}</div>
-              <div className="text-xs text-slate-500 mt-1">
+              <div className="text-xs text-[#7A8296] mt-1">
                 {tr(lang, 'Otaq', 'Кабинет', 'Room')} {childClass?.room}
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs text-slate-500">{tr(lang, 'Orta bal (GPA)', 'Средний балл (GPA)', 'Average GPA')}</div>
-              <div className="font-mono tabular-nums text-2xl font-bold text-[#1D4ED8] dark:text-blue-400 mt-1">
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs text-[#7A8296]">{tr(lang, 'Orta bal (GPA)', 'Средний балл (GPA)', 'Average GPA')}</div>
+              <div className="font-mono tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1">
                 {gpa.toFixed(2)}
               </div>
               <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
@@ -468,22 +468,22 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs text-slate-500">{tr(lang, 'Aylıq qayıb', 'Пропуски за месяц', 'Monthly absences')}</div>
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs text-[#7A8296]">{tr(lang, 'Aylıq qayıb', 'Пропуски за месяц', 'Monthly absences')}</div>
               <div className="font-mono tabular-nums text-2xl font-bold mt-1">
                 {unexcused + excused}
               </div>
-              <div className="text-xs text-slate-500 mt-1">
+              <div className="text-xs text-[#7A8296] mt-1">
                 {unexcused} {tr(lang, 'üzrsüz', 'неуваж.', 'unexcused')} · {excused} {tr(lang, 'üzrlü', 'уваж.', 'excused')}
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <div className="text-xs text-slate-500">{tr(lang, 'Qarşıdakı imtahanlar', 'Предстоящие экзамены', 'Upcoming exams')}</div>
+            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+              <div className="text-xs text-[#7A8296]">{tr(lang, 'Qarşıdakı imtahanlar', 'Предстоящие экзамены', 'Upcoming exams')}</div>
               <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
                 {childExams.length}
               </div>
-              <div className="text-xs text-slate-500 mt-1 truncate">
+              <div className="text-xs text-[#7A8296] mt-1 truncate">
                 {childExams[0]?.subject ? localizeSubject(childExams[0].subject, lang) : tr(lang, 'Yoxdur', 'Нет', 'None')}
               </div>
             </div>
@@ -491,8 +491,8 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Today's schedule */}
-            <div className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold">
+            <div className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold">
                 {tr(lang, 'Bugünkü dərs cədvəli', 'Расписание на сегодня', "Today's schedule")} ({localizeDay(todayDayName, lang)})
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -507,18 +507,18 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       </span>
                       <div>
                         <div className="font-semibold">{localizeSubject(l.subject, lang)}</div>
-                        <div className="text-xs text-slate-500">{l.teacherName}</div>
+                        <div className="text-xs text-[#7A8296]">{l.teacherName}</div>
                       </div>
                     </div>
-                    <span className="font-mono text-xs text-slate-500">{tr(lang, 'Otaq', 'Каб.', 'Room')} {l.room}</span>
+                    <span className="font-mono text-xs text-[#7A8296]">{tr(lang, 'Otaq', 'Каб.', 'Room')} {l.room}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Latest Grades & KSQ/BSQ summary */}
-            <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center justify-between">
                 <span className="font-display font-bold">
                   {tr(lang, 'Son qiymətlər və KSQ/BSQ nəticələri', 'Последние оценки и итоги КСО/БСО', 'Latest grades & KSQ/BSQ results')}
                 </span>
@@ -541,7 +541,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     >
                       <div>
                         <div className="font-semibold">{localizeSubject(rec.subject, lang)}</div>
-                        <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+                        <div className="text-xs text-[#7A8296] font-mono tabular-nums mt-0.5">
                           {tr(lang, 'KSQ', 'КСО', 'KSQ')}: {rec.ksq.join(', ') || '—'} · {tr(lang, 'BSQ', 'БСО', 'BSQ')}: {rec.bsq ?? '—'}
                         </div>
                       </div>
@@ -586,13 +586,13 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   value={gradeSearch}
                   onChange={(e) => setGradeSearch(e.target.value)}
                   placeholder={tr(lang, 'Fənn və ya imtahan...', 'Предмет или экзамен...', 'Subject or exam...')}
-                  className="pl-8 pr-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
+                  className="pl-8 pr-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-44"
                 />
               </div>
               <select
                 value={examTypeFilter}
                 onChange={(e) => setExamTypeFilter(e.target.value as 'ALL' | 'KSQ' | 'BSQ')}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+                className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
               >
                 <option value="ALL">{tr(lang, 'KSQ + BSQ', 'КСО + БСО', 'KSQ + BSQ')}</option>
                 <option value="KSQ">{tr(lang, 'Yalnız KSQ', 'Только КСО', 'KSQ only')}</option>
@@ -602,7 +602,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                 <button
                   type="button"
                   onClick={() => setTranscriptOpen(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold hover:opacity-95 transition-opacity self-start sm:self-auto shrink-0"
                 >
                   <Printer className="w-4 h-4" />
                   <span>{t('transcriptBtn')}</span>
@@ -610,10 +610,10 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               )}
             </div>
           </div>
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
             <table className="w-full text-left text-sm min-w-[680px]">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
+                <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3.5 px-5">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</th>
                   <th className="py-3.5 px-4">{tr(lang, 'Gündəlik qiymətlər', 'Текущие оценки', 'Daily grades')}</th>
                   <th className="py-3.5 px-4 text-right">{tr(lang, 'KSQ orta', 'Ср. КСО', 'KSQ avg')}</th>
@@ -630,7 +630,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </table>
           </div>
 
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3">
             <div className="flex items-center gap-2 font-display font-bold">
               <FileText className="w-4 h-4 text-[#2563EB]" />
               <span>{tr(lang, 'Qarşıdakı KSQ və BSQ imtahanları', 'Предстоящие экзамены КСО и БСО', 'Upcoming KSQ & BSQ exams')} ({filteredChildExams.length})</span>
@@ -639,13 +639,13 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               {filteredChildExams.map((ex) => (
                 <div
                   key={ex.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 text-sm"
+                  className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] p-4 text-sm"
                 >
                   <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400">
                     {ex.type} · {localizeSubject(ex.subject, lang)}
                   </div>
                   <div className="font-bold mt-0.5">{ex.title}</div>
-                  <div className="text-xs text-slate-500 font-mono mt-1">
+                  <div className="text-xs text-[#7A8296] font-mono mt-1">
                     {ex.date} · {ex.time} · {tr(lang, 'Otaq', 'Каб.', 'Room')} {ex.room}
                   </div>
                 </div>
@@ -715,9 +715,9 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               return (
                 <div
                   key={day}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+                  className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden"
                 >
-                  <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800 font-display font-bold">
+                  <div className="px-5 py-3 border-b border-slate-100 dark:border-[#28324A] font-display font-bold">
                     {localizeDay(day, lang)}
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -730,9 +730,9 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                           <div className="font-semibold">
                             {s.period}. {localizeSubject(s.subject, lang)}
                           </div>
-                          <div className="text-xs text-slate-500">{s.teacherName}</div>
+                          <div className="text-xs text-[#7A8296]">{s.teacherName}</div>
                         </div>
-                        <span className="font-mono text-xs text-slate-500">{tr(lang, 'Otaq', 'Каб.', 'Room')} {s.room}</span>
+                        <span className="font-mono text-xs text-[#7A8296]">{tr(lang, 'Otaq', 'Каб.', 'Room')} {s.room}</span>
                       </div>
                     ))}
                   </div>
@@ -762,12 +762,12 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleSubmitMessage}
-            className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
           >
             <h2 className="font-display text-lg font-bold">
               {tr(lang, 'Elektron müraciət / icazə ərizəsi', 'Электронное обращение / заявление о пропуске', 'Electronic request / excuse letter')}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[#7A8296] dark:text-slate-300">
               {tr(lang, 'Sinif rəhbərinə və ya fənn müəlliminə ərizə və ya qayıb səbəbi göndərin.', 'Отправьте заявление или причину пропуска классному руководителю или предметнику.', 'Send a request or absence reason to the homeroom or subject teacher.')}
             </p>
 
@@ -778,7 +778,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                 onChange={(e) =>
                   setMsgType(e.target.value as 'İcazə ərizəsi' | 'Müraciət')
                 }
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold"
+                className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
               >
                 <option value="İcazə ərizəsi">{tr(lang, 'İcazə ərizəsi (üzrlü qayıb)', 'Заявление о пропуске (уважительная причина)', 'Excuse letter (excused absence)')}</option>
                 <option value="Müraciət">{tr(lang, 'Ümumi müraciət / sual', 'Общее обращение / вопрос', 'General inquiry / message')}</option>
@@ -790,7 +790,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               <select
                 value={recipientId}
                 onChange={(e) => setRecipientId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               >
                 {teachers.map((tc) => (
                   <option key={tc.id} value={tc.id}>
@@ -809,7 +809,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   type="date"
                   value={absenceDate}
                   onChange={(e) => setAbsenceDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
             )}
@@ -822,7 +822,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                 value={msgSubject}
                 onChange={(e) => setMsgSubject(e.target.value)}
                 placeholder={tr(lang, 'Məs: Tibbi müayinə ilə bağlı icazə', 'Напр.: Отсутствие по причине медосмотра', 'e.g., Medical appointment absence')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -834,20 +834,20 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                 value={msgBody}
                 onChange={(e) => setMsgBody(e.target.value)}
                 placeholder={tr(lang, 'Müraciətinizin məzmununu yazın...', 'Введите текст вашего обращения...', 'Write your message details...')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white font-semibold text-sm"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white font-semibold text-sm"
             >
               <Send className="w-4 h-4" />
               <span>{tr(lang, 'Müraciəti göndər', 'Отправить обращение', 'Send request')}</span>
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold">
                 {tr(lang, 'Göndərilmiş müraciətlər', 'Отправленные обращения', 'Sent requests')} ({filteredMyMessages.length})
@@ -860,7 +860,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     value={msgSearch}
                     onChange={(e) => setMsgSearch(e.target.value)}
                     placeholder={tr(lang, 'Müraciət axtar...', 'Поиск обращений...', 'Search requests...')}
-                    className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs w-36"
+                    className="pl-8 pr-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-36"
                   />
                 </div>
                 <select
@@ -868,7 +868,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   onChange={(e) =>
                     setMsgStatusFilter(e.target.value as 'ALL' | ParentMessage['status'])
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   <option value="ALL">{tr(lang, 'Hamısı', 'Все', 'All')}</option>
                   <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
@@ -879,24 +879,24 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </div>
 
             {filteredMyMessages.length === 0 ? (
-              <p className="text-sm text-slate-500">{tr(lang, 'Seçilmiş filtr üzrə müraciət tapılmadı.', 'По выбранному фильтру обращений не найдено.', 'No requests match the selected filter.')}</p>
+              <p className="text-sm text-[#7A8296]">{tr(lang, 'Seçilmiş filtr üzrə müraciət tapılmadı.', 'По выбранному фильтру обращений не найдено.', 'No requests match the selected filter.')}</p>
             ) : (
               <div className="space-y-3">
                 {filteredMyMessages.map((m) => (
                   <div
                     key={m.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 space-y-2"
+                    className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-4 space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold">
                         {m.studentName} → {m.recipientName}
                       </span>
-                      <span className="font-mono text-slate-500">
+                      <span className="font-mono text-[#7A8296]">
                         {m.createdAt} · {localizeStatus(m.status, lang)}
                       </span>
                     </div>
                     <div className="font-semibold text-sm">{m.subject}</div>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">{m.body}</p>
+                    <p className="text-sm text-[#7A8296] dark:text-slate-400">{m.body}</p>
                     {m.reply && (
                       <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
                         {tr(lang, 'Müəllimin cavabı:', 'Ответ учителя:', 'Teacher reply:')} {m.reply}
@@ -928,12 +928,12 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               setDirTopic('');
               setDirNotes('');
             }}
-            className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
           >
             <h2 className="font-display text-lg font-bold">
               {tr(lang, 'Direktorla görüş təyinatı', 'Запись на встречу с директором', 'Schedule director meeting')}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[#7A8296] dark:text-slate-300">
               {tr(lang, 'Rəhbərliyə müraciət göndərin və ya görüş vaxtı seçin.', 'Отправьте обращение руководству или выберите время встречи.', 'Send a request to leadership or schedule a meeting.')}
             </p>
 
@@ -945,7 +945,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   required
                   value={dirDate}
                   onChange={(e) => setDirDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
               <div>
@@ -955,7 +955,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   required
                   value={dirTime}
                   onChange={(e) => setDirTime(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
             </div>
@@ -968,7 +968,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                 value={dirTopic}
                 onChange={(e) => setDirTopic(e.target.value)}
                 placeholder={tr(lang, 'Məs: Olimpiada hazırlıq qrupuna qəbul', 'Напр.: Зачисление в олимпиадную группу', 'e.g., Olympiad prep group admission')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -980,31 +980,31 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                 value={dirNotes}
                 onChange={(e) => setDirNotes(e.target.value)}
                 placeholder={tr(lang, 'Görüşün məqsədi barədə məlumat...', 'Опишите цель встречи...', 'Details about the purpose of the meeting...')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white font-semibold text-sm"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white font-semibold text-sm"
             >
               <Send className="w-4 h-4" />
               <span>{tr(lang, 'Direktora göndər', 'Отправить директору', 'Send to director')}</span>
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
             <h2 className="font-display text-lg font-bold">
               {tr(lang, 'Direktorla görüş tarixçəsi', 'История встреч с директором', 'Director meeting history')} ({myDirectorAppointments.length})
             </h2>
             {myDirectorAppointments.length === 0 ? (
-              <p className="text-sm text-slate-500">{tr(lang, 'Hələlik direktora müraciət göndərilməyib.', 'Обращений к директору пока нет.', 'No requests sent to the director yet.')}</p>
+              <p className="text-sm text-[#7A8296]">{tr(lang, 'Hələlik direktora müraciət göndərilməyib.', 'Обращений к директору пока нет.', 'No requests sent to the director yet.')}</p>
             ) : (
               <div className="space-y-3">
                 {myDirectorAppointments.map((app) => (
                   <div
                     key={app.id}
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 space-y-2"
+                    className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-4 space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold">
@@ -1023,9 +1023,9 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       </span>
                     </div>
                     <div className="font-semibold text-sm">{app.topic}</div>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">{app.notes}</p>
+                    <p className="text-sm text-[#7A8296] dark:text-slate-400">{app.notes}</p>
                     {app.directorReply && (
-                      <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2 text-xs text-[#1D4ED8] dark:text-blue-300">
+                      <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2 text-xs text-[#5B6CF9] dark:text-blue-300">
                         {tr(lang, 'Direktorun cavabı:', 'Ответ директора:', 'Director reply:')} {app.directorReply}
                       </div>
                     )}
@@ -1059,11 +1059,11 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
       {activeTab === 'security' && (
         <div className="space-y-6">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+            <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
               <KeyRound className="w-6 h-6 text-[#2563EB]" />
               <span>{tr(lang, 'Şifrə və hesab təhlükəsizliyi', 'Пароль и безопасность аккаунта', 'Password & account security')}</span>
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-[#7A8296] dark:text-slate-300">
               {tr(lang, 'Öz şifrənizi və övladınızın giriş şifrəsini yeniləyin.', 'Управляйте своим паролем и паролем ребёнка.', 'Manage your password and your child’s login password.')}
             </p>
           </div>
@@ -1072,17 +1072,17 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             {/* Card 1: Parent own password */}
             <form
               onSubmit={handleChangeOwnPassword}
-              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+              className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4"
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] flex items-center justify-center shrink-0">
                   <Lock className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="font-display font-bold text-base text-[#111827] dark:text-white">
+                  <h2 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                     {tr(lang, 'Valideynin öz şifrəsini dəyişməsi', 'Смена личного пароля родителя', 'Change parent password')}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
+                  <p className="text-xs text-[#7A8296] dark:text-slate-400 font-mono truncate">
                     {currentUser?.fullName} · {currentUser?.email}
                   </p>
                 </div>
@@ -1110,13 +1110,13 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       value={ownCurPwd}
                       onChange={(e) => setOwnCurPwd(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                     />
                     <button
                       type="button"
                       onClick={() => setOwnShowPwd((p) => !p)}
                       aria-label={tr(lang, 'Şifrəni göstər', 'Показать пароль', 'Show password')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#7A8296]"
                     >
                       {ownShowPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -1133,7 +1133,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       value={ownNewPwd}
                       onChange={(e) => setOwnNewPwd(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-mono"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
                     />
                   </div>
                 </div>
@@ -1147,7 +1147,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     value={ownConfirmPwd}
                     onChange={(e) => setOwnConfirmPwd(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
                   />
                 </div>
               </div>
@@ -1155,7 +1155,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               <button
                 type="submit"
                 disabled={ownPwdSaving}
-                className="w-full py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] hover:bg-[#1E40AF] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] hover:bg-[#4656E8] dark:hover:bg-[#5B6CF9] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>
@@ -1169,17 +1169,17 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             {/* Card 2: Student child password */}
             <form
               onSubmit={handleChangeChildPassword}
-              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+              className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4"
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="font-display font-bold text-base text-[#111827] dark:text-white">
+                  <h2 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                     {tr(lang, 'Övladınızın şifrəsini dəyişin', 'Смена пароля ученика', 'Change student password')}
                   </h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                  <p className="text-xs text-[#7A8296] dark:text-slate-300">
                     {tr(lang, 'Övladınızın portala giriş şifrəsini yeniləyin.', 'Задайте новый пароль для входа ребёнка в портал.', 'Set a new portal password for your child.')}
                   </p>
                 </div>
@@ -1204,7 +1204,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   <select
                     value={childTargetId}
                     onChange={(e) => setChildTargetId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold"
+                    className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
                   >
                     {children.map((c) => {
                       const cCls = state.classes.find((cl) => cl.id === c.classId);
@@ -1216,12 +1216,12 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     })}
                   </select>
                 ) : (
-                  <div className="px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 flex items-center justify-between">
+                  <div className="px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-slate-50 dark:bg-slate-950/50 flex items-center justify-between">
                     <div>
-                      <div className="font-semibold text-sm text-[#111827] dark:text-white">
+                      <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
                         {activeChild?.fullName}
                       </div>
-                      <div className="text-xs text-slate-500 font-mono">
+                      <div className="text-xs text-[#7A8296] font-mono">
                         {activeChild?.email} · {childClass?.name || tr(lang, 'Sinif təyin edilməyib', 'Класс не назначен', 'No class assigned')}
                       </div>
                     </div>
@@ -1243,13 +1243,13 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       value={childNewPwd}
                       onChange={(e) => setChildNewPwd(e.target.value)}
                       placeholder={tr(lang, 'Məs: Sagird2026!', 'Напр.: Uchenik2026!', 'e.g., Student2026!')}
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-mono"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => setChildShowPwd((p) => !p)}
                       aria-label={tr(lang, 'Şifrəni göstər', 'Показать пароль', 'Show password')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#7A8296]"
                     >
                       {childShowPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -1265,12 +1265,12 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     value={childConfirmPwd}
                     onChange={(e) => setChildConfirmPwd(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
                   />
                 </div>
               </div>
 
-              <div className="rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 p-3 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
+              <div className="rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-[#E8ECF5]/80 dark:border-[#28324A] p-3 text-xs text-[#7A8296] dark:text-slate-300 flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                 <span>
                   {tr(lang, 'Yeni şifrə dərhal qüvvəyə minir. Şagirdlər şifrəni sərbəst dəyişə bilmir.', 'Новый пароль вступает в силу сразу. Ученики не могут менять пароль самостоятельно.', 'The new password takes effect immediately. Students cannot change it on their own.')}
@@ -1280,7 +1280,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               <button
                 type="submit"
                 disabled={childPwdSaving}
-                className="w-full py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] hover:bg-[#1E40AF] dark:hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] hover:bg-[#4656E8] dark:hover:bg-[#5B6CF9] disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>

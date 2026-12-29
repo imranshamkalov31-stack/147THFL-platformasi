@@ -239,7 +239,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-2xl"
+        className="max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-5 shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
@@ -251,10 +251,10 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
                 {quiz.assessmentType || 'KSQ'}
               </span>
             </div>
-            <h2 className="font-display text-xl font-bold text-[#111827] dark:text-white">
+            <h2 className="font-display text-xl font-bold text-[#1F2430] dark:text-white">
               {quiz.title}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[#7A8296] dark:text-slate-300">
               {tr(
                 lang,
                 'İmtahana başlamaq üçün kamera, mikrofon və ekran paylaşımına icazə verin.',
@@ -266,7 +266,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-4 h-4" />
           </button>
@@ -275,7 +275,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
         {/* Preview Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Camera + Microphone Card */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 space-y-3">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-4 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="inline-flex items-center gap-1.5">
                 <Camera className="w-4 h-4 text-[#2563EB]" />
@@ -299,7 +299,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
                   className="w-full h-full object-cover scale-x-[-1]"
                 />
               ) : (
-                <Video className="w-7 h-7 text-slate-600" />
+                <Video className="w-7 h-7 text-[#7A8296]" />
               )}
             </div>
 
@@ -311,7 +311,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
                   style={{ width: `${micLevel}%` }}
                 />
               </div>
-              <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300 w-9 text-right">
+              <span className="text-xs font-mono tabular-nums text-[#7A8296] dark:text-slate-300 w-9 text-right">
                 {micLevel}%
               </span>
             </div>
@@ -323,7 +323,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
               className={`w-full py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                 camReady && micReady
                   ? 'border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white hover:opacity-95'
+                  : 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white hover:opacity-95'
               }`}
             >
               {requestingCam
@@ -335,7 +335,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
           </div>
 
           {/* Screen Share Card */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-[#F9FAFB] dark:bg-slate-950 p-4 space-y-3">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-slate-950 p-4 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="inline-flex items-center gap-1.5">
                 <Monitor className="w-4 h-4 text-[#2563EB]" />
@@ -359,11 +359,11 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
                   className="w-full h-full object-contain"
                 />
               ) : (
-                <Monitor className="w-7 h-7 text-slate-600" />
+                <Monitor className="w-7 h-7 text-[#7A8296]" />
               )}
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[#7A8296] dark:text-slate-300">
               {tr(
                 lang,
                 'İmtahan zamanı "Bütün ekran" (Entire Screen) seçməyiniz məsləhətdir.',
@@ -379,7 +379,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
               className={`w-full py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                 screenReady
                   ? 'border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white hover:opacity-95'
+                  : 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white hover:opacity-95'
               }`}
             >
               {requestingScreen
@@ -399,11 +399,11 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
         )}
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-[#28324A]">
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+            className="px-4 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold"
           >
             {tr(lang, 'Ləğv et', 'Отмена', 'Cancel')}
           </button>

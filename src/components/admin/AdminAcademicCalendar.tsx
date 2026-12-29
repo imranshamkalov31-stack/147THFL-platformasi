@@ -90,11 +90,11 @@ export const AdminAcademicCalendar: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+        <h2 className="font-display text-xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
           <CalendarDays className="w-5 h-5 text-[#2563EB]" />
           <span>{tr(lang, 'Akademik təqvim və KSQ / BSQ cədvəli', 'Академический календарь и расписание МСО / БСО', 'Academic calendar & KSQ / BSQ schedule')}</span>
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-[#7A8296] dark:text-slate-300">
           {tr(
             lang,
             'Summativ tarixlərini planlayın və sinif yüklənməsinə nəzarət edin.',
@@ -130,7 +130,7 @@ export const AdminAcademicCalendar: React.FC = () => {
         {/* Create Exam Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 h-fit"
+          className="lg:col-span-4 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
         >
           <div className="flex items-center gap-2 font-display font-bold text-base">
             <Plus className="w-4 h-4 text-[#2563EB]" />
@@ -143,7 +143,7 @@ export const AdminAcademicCalendar: React.FC = () => {
               <select
                 value={effectiveClassId}
                 onChange={(e) => setClassId(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
               >
                 {state.classes.length === 0 ? (
                   <option value="">{tr(lang, 'Sinif yoxdur', 'Нет классов', 'No classes')}</option>
@@ -161,7 +161,7 @@ export const AdminAcademicCalendar: React.FC = () => {
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as 'KSQ' | 'BSQ')}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
               >
                 <option value="KSQ">KSQ</option>
                 <option value="BSQ">BSQ</option>
@@ -174,7 +174,7 @@ export const AdminAcademicCalendar: React.FC = () => {
             <select
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
             >
               {[
                 'Riyaziyyat',
@@ -202,7 +202,7 @@ export const AdminAcademicCalendar: React.FC = () => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={tr(lang, 'Məs: BSQ I yarımil', 'Напр.: БСО I полугодие', 'e.g. BSQ Term I')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
             />
           </div>
 
@@ -214,7 +214,7 @@ export const AdminAcademicCalendar: React.FC = () => {
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-xs"
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs"
               />
             </div>
             <div>
@@ -224,7 +224,7 @@ export const AdminAcademicCalendar: React.FC = () => {
                 required
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-xs"
+                className="w-full px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs"
               />
             </div>
           </div>
@@ -250,7 +250,7 @@ export const AdminAcademicCalendar: React.FC = () => {
                 type="text"
                 value={room}
                 onChange={(e) => setRoom(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-xs"
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs"
               />
             </div>
             <div className="col-span-2">
@@ -260,22 +260,22 @@ export const AdminAcademicCalendar: React.FC = () => {
                 value={topics}
                 onChange={(e) => setTopics(e.target.value)}
                 placeholder={tr(lang, 'Bölmə 1-3', 'Разделы 1–3', 'Units 1–3')}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs"
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-sm font-semibold"
+            className="w-full py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-sm font-semibold"
           >
             {tr(lang, 'Təqvimə əlavə et', 'Добавить в календарь', 'Add to calendar')}
           </button>
         </form>
 
         {/* Scheduled Exams Table */}
-        <div className="lg:col-span-8 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="lg:col-span-8 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex flex-wrap items-center justify-between gap-3">
             <span className="font-display font-bold text-base">
               {tr(lang, 'Planlaşdırılmış imtahanlar', 'Запланированные экзамены', 'Scheduled exams')} ({filteredExams.length})
             </span>
@@ -288,13 +288,13 @@ export const AdminAcademicCalendar: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={tr(lang, 'Fənn / başlıq...', 'Предмет / назв...', 'Subject / title...')}
-                  className="pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs w-36"
+                  className="pl-8 pr-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-36"
                 />
               </div>
               <select
                 value={classFilter}
                 onChange={(e) => setClassFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                className="px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
               >
                 <option value="ALL">{tr(lang, 'Bütün siniflər', 'Все классы', 'All classes')}</option>
                 {state.classes.map((c) => (
@@ -306,7 +306,7 @@ export const AdminAcademicCalendar: React.FC = () => {
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value as 'ALL' | 'KSQ' | 'BSQ')}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                className="px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
               >
                 <option value="ALL">KSQ + BSQ</option>
                 <option value="KSQ">{tr(lang, 'Yalnız KSQ', 'Только KSQ', 'KSQ only')}</option>
@@ -317,7 +317,7 @@ export const AdminAcademicCalendar: React.FC = () => {
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {filteredExams.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">
+              <div className="p-8 text-center text-sm text-[#7A8296]">
                 {tr(lang, 'Seçilmiş filtr üzrə imtahan tapılmadı.', 'Экзамены по выбранному фильтру не найдены.', 'No exams match this filter.')}
               </div>
             ) : (
@@ -358,10 +358,10 @@ export const AdminAcademicCalendar: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <div className="font-semibold text-sm text-[#111827] dark:text-white">
+                      <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
                         {ex.title}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-[#7A8296]">
                         <span className="font-mono tabular-nums">
                           {ex.date} · {ex.time} · {tr(lang, 'Otaq', 'Каб.', 'Room')} {ex.room}
                         </span>{' '}

@@ -163,11 +163,11 @@ export const AdminResourcesPanel: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+          <h2 className="font-display text-xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
             <Building2 className="w-5 h-5 text-[#2563EB]" />
             <span>{tr(lang, 'Kabinet və resurs idarəetməsi', 'Управление кабинетами и ресурсами', 'Room & resource management')}</span>
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {tr(
               lang,
               'Kabinet yaradın, silin, boş saatlara baxın və bron sorğularını təsdiqləyin.',
@@ -185,18 +185,18 @@ export const AdminResourcesPanel: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(lang, 'Kabinet və ya müəllim...', 'Кабинет или учитель...', 'Room or teacher...')}
-              className="pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-48"
+              className="pl-9 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-48"
             />
           </div>
 
-          <div className="inline-flex items-center p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="inline-flex items-center p-1 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B]">
             <button
               type="button"
               onClick={() => setSubTab('availability')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'availability'
-                  ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                  : 'text-[#7A8296] dark:text-slate-300'
               }`}
             >
               {tr(lang, 'Boş vaxt cədvəli', 'Свободное время', 'Availability')}
@@ -206,8 +206,8 @@ export const AdminResourcesPanel: React.FC = () => {
               onClick={() => setSubTab('manage')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'manage'
-                  ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                  : 'text-[#7A8296] dark:text-slate-300'
               }`}
             >
               {tr(lang, 'Kabinetləri yarat / sil', 'Создать / удалить кабинеты', 'Create / delete rooms')} ({state.rooms.length})
@@ -217,8 +217,8 @@ export const AdminResourcesPanel: React.FC = () => {
               onClick={() => setSubTab('requests')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 subTab === 'requests'
-                  ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                  : 'text-[#7A8296] dark:text-slate-300'
               }`}
             >
               {tr(lang, 'Bron sorğuları', 'Запросы на бронь', 'Booking requests')} ({pendingCount})
@@ -230,23 +230,23 @@ export const AdminResourcesPanel: React.FC = () => {
       {subTab === 'availability' ? (
         <div className="space-y-6">
           {/* Date Selector & Quick Book Bar */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="flex items-center gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
                   {tr(lang, 'Tarix', 'Дата', 'Date')} ({DAYS_OF_WEEK.includes(selectedDayAz) ? localizeDay(selectedDayAz, lang) : ''})
                 </label>
                 <input
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-xs"
+                  className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setSubTab('manage')}
-                className="mt-5 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                className="mt-5 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold text-[#5B6CF9] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{tr(lang, 'Kabinet əlavə et / sil', 'Добавить / удалить кабинет', 'Add / delete room')}</span>
@@ -268,14 +268,14 @@ export const AdminResourcesPanel: React.FC = () => {
               className="flex flex-wrap items-end gap-2"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
                   {tr(lang, 'Kabinet', 'Кабинет', 'Room')}
                 </label>
                 <select
                   value={quickRoom}
                   onChange={(e) => setQuickRoom(e.target.value)}
                   disabled={state.rooms.length === 0}
-                  className="px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                  className="px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   {state.rooms.map((r) => (
                     <option key={r.id} value={r.name}>
@@ -285,13 +285,13 @@ export const AdminResourcesPanel: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
                   {tr(lang, 'Dərs', 'Урок', 'Period')}
                 </label>
                 <select
                   value={quickPeriod}
                   onChange={(e) => setQuickPeriod(Number(e.target.value))}
-                  className="px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                  className="px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <option key={p} value={p}>
@@ -301,7 +301,7 @@ export const AdminResourcesPanel: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
                   {tr(lang, 'Təyinat', 'Назначение', 'Purpose')}
                 </label>
                 <input
@@ -310,13 +310,13 @@ export const AdminResourcesPanel: React.FC = () => {
                   value={quickPurpose}
                   onChange={(e) => setQuickPurpose(e.target.value)}
                   placeholder={tr(lang, 'Tədbir / dərs adı...', 'Мероприятие / урок...', 'Event / lesson title...')}
-                  className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs w-48"
+                  className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-48"
                 />
               </div>
               <button
                 type="submit"
                 disabled={!quickRoom}
-                className="px-4 py-2 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs font-semibold disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold disabled:opacity-50"
               >
                 {tr(lang, 'Bron et', 'Забронировать', 'Book')}
               </button>
@@ -324,10 +324,10 @@ export const AdminResourcesPanel: React.FC = () => {
           </div>
 
           {/* Availability Matrix */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
             <table className="w-full text-left text-xs min-w-[780px]">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-500 bg-slate-50/60 dark:bg-slate-800/40">
+                <tr className="border-b border-slate-100 dark:border-[#28324A] text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3.5 px-5 font-semibold">{tr(lang, 'Kabinet / resurs', 'Кабинет / ресурс', 'Room / resource')}</th>
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <th key={p} className="py-3.5 px-2.5 text-center font-mono">
@@ -339,7 +339,7 @@ export const AdminResourcesPanel: React.FC = () => {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredRooms.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-sm text-slate-500">
+                    <td colSpan={8} className="py-8 text-center text-sm text-[#7A8296]">
                       {tr(lang, 'Heç bir kabinet tapılmadı.', 'Кабинеты не найдены.', 'No rooms found.')}
                     </td>
                   </tr>
@@ -347,10 +347,10 @@ export const AdminResourcesPanel: React.FC = () => {
                   filteredRooms.map((room) => (
                     <tr key={room.id}>
                       <td className="py-3.5 px-5">
-                        <div className="font-semibold text-sm text-[#111827] dark:text-white">
+                        <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
                           {room.name}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-[#7A8296] dark:text-slate-400">
                           {localizeRoomCategory(room.category, lang)} · {room.capacity} {tr(lang, 'yer', 'мест', 'seats')}
                           {room.floor ? ` · ${room.floor}` : ''}
                         </div>
@@ -364,7 +364,7 @@ export const AdminResourcesPanel: React.FC = () => {
                                 title={occ.detail}
                                 className={`px-2 py-1.5 rounded-lg text-xs font-semibold ${
                                   occ.kind === 'booking'
-                                    ? 'bg-blue-500/12 text-[#1D4ED8] dark:text-blue-300'
+                                    ? 'bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300'
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                                 }`}
                               >
@@ -396,13 +396,13 @@ export const AdminResourcesPanel: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleCreateRoom}
-            className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
           >
-            <div className="flex items-center gap-2 font-display font-bold text-lg text-[#111827] dark:text-white">
+            <div className="flex items-center gap-2 font-display font-bold text-lg text-[#1F2430] dark:text-white">
               <DoorOpen className="w-5 h-5 text-[#2563EB]" />
               <span>{tr(lang, 'Yeni məktəb kabineti yarat', 'Создать новый кабинет', 'Create new school room')}</span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[#7A8296] dark:text-slate-300">
               {tr(
                 lang,
                 'Yeni kabinetlər dərhal cədvəl və bron siyahısına düşür.',
@@ -422,7 +422,7 @@ export const AdminResourcesPanel: React.FC = () => {
                 value={newRoomName}
                 onChange={(e) => setNewRoomName(e.target.value)}
                 placeholder={tr(lang, 'Məs: Robototexnika kabineti 305', 'Напр.: Кабинет робототехники 305', 'e.g. Robotics Lab 305')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -432,7 +432,7 @@ export const AdminResourcesPanel: React.FC = () => {
                 <select
                   value={newRoomCategory}
                   onChange={(e) => setNewRoomCategory(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   {ROOM_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -450,7 +450,7 @@ export const AdminResourcesPanel: React.FC = () => {
                   required
                   value={newRoomCapacity}
                   onChange={(e) => setNewRoomCapacity(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
             </div>
@@ -465,14 +465,14 @@ export const AdminResourcesPanel: React.FC = () => {
                 value={newRoomFloor}
                 onChange={(e) => setNewRoomFloor(e.target.value)}
                 placeholder={tr(lang, 'Məs: 3-cü mərtəbə', 'Напр.: 3-й этаж', 'e.g. 3rd floor')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <button
               type="submit"
               disabled={isCreatingRoom}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white font-semibold text-sm disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white font-semibold text-sm disabled:opacity-60"
             >
               <Plus className="w-4 h-4" />
               <span>
@@ -483,14 +483,14 @@ export const AdminResourcesPanel: React.FC = () => {
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
             <div className="px-5 py-4 flex items-center justify-between">
-              <h3 className="font-display font-bold text-base text-[#111827] dark:text-white">
+              <h3 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                 {tr(lang, 'Mövcud məktəb kabinetləri', 'Существующие кабинеты', 'Existing school rooms')} ({filteredRooms.length})
               </h3>
             </div>
             {filteredRooms.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">
+              <div className="p-8 text-center text-sm text-[#7A8296]">
                 {tr(lang, 'Heç bir kabinet tapılmadı.', 'Кабинеты не найдены.', 'No rooms found.')}
               </div>
             ) : (
@@ -502,10 +502,10 @@ export const AdminResourcesPanel: React.FC = () => {
                     className="p-4 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
-                      <div className="font-display font-bold text-sm text-[#111827] dark:text-white">
+                      <div className="font-display font-bold text-sm text-[#1F2430] dark:text-white">
                         {room.name}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-0.5">
                         {localizeRoomCategory(room.category, lang)} · {tr(lang, 'Tutum:', 'Мест:', 'Capacity:')}{' '}
                         {room.capacity} {tr(lang, 'nəfər', 'чел.', 'people')}
                         {room.floor ? ` · ${room.floor}` : ''}
@@ -528,7 +528,7 @@ export const AdminResourcesPanel: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteRoomId(null)}
-                            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                            className="px-3 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold text-[#7A8296] dark:text-slate-300"
                           >
                             {tr(lang, 'Ləğv et', 'Отмена', 'Cancel')}
                           </button>
@@ -556,7 +556,7 @@ export const AdminResourcesPanel: React.FC = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ApprovalStatus)}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
             >
               <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
               <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
@@ -565,9 +565,9 @@ export const AdminResourcesPanel: React.FC = () => {
             </select>
           </div>
 
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
             {filteredRequests.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">
+              <div className="p-8 text-center text-sm text-[#7A8296]">
                 {tr(lang, 'Bu filtr üzrə bron sorğusu tapılmadı.', 'Запросы на бронирование не найдены.', 'No booking requests match this filter.')}
               </div>
             ) : (
@@ -577,13 +577,13 @@ export const AdminResourcesPanel: React.FC = () => {
                   <div key={bk.id} className="p-5 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
-                        <div className="font-display font-bold text-base text-[#111827] dark:text-white">
+                        <div className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                           {bk.roomName} ·{' '}
-                          <span className="font-mono text-xs text-slate-500">
+                          <span className="font-mono text-xs text-[#7A8296]">
                             {bk.date} · {tr(lang, `${bk.period}-ci dərs`, `${bk.period}-й урок`, `Period ${bk.period}`)}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-[#7A8296]">
                           {tr(lang, 'Sorğuçu:', 'Заявитель:', 'Requester:')}{' '}
                           <strong className="text-slate-700 dark:text-slate-200">{bk.teacherName}</strong> ·{' '}
                           {bk.purpose}
@@ -646,7 +646,7 @@ export const AdminResourcesPanel: React.FC = () => {
                           value={rejectionReason}
                           onChange={(e) => setRejectionReason(e.target.value)}
                           placeholder={tr(lang, 'Rədd edilmə səbəbini yazın...', 'Укажите причину отклонения...', 'Enter rejection reason...')}
-                          className="flex-1 px-3 py-2 rounded-lg border border-rose-300 dark:border-rose-800 bg-[#F9FAFB] dark:bg-slate-950 text-xs"
+                          className="flex-1 px-3 py-2 rounded-lg border border-rose-300 dark:border-rose-800 bg-[#F7F8FC] dark:bg-slate-950 text-xs"
                         />
                         <button
                           type="button"

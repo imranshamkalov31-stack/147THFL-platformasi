@@ -42,7 +42,7 @@ export const ToastContainer: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.18 }}
-            className="pointer-events-auto flex items-center w-full p-3.5 text-gray-600 bg-white rounded-lg shadow-sm border border-gray-200 dark:text-gray-300 dark:bg-gray-800 dark:border-gray-700"
+            className="pointer-events-auto flex items-center w-full p-3.5 text-gray-600 bg-white rounded-lg shadow-sm border border-[#E8ECF5] dark:text-gray-300 dark:bg-[#1E273B] dark:border-[#28324A]"
             role="alert"
           >
             {iconMap[toast.type]}
@@ -50,7 +50,7 @@ export const ToastContainer: React.FC = () => {
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
-              className="ms-2 -mx-1 -my-1 bg-white text-gray-400 hover:text-gray-900 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-gray-100 inline-flex items-center justify-center h-8 w-8 dark:text-gray-500 dark:hover:text-white dark:bg-gray-800 dark:hover:bg-gray-700"
+              className="ms-2 -mx-1 -my-1 bg-white text-gray-400 hover:text-gray-900 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-gray-100 inline-flex items-center justify-center h-8 w-8 dark:text-gray-500 dark:hover:text-white dark:bg-[#1E273B] dark:hover:bg-gray-700"
               aria-label={t('dismissLabel')}
             >
               <X className="w-4 h-4" />

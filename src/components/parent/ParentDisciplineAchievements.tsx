@@ -63,13 +63,13 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
             <Award className="w-6 h-6 text-[#2563EB]" />
             <span>
               {child.fullName} — {tr(lang, 'Tərif, intizam və nailiyyətlər', 'Поощрения, дисциплина и достижения', 'Praise, discipline & achievements')}
             </span>
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {tr(
               lang,
               'Təşəkkürnamələr, intizam qeydləri, olimpiada medalları və test nəticələri.',
@@ -87,13 +87,13 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(lang, 'Başlıq və ya qeyd...', 'Заголовок или заметка...', 'Title or note...')}
-              className="pl-8 pr-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-44"
+              className="pl-8 pr-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-44"
             />
           </div>
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'ALL' | DisciplineRecordType)}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+            className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
           >
             <option value="ALL">{tr(lang, 'Bütün qeydlər', 'Все записи', 'All records')}</option>
             <option value="Tərif">{tr(lang, 'Tərif / təşəkkürnamə', 'Похвала / благодарность', 'Praise / commendation')}</option>
@@ -105,39 +105,39 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-600 dark:text-slate-300">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+          <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'Tərif və olimpiada qeydləri', 'Поощрения и олимпиады', 'Praise & olympiad records')}
           </div>
           <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {praiseCount + olympiads.length}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-600 dark:text-slate-300">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+          <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'İntizam xəbərdarlıqları', 'Дисциплинарные замечания', 'Discipline warnings')}
           </div>
           <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {warningCount}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <div className="text-xs text-slate-600 dark:text-slate-300">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+          <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'Tamamlanmış onlayn testlər', 'Пройденные онлайн-тесты', 'Completed online quizzes')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#1D4ED8] dark:text-blue-400 mt-1">
+          <div className="font-mono tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1">
             {quizAttempts.length}
           </div>
         </div>
       </div>
 
       {/* Discipline & Praise Records */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
         <div className="px-5 py-4 font-display font-bold text-base">
           {tr(lang, 'Tərif və intizam jurnalı', 'Журнал поощрений и дисциплины', 'Praise & discipline log')} ({records.length})
         </div>
         {records.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-[#7A8296]">
             {tr(lang, 'Seçilmiş filtr üzrə rəsmi tərif və ya intizam qeydi yoxdur.', 'Записи по выбранному фильтру отсутствуют.', 'No official praise or discipline records for this filter.')}
           </div>
         ) : (
@@ -162,12 +162,12 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                       <span>{localizeDisciplineType(rec.type, lang)}</span>
                     </span>
                     <span className="text-slate-400">·</span>
-                    <span className="font-mono text-slate-500">{rec.date}</span>
+                    <span className="font-mono text-[#7A8296]">{rec.date}</span>
                     <span className="text-slate-400">·</span>
-                    <span className="text-slate-500">{rec.issuedBy}</span>
+                    <span className="text-[#7A8296]">{rec.issuedBy}</span>
                   </div>
                   <div className="font-display font-bold text-base">{rec.title}</div>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">{rec.description}</p>
+                  <p className="text-sm text-[#7A8296] dark:text-slate-300">{rec.description}</p>
                 </div>
               </div>
             );
@@ -177,14 +177,14 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
 
       {/* Olympiads & Online Quiz Results */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 font-display font-bold">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center gap-2 font-display font-bold">
             <Medal className="w-4 h-4 text-amber-500" />
             <span>{tr(lang, 'Olimpiada nailiyyətləri', 'Олимпиадные достижения', 'Olympiad achievements')} ({olympiads.length})</span>
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {olympiads.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-[#7A8296]">
                 {tr(lang, 'Olimpiada qeydi yoxdur.', 'Олимпиадных записей нет.', 'No olympiad records.')}
               </div>
             ) : (
@@ -192,7 +192,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                 <div key={ol.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
                   <div>
                     <div className="font-semibold text-sm">{ol.competition}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-[#7A8296]">
                       {localizeSubject(ol.subject, lang)} · {tr(lang, 'Rəhbər:', 'Наставник:', 'Mentor:')} {ol.mentorTeacher} ·{' '}
                       <span className="font-mono">{ol.date}</span>
                     </div>
@@ -206,13 +206,13 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 font-display font-bold">
+        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold">
             {tr(lang, 'Onlayn test nəticələri', 'Результаты онлайн-тестов', 'Online quiz results')} ({quizAttempts.length})
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {quizAttempts.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-[#7A8296]">
                 {tr(lang, 'Hələlik onlayn test tamamlanmayıb.', 'Онлайн-тесты пока не пройдены.', 'No online quizzes completed yet.')}
               </div>
             ) : (
@@ -224,7 +224,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                       <div className="font-semibold text-sm">
                         {quiz?.title || tr(lang, 'Onlayn test', 'Онлайн-тест', 'Online quiz')}
                       </div>
-                      <div className="text-xs text-slate-500 font-mono">
+                      <div className="text-xs text-[#7A8296] font-mono">
                         {at.completedAt} · {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {at.grade5}
                       </div>
                     </div>

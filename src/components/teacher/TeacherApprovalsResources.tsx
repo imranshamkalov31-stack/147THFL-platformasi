@@ -93,7 +93,7 @@ export const TeacherApprovalsResources: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-[#2563EB]" />
             <span>
               {tr(
@@ -104,7 +104,7 @@ export const TeacherApprovalsResources: React.FC = () => {
               )}
             </span>
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {tr(
               lang,
               'Sınaq imtahanı, tədbir elanı və kabinet bronu üçün direktora sorğu göndərin.',
@@ -114,14 +114,14 @@ export const TeacherApprovalsResources: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="inline-flex items-center p-1 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B]">
           <button
             type="button"
             onClick={() => setSubTab('approvals')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'approvals'
-                ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                : 'text-slate-600 dark:text-slate-300'
+                ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                : 'text-[#7A8296] dark:text-slate-300'
             }`}
           >
             {tr(lang, 'Təsdiq sorğuları', 'Запросы на одобрение', 'Approval requests')} ({myApprovals.length})
@@ -131,8 +131,8 @@ export const TeacherApprovalsResources: React.FC = () => {
             onClick={() => setSubTab('rooms')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               subTab === 'rooms'
-                ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
-                : 'text-slate-600 dark:text-slate-300'
+                ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                : 'text-[#7A8296] dark:text-slate-300'
             }`}
           >
             {tr(lang, 'Kabinet / zal bronu', 'Бронь кабинета / зала', 'Room / hall booking')} ({myBookings.length})
@@ -149,14 +149,14 @@ export const TeacherApprovalsResources: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={tr(lang, 'Başlıq, otaq və ya mətn axtar...', 'Поиск по заголовку, кабинету или тексту...', 'Search title, room, or text...')}
-            className="pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-56"
+            className="pl-9 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-56"
           />
         </div>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ApprovalStatus)}
-          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+          className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
         >
           <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
           <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
@@ -169,7 +169,7 @@ export const TeacherApprovalsResources: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleSubmitApproval}
-            className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
           >
             <h2 className="font-display font-bold text-lg">
               {tr(lang, 'Direktor təsdiqinə sorğu göndər', 'Отправить запрос директору', 'Send approval request')}
@@ -182,7 +182,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                 <select
                   value={appKind}
                   onChange={(e) => setAppKind(e.target.value as ApprovalKind)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-xs font-semibold"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   <option value="exam">
                     {tr(lang, 'Sınaq imtahanı / test', 'Пробный экзамен / тест', 'Mock exam / test')}
@@ -201,7 +201,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                   required
                   value={appDate}
                   onChange={(e) => setAppDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-xs"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs"
                 />
               </div>
             </div>
@@ -214,7 +214,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                 <select
                   value={appClassId}
                   onChange={(e) => setAppClassId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
                 >
                   {state.classes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -235,7 +235,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                 value={appTitle}
                 onChange={(e) => setAppTitle(e.target.value)}
                 placeholder={tr(lang, 'Məs: 10A Az üçün DİM sınaq imtahanı', 'Напр.: Пробный экзамен ГЭЦ для 10A Az', 'e.g. Practice exam for 10A Az')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -249,29 +249,29 @@ export const TeacherApprovalsResources: React.FC = () => {
                 value={appDetails}
                 onChange={(e) => setAppDetails(e.target.value)}
                 placeholder={tr(lang, 'İmtahan formatı, sual sayı və ya tədbirin proqramı...', 'Формат экзамена, число вопросов или программа...', 'Exam format, question count, or event program...')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-sm font-semibold"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-sm font-semibold"
             >
               <Send className="w-4 h-4" />
               <span>{tr(lang, 'Direktor təsdiqinə göndər', 'Отправить на одобрение', 'Submit for approval')}</span>
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
             {myApprovals.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">
+              <div className="p-8 text-center text-sm text-[#7A8296]">
                 {tr(lang, 'Seçilmiş filtr üzrə təsdiq sorğusu tapılmadı.', 'Запросы по выбранному фильтру не найдены.', 'No approval requests found for this filter.')}
               </div>
             ) : (
               myApprovals.map((req) => (
                 <div key={req.id} className="p-5 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-[#7A8296] dark:text-slate-400">
                       {req.date} · {req.requesterName}
                     </span>
                     <span
@@ -294,7 +294,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                     </span>
                   </div>
                   <div className="font-display font-bold text-base">{req.title}</div>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">{req.details}</p>
+                  <p className="text-sm text-[#7A8296] dark:text-slate-300">{req.details}</p>
                   {req.rejectionReason && (
                     <div className="text-xs text-rose-600 dark:text-rose-400 pt-1">
                       {tr(lang, 'Direktorun qeydi:', 'Примечание директора:', "Director's note:")} {req.rejectionReason}
@@ -309,7 +309,7 @@ export const TeacherApprovalsResources: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleSubmitBooking}
-            className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
           >
             <div className="flex items-center gap-2 font-display font-bold text-lg">
               <Building2 className="w-5 h-5 text-[#2563EB]" />
@@ -323,7 +323,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                 value={bkRoom}
                 onChange={(e) => setBkRoom(e.target.value)}
                 disabled={state.rooms.length === 0}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold"
+                className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
               >
                 {state.rooms.map((r) => (
                   <option key={r.id} value={r.name}>
@@ -342,7 +342,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                   required
                   value={bkDate}
                   onChange={(e) => setBkDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
               <div>
@@ -352,7 +352,7 @@ export const TeacherApprovalsResources: React.FC = () => {
                 <select
                   value={bkPeriod}
                   onChange={(e) => setBkPeriod(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm font-semibold"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <option key={p} value={p}>
@@ -372,20 +372,20 @@ export const TeacherApprovalsResources: React.FC = () => {
                 value={bkPurpose}
                 onChange={(e) => setBkPurpose(e.target.value)}
                 placeholder={tr(lang, 'Məs: 10A Az sinfi ilə laboratoriya işi', 'Напр.: Лабораторная работа с 10A Az', 'e.g. Lab work with class 10A Az')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F9FAFB] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
             <button
               type="submit"
-              className="w-full py-2.5 rounded-lg bg-[#1D4ED8] dark:bg-[#2563EB] text-white font-semibold text-sm"
+              className="w-full py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white font-semibold text-sm"
             >
               {tr(lang, 'Bron sorğusu göndər', 'Отправить заявку на бронь', 'Submit booking request')}
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
             {myBookings.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">
+              <div className="p-8 text-center text-sm text-[#7A8296]">
                 {tr(lang, 'Seçilmiş filtr üzrə bron sorğunuz yoxdur.', 'Заявок на бронь по выбранному фильтру нет.', 'No booking requests for this filter.')}
               </div>
             ) : (
@@ -395,13 +395,13 @@ export const TeacherApprovalsResources: React.FC = () => {
                   className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div>
-                    <div className="font-semibold text-sm text-[#111827] dark:text-white">
+                    <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
                       {b.roomName} ·{' '}
-                      <span className="font-mono text-xs text-slate-500">
+                      <span className="font-mono text-xs text-[#7A8296]">
                         {b.date} · {b.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">{b.purpose}</div>
+                    <div className="text-xs text-[#7A8296] dark:text-slate-300 mt-0.5">{b.purpose}</div>
                     {b.rejectionReason && (
                       <div className="text-xs text-rose-600 dark:text-rose-400 mt-0.5">
                         {tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} {b.rejectionReason}
