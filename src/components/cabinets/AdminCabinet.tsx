@@ -38,6 +38,7 @@ import {
   DayOfWeek,
   NewsCategory,
   NewsItem,
+  SchoolUser,
   SectionType,
   UserRole,
 } from '../../types/school';
@@ -83,6 +84,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     state,
     currentUser,
     createUser,
+    updateUser,
     bulkImportStudents,
     resetUserPassword,
     changeOwnPassword,
@@ -110,9 +112,30 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
   const [newRole, setNewRole] = useState<UserRole>('student');
   const [newClassId, setNewClassId] = useState(state.classes[0]?.id || '');
   const [selectedParentId, setSelectedParentId] = useState('');
+  const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
   const [newSubject, setNewSubject] = useState('Riyaziyyat');
   const [isHomeroom, setIsHomeroom] = useState(false);
+  const [newTeacherHomeroomClassId, setNewTeacherHomeroomClassId] = useState('');
   const [userError, setUserError] = useState('');
+
+  // Edit User / Relations Modal State
+  const [editingUser, setEditingUser] = useState<SchoolUser | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editRole, setEditRole] = useState<UserRole>('student');
+  const [editPhone, setEditPhone] = useState('');
+  const [editClassId, setEditClassId] = useState('');
+  const [editParentId, setEditParentId] = useState('');
+  const [editChildIds, setEditChildIds] = useState<string[]>([]);
+  const [editSubject, setEditSubject] = useState('Riyaziyyat');
+  const [editIsHomeroom, setEditIsHomeroom] = useState(false);
+  const [editHomeroomClassId, setEditHomeroomClassId] = useState('');
+  const [editTeachingClassIds, setEditTeachingClassIds] = useState<string[]>([]);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState('');
+
+  // In-app delete confirmation modal
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<{ id: string; name: string } | null>(null);
 
   // User list search & filter
   const [userSearch, setUserSearch] = useState('');
@@ -139,15 +162,92 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
   const [advSelectedStudentIds, setAdvSelectedStudentIds] = useState<string[]>([]);
   const [advLoading, setAdvLoading] = useState(false);
 
-  const handleDeleteUser = async (userId: string, userName: string) => {
-    const confirmMsg =
-      lang === 'ru'
-        ? `Вы уверены, что хотите удалить пользователя «${userName}» из системы?`
-        : lang === 'en'
-        ? `Are you sure you want to delete user "${userName}" from the system?`
-        : `"${userName}" istifadəçisini sistemdən silmək istədiyinizə əminsiniz?`;
-    if (!window.confirm(confirmMsg)) return;
-    await deleteUser(userId);
+  const handleDeleteUser = (userId: string, userName: string) => {
+    setPendingDeleteUser({ id: userId, name: userName });
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!pendingDeleteUser) return;
+    await deleteUser(pendingDeleteUser.id);
+    setPendingDeleteUser(null);
+  };
+
+  const startEditUser = (u: SchoolUser) => {
+    setEditingUser(u);
+    setEditName(u.fullName);
+    setEditEmail(u.email);
+    setEditRole(u.role);
+    setEditPhone(u.phone || '');
+    setEditClassId(u.classId || '');
+    const linkedParent =
+      u.role === 'student'
+        ? state.users.find(
+            (p) => p.role === 'parent' && (p.id === u.parentId || p.childIds?.includes(u.id))
+          )
+        : undefined;
+    setEditParentId(linkedParent?.id || u.parentId || '');
+    const linkedKids =
+      u.role === 'parent'
+        ? state.users
+            .filter(
+              (st) =>
+                st.role === 'student' && (st.parentId === u.id || u.childIds?.includes(st.id))
+            )
+            .map((st) => st.id)
+        : [];
+    setEditChildIds(linkedKids);
+    setEditSubject(u.subject || 'Riyaziyyat');
+    setEditIsHomeroom(Boolean(u.homeroomClassId || u.isHomeroomTeacher));
+    setEditHomeroomClassId(u.homeroomClassId || '');
+    setEditTeachingClassIds(Array.isArray(u.teachingClassIds) ? u.teachingClassIds : []);
+    setEditError('');
+  };
+
+  const handleSaveEditUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setEditError('');
+    const cleanName = sanitizePlainText(editName, { maxLength: 120 });
+    const cleanEmail = sanitizePlainText(editEmail, { maxLength: 160 }).toLowerCase();
+    if (!cleanName || !isValidEmail(cleanEmail)) {
+      setEditError(
+        tr(
+          lang,
+          'Düzgün ad, soyad və e-poçt ünvanı daxil edin.',
+          'Введите корректные ФИО и e-mail.',
+          'Please enter a valid full name and email.'
+        )
+      );
+      return;
+    }
+    setEditSaving(true);
+    const res = await updateUser(editingUser.id, {
+      fullName: cleanName,
+      email: cleanEmail,
+      role: editRole,
+      phone: sanitizePlainText(editPhone, { maxLength: 32 }),
+      classId: editRole === 'student' ? editClassId || null : undefined,
+      parentId: editRole === 'student' ? editParentId || null : undefined,
+      childIds: editRole === 'parent' ? editChildIds : undefined,
+      subject:
+        editRole === 'teacher'
+          ? sanitizePlainText(editSubject, { maxLength: 80 }) || 'Ümumi'
+          : undefined,
+      isHomeroomTeacher: editRole === 'teacher' ? editIsHomeroom && Boolean(editHomeroomClassId) : undefined,
+      homeroomClassId:
+        editRole === 'teacher'
+          ? editIsHomeroom && editHomeroomClassId
+            ? editHomeroomClassId
+            : null
+          : undefined,
+      teachingClassIds: editRole === 'teacher' ? editTeachingClassIds : undefined,
+    });
+    setEditSaving(false);
+    if (!res.ok) {
+      setEditError(res.error || tr(lang, 'İstifadəçi yenilənmədi.', 'Не удалось обновить пользователя.', 'Failed to update user.'));
+      return;
+    }
+    setEditingUser(null);
   };
 
   const handleCreateAdvancedClass = async (e: React.FormEvent) => {
@@ -376,6 +476,10 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       return;
     }
     const effectiveClassId = newClassId || state.classes[0]?.id || '';
+    const effectiveHomeroomId =
+      newRole === 'teacher' && isHomeroom && newTeacherHomeroomClassId
+        ? newTeacherHomeroomClassId
+        : undefined;
     const res = await createUser({
       fullName: cleanName,
       email: cleanEmail,
@@ -384,9 +488,10 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       classId: newRole === 'student' ? effectiveClassId : undefined,
       parentId: newRole === 'student' && selectedParentId ? selectedParentId : undefined,
       subject: newRole === 'teacher' ? sanitizePlainText(newSubject, { maxLength: 80 }) : undefined,
-      isHomeroomTeacher: newRole === 'teacher' ? isHomeroom : undefined,
-      homeroomClassId: newRole === 'teacher' && isHomeroom ? effectiveClassId : undefined,
-      childIds: newRole === 'parent' ? [] : undefined,
+      isHomeroomTeacher: newRole === 'teacher' ? Boolean(effectiveHomeroomId) : undefined,
+      homeroomClassId: effectiveHomeroomId,
+      teachingClassIds: effectiveHomeroomId ? [effectiveHomeroomId] : undefined,
+      childIds: newRole === 'parent' ? selectedChildIds : undefined,
     });
     if (!res.ok && res.error) {
       setUserError(res.error);
@@ -396,6 +501,9 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     setNewEmail('');
     setNewPassword('');
     setSelectedParentId('');
+    setSelectedChildIds([]);
+    setIsHomeroom(false);
+    setNewTeacherHomeroomClassId('');
   };
 
   const handleDownloadSampleCSV = () => {
@@ -1056,7 +1164,15 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   </label>
                   <select
                     value={newRole}
-                    onChange={(e) => setNewRole(e.target.value as UserRole)}
+                    onChange={(e) => {
+                      const next = e.target.value as UserRole;
+                      setNewRole(next);
+                      setSelectedParentId('');
+                      setSelectedChildIds([]);
+                      setIsHomeroom(false);
+                      setNewTeacherHomeroomClassId('');
+                      setUserError('');
+                    }}
                     className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
                   >
                     <option value="student">{tr(lang, 'Şagird', 'Ученик', 'Student')}</option>
@@ -1114,7 +1230,12 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                       {state.users
                         .filter((u) => u.role === 'parent' && !u.archived)
                         .map((p) => {
-                          const count = p.childIds?.length || 0;
+                          const count = state.users.filter(
+                            (st) =>
+                              st.role === 'student' &&
+                              !st.archived &&
+                              (st.parentId === p.id || p.childIds?.includes(st.id))
+                          ).length;
                           return (
                             <option key={p.id} value={p.id}>
                               {p.fullName} ({p.email}) {count > 0 ? `· ${count} ${tr(lang, 'övladı var', 'детей', 'children')}` : ''}
@@ -1126,46 +1247,122 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 </div>
               )}
 
-              {newRole === 'teacher' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">
-                      {tr(lang, 'Rəhbərlik etdiyi sinif', 'Курируемый класс', 'Homeroom class')}
-                    </label>
-                    <select
-                      value={newClassId}
-                      onChange={(e) => setNewClassId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
-                    >
-                      {state.classes.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</label>
-                    <input
-                      type="text"
-                      value={newSubject}
-                      onChange={(e) => setNewSubject(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
-                    />
+              {newRole === 'parent' && (
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(
+                      lang,
+                      'Övladlarını seçin (şagirdlər)',
+                      'Выберите детей (учеников)',
+                      'Link children (students)'
+                    )}
+                  </label>
+                  <div className="max-h-36 overflow-y-auto p-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 space-y-1">
+                    {state.users.filter((u) => u.role === 'student' && !u.archived).length === 0 ? (
+                      <div className="text-xs text-[#7A8296] px-1 py-1">
+                        {tr(lang, 'Sistemdə şagird yoxdur.', 'В системе нет учеников.', 'No students found.')}
+                      </div>
+                    ) : (
+                      state.users
+                        .filter((u) => u.role === 'student' && !u.archived)
+                        .map((st) => {
+                          const checked = selectedChildIds.includes(st.id);
+                          const stCls = state.classes.find((c) => c.id === st.classId)?.name || '';
+                          const existingParent = state.users.find(
+                            (p) => p.role === 'parent' && (p.id === st.parentId || p.childIds?.includes(st.id))
+                          );
+                          return (
+                            <label
+                              key={st.id}
+                              className="flex items-center justify-between gap-2 text-xs cursor-pointer px-1.5 py-1 rounded hover:bg-white dark:hover:bg-slate-900"
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setSelectedChildIds((prev) => [...prev, st.id]);
+                                    } else {
+                                      setSelectedChildIds((prev) => prev.filter((id) => id !== st.id));
+                                    }
+                                  }}
+                                  className="rounded border-slate-300 text-[#5B6CF9]"
+                                />
+                                <span className="font-medium truncate">{st.fullName}</span>
+                                {stCls && (
+                                  <span className="text-[11px] font-mono text-[#7A8296]">{stCls}</span>
+                                )}
+                              </span>
+                              {existingParent && (
+                                <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
+                                  {tr(lang, 'Valideyni var:', 'Есть родитель:', 'Linked:')} {existingParent.fullName}
+                                </span>
+                              )}
+                            </label>
+                          );
+                        })
+                    )}
                   </div>
                 </div>
               )}
 
               {newRole === 'teacher' && (
-                <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isHomeroom}
-                    onChange={(e) => setIsHomeroom(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span>{tr(lang, 'Sinif rəhbəri səlahiyyəti ver', 'Назначить классным руководителем', 'Grant homeroom teacher rights')}</span>
-                </label>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</label>
+                      <input
+                        type="text"
+                        value={newSubject}
+                        onChange={(e) => setNewSubject(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                      />
+                    </div>
+                    <div className="flex items-end pb-1.5">
+                      <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isHomeroom}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setIsHomeroom(next);
+                            if (!next) setNewTeacherHomeroomClassId('');
+                          }}
+                          className="rounded"
+                        />
+                        <span>{tr(lang, 'Sinif rəhbəri səlahiyyəti ver', 'Назначить классным руководителем', 'Grant homeroom teacher rights')}</span>
+                      </label>
+                    </div>
+                  </div>
+                  {isHomeroom && (
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        {tr(lang, 'Rəhbərlik edəcəyi sinif', 'Курируемый класс', 'Homeroom class')}
+                      </label>
+                      <select
+                        value={newTeacherHomeroomClassId}
+                        onChange={(e) => setNewTeacherHomeroomClassId(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
+                      >
+                        <option value="">{tr(lang, 'Sinif seçin...', 'Выберите класс...', 'Select class...')}</option>
+                        {state.classes.map((c) => {
+                          const existingLeader = state.users.find(
+                            (t) => t.role === 'teacher' && t.homeroomClassId === c.id && !t.archived
+                          );
+                          return (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                              {existingLeader
+                                ? ` · ${tr(lang, 'Hazırkı rəhbər:', 'Текущий:', 'Current:')} ${existingLeader.fullName}`
+                                : ''}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  )}
+                </div>
               )}
 
               {userError && (
@@ -1269,13 +1466,16 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   <th className="py-3 px-4">{tr(lang, 'E-poçt', 'E-mail', 'Email')}</th>
                   <th className="py-3 px-4">{tr(lang, 'Rol / sinif', 'Роль / класс', 'Role / class')}</th>
                   <th className="py-3 px-4">{tr(lang, 'Şifrə sıfırlama', 'Сброс пароля', 'Password reset')}</th>
-                  <th className="py-3 px-4">{tr(lang, 'Sil', 'Удалить', 'Delete')}</th>
+                  <th className="py-3 px-4">{tr(lang, 'Əməliyyat', 'Действия', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredUsers.map((u) => {
                   const clsName = u.classId
                     ? state.classes.find((c) => c.id === u.classId)?.name
+                    : '';
+                  const homeroomClsName = u.homeroomClassId
+                    ? state.classes.find((c) => c.id === u.homeroomClassId)?.name
                     : '';
                   return (
                     <tr key={u.id} className={u.archived ? 'opacity-65' : ''}>
@@ -1294,10 +1494,24 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         {u.role === 'admin' ? (
                           tr(lang, 'Admin', 'Админ', 'Admin')
                         ) : u.role === 'teacher' ? (
-                          `${tr(lang, 'Müəllim', 'Учитель', 'Teacher')} (${localizeSubject(u.subject || 'Ümumi', lang)})`
+                          <div>
+                            <div>{tr(lang, 'Müəllim', 'Учитель', 'Teacher')} ({localizeSubject(u.subject || 'Ümumi', lang)})</div>
+                            {homeroomClsName && (
+                              <div className="text-[11px] font-semibold text-[#5B6CF9] dark:text-indigo-300">
+                                {tr(lang, 'Sinif rəhbəri:', 'Кл. руководитель:', 'Homeroom:')} {homeroomClsName}
+                              </div>
+                            )}
+                          </div>
                         ) : u.role === 'student' ? (
                           <div>
-                            <div>{tr(lang, 'Şagird', 'Ученик', 'Student')} · {clsName}</div>
+                            <div>
+                              {tr(lang, 'Şagird', 'Ученик', 'Student')} ·{' '}
+                              {clsName || (
+                                <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                                  {tr(lang, 'Sinifsiz', 'Без класса', 'Unassigned')}
+                                </span>
+                              )}
+                            </div>
                             {(() => {
                               const parent = state.users.find(
                                 (p) =>
@@ -1305,13 +1519,21 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                                   (p.id === u.parentId || p.childIds?.includes(u.id))
                               );
                               return parent ? (
-                                <div className="text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditUser(u)}
+                                  className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium text-left"
+                                >
                                   {tr(lang, 'Valideyn:', 'Родитель:', 'Parent:')} {parent.fullName}
-                                </div>
+                                </button>
                               ) : (
-                                <div className="text-xs text-[#7A8296] dark:text-slate-400">
-                                  {tr(lang, 'Valideyn təyin edilməyib', 'Родитель не назначен', 'No parent assigned')}
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => startEditUser(u)}
+                                  className="text-xs text-amber-600 dark:text-amber-400 hover:underline font-semibold text-left"
+                                >
+                                  + {tr(lang, 'Valideyn təyin et', 'Назначить родителя', 'Assign parent')}
+                                </button>
                               );
                             })()}
                           </div>
@@ -1320,13 +1542,29 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                             <div>{tr(lang, 'Valideyn', 'Родитель', 'Parent')}</div>
                             {(() => {
                               const kids = state.users
-                                .filter((st) => st.parentId === u.id || u.childIds?.includes(st.id))
+                                .filter(
+                                  (st) =>
+                                    st.role === 'student' &&
+                                    (st.parentId === u.id || u.childIds?.includes(st.id))
+                                )
                                 .map((st) => st.fullName);
                               return kids.length > 0 ? (
-                                <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditUser(u)}
+                                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium text-left"
+                                >
                                   {tr(lang, 'Övladları:', 'Дети:', 'Children:')} {kids.join(', ')}
-                                </div>
-                              ) : null;
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => startEditUser(u)}
+                                  className="text-xs text-amber-600 dark:text-amber-400 hover:underline font-semibold text-left"
+                                >
+                                  + {tr(lang, 'Övlad əlaqələndir', 'Привязать ученика', 'Link student')}
+                                </button>
+                              );
                             })()}
                           </div>
                         )}
@@ -1361,14 +1599,24 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteUser(u.id, u.fullName)}
-                          title={tr(lang, 'İstifadəçini sil', 'Удалить пользователя', 'Delete user')}
-                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEditUser(u)}
+                            title={tr(lang, 'Redaktə et / əlaqələndir', 'Редактировать / привязать', 'Edit / assign')}
+                            className="p-1.5 rounded-lg text-[#5B6CF9] hover:bg-[#ECEEFF] dark:hover:bg-[#222A42] transition-colors"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUser(u.id, u.fullName)}
+                            title={tr(lang, 'İstifadəçini sil', 'Удалить пользователя', 'Delete user')}
+                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -2077,6 +2325,348 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
         <Suspense fallback={<PanelLoaderFallback />}>
           <MessagingCenter />
         </Suspense>
+      )}
+
+      {/* Edit User & Relations Modal */}
+      {editingUser && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setEditingUser(null)}
+        >
+          <form
+            onSubmit={handleSaveEditUser}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-3xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-display text-lg font-extrabold text-[#1F2430] dark:text-white truncate">
+                  {tr(lang, 'İstifadəçini redaktə et', 'Редактировать пользователя', 'Edit user')}
+                </h3>
+                <p className="text-xs text-[#7A8296] dark:text-slate-400 truncate">
+                  {editingUser.fullName} · {editingUser.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="p-2 rounded-xl text-[#7A8296] hover:bg-[#F7F8FC] dark:hover:bg-[#222A42]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Ad və soyad', 'Имя и фамилия', 'Full name')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'E-poçt ünvanı', 'E-mail', 'Email')}
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Rol', 'Роль', 'Role')}
+                </label>
+                <select
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value as UserRole)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
+                >
+                  <option value="student">{tr(lang, 'Şagird', 'Ученик', 'Student')}</option>
+                  <option value="teacher">{tr(lang, 'Müəllim', 'Учитель', 'Teacher')}</option>
+                  <option value="parent">{tr(lang, 'Valideyn', 'Родитель', 'Parent')}</option>
+                  <option value="admin">{tr(lang, 'Admin', 'Админ', 'Admin')}</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Telefon', 'Телефон', 'Phone')}
+                </label>
+                <input
+                  type="text"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  placeholder="+994 ..."
+                  className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+            </div>
+
+            {editRole === 'student' && (
+              <div className="space-y-3 pt-1 border-t border-[#EEF0F6] dark:border-[#28324A]">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Sinif', 'Класс', 'Class')}
+                  </label>
+                  <select
+                    value={editClassId}
+                    onChange={(e) => setEditClassId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    <option value="">{tr(lang, 'Sinif seçilməyib', 'Класс не выбран', 'No class assigned')}</option>
+                    {state.classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Valideyn hesabı', 'Аккаунт родителя', 'Parent account')}
+                  </label>
+                  <select
+                    value={editParentId}
+                    onChange={(e) => setEditParentId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    <option value="">
+                      {tr(lang, 'Valideyn təyin edilməyib (əlaqəni sil)', 'Без родителя (снять привязку)', 'No parent assigned (unlink)')}
+                    </option>
+                    {state.users
+                      .filter((p) => p.role === 'parent' && !p.archived)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.fullName} ({p.email})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {editRole === 'parent' && (
+              <div className="space-y-2 pt-1 border-t border-[#EEF0F6] dark:border-[#28324A]">
+                <label className="block text-xs font-semibold">
+                  {tr(lang, 'Əlaqəli şagirdlər (övladları)', 'Привязанные ученики (дети)', 'Linked students (children)')}
+                </label>
+                <div className="max-h-48 overflow-y-auto p-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 space-y-1">
+                  {state.users
+                    .filter((st) => st.role === 'student' && !st.archived && st.id !== editingUser.id)
+                    .map((st) => {
+                      const checked = editChildIds.includes(st.id);
+                      const cls = state.classes.find((c) => c.id === st.classId)?.name || '';
+                      const otherParent = state.users.find(
+                        (p) =>
+                          p.role === 'parent' &&
+                          p.id !== editingUser.id &&
+                          (p.id === st.parentId || p.childIds?.includes(st.id))
+                      );
+                      return (
+                        <label
+                          key={st.id}
+                          className="flex items-center justify-between gap-2 text-xs px-2 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-900 cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setEditChildIds((prev) => [...prev, st.id]);
+                                } else {
+                                  setEditChildIds((prev) => prev.filter((id) => id !== st.id));
+                                }
+                              }}
+                              className="rounded border-slate-300 text-[#5B6CF9]"
+                            />
+                            <span className="font-medium truncate">{st.fullName}</span>
+                            {cls && <span className="text-[11px] font-mono text-[#7A8296]">{cls}</span>}
+                          </span>
+                          {otherParent && (
+                            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
+                              {tr(lang, 'Başqa valideyn:', 'Другой:', 'Other:')} {otherParent.fullName}
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            {editRole === 'teacher' && (
+              <div className="space-y-3 pt-1 border-t border-[#EEF0F6] dark:border-[#28324A]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {tr(lang, 'Fənn', 'Предмет', 'Subject')}
+                    </label>
+                    <input
+                      type="text"
+                      value={editSubject}
+                      onChange={(e) => setEditSubject(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                    />
+                  </div>
+                  <div className="flex items-end pb-1.5">
+                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editIsHomeroom}
+                        onChange={(e) => {
+                          setEditIsHomeroom(e.target.checked);
+                          if (!e.target.checked) setEditHomeroomClassId('');
+                        }}
+                        className="rounded"
+                      />
+                      <span>{tr(lang, 'Sinif rəhbəridir', 'Классный руководитель', 'Homeroom teacher')}</span>
+                    </label>
+                  </div>
+                </div>
+
+                {editIsHomeroom && (
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {tr(lang, 'Rəhbərlik etdiyi sinif', 'Курируемый класс', 'Homeroom class')}
+                    </label>
+                    <select
+                      value={editHomeroomClassId}
+                      onChange={(e) => setEditHomeroomClassId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
+                    >
+                      <option value="">{tr(lang, 'Sinif seçin...', 'Выберите класс...', 'Select class...')}</option>
+                      {state.classes.map((c) => {
+                        const otherLeader = state.users.find(
+                          (t) =>
+                            t.role === 'teacher' &&
+                            t.id !== editingUser.id &&
+                            t.homeroomClassId === c.id &&
+                            !t.archived
+                        );
+                        return (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                            {otherLeader
+                              ? ` · ${tr(lang, 'Hazırkı:', 'Текущий:', 'Current:')} ${otherLeader.fullName}`
+                              : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    {tr(lang, 'Dərs dediyi siniflər', 'Преподаваемые классы', 'Teaching classes')}
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {state.classes.map((c) => {
+                      const active = editTeachingClassIds.includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setEditTeachingClassIds((prev) =>
+                              active ? prev.filter((id) => id !== c.id) : [...prev, c.id]
+                            );
+                          }}
+                          className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-colors ${
+                            active
+                              ? 'bg-[#ECEEFF] border-[#5B6CF9] text-[#4656E8] dark:bg-[#5B6CF9]/20 dark:text-indigo-200'
+                              : 'border-[#E8ECF5] dark:border-slate-700 text-[#7A8296] hover:bg-[#F7F8FC] dark:hover:bg-slate-900'
+                          }`}
+                        >
+                          {c.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {editError && (
+              <div className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                {editError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="px-4 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold"
+              >
+                {t('cancelBtn')}
+              </button>
+              <button
+                type="submit"
+                disabled={editSaving}
+                className="px-5 py-2 rounded-xl bg-[#5B6CF9] hover:bg-[#4656E8] disabled:opacity-60 text-white text-xs font-bold"
+              >
+                {editSaving
+                  ? tr(lang, 'Saxlanılır...', 'Сохранение...', 'Saving...')
+                  : tr(lang, 'Yadda saxla', 'Сохранить', 'Save changes')}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* In-app Delete Confirmation Modal */}
+      {pendingDeleteUser && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setPendingDeleteUser(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] p-6 space-y-4 shadow-2xl"
+          >
+            <h3 className="font-display font-extrabold text-base text-[#1F2430] dark:text-white">
+              {tr(lang, 'İstifadəçini sil', 'Удалить пользователя', 'Delete user')}
+            </h3>
+            <p className="text-xs text-[#636B82] dark:text-slate-300 leading-relaxed">
+              {tr(
+                lang,
+                `"${pendingDeleteUser.name}" hesabını sistemdən silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmır.`,
+                `Вы уверены, что хотите удалить аккаунт «${pendingDeleteUser.name}»? Это действие необратимо.`,
+                `Are you sure you want to delete "${pendingDeleteUser.name}"? This action cannot be undone.`
+              )}
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteUser(null)}
+                className="px-4 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold"
+              >
+                {t('cancelBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => void confirmDeleteUser()}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+              >
+                {tr(lang, 'Bəli, sil', 'Да, удалить', 'Yes, delete')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </DashboardShell>
   );

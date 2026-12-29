@@ -27,6 +27,7 @@ import {
   dbCleanupStaleTempUploads,
   dbCreateUser,
   dbDeleteUser,
+  dbUpdateUser,
   dbDeleteExam,
   dbDeleteFeedback,
   dbDeleteLibraryResource,
@@ -1416,10 +1417,37 @@ export async function createConfiguredApp() {
         }
         const validRoles: UserRole[] = ['admin', 'teacher', 'student', 'parent'];
         const safeRole = validRoles.includes(body.role) ? body.role : 'student';
-        const parentId = typeof (body as { parentId?: string }).parentId === 'string'
+        const parentIdRaw = typeof (body as { parentId?: string }).parentId === 'string'
           ? (body as { parentId?: string }).parentId!.trim()
           : '';
-        const resolvedParentId = safeRole === 'student' && parentId && isValidId(parentId) ? parentId : undefined;
+        let resolvedParentId: string | undefined = undefined;
+        let linkedParentName = '';
+        if (safeRole === 'student' && parentIdRaw && isValidId(parentIdRaw)) {
+          const parentUser = await getSchoolUserById(parentIdRaw);
+          if (parentUser && parentUser.role === 'parent') {
+            resolvedParentId = parentUser.id;
+            linkedParentName = parentUser.fullName;
+          }
+        }
+        const resolvedHomeroomClassId =
+          safeRole === 'teacher' && isValidId(body.homeroomClassId)
+            ? body.homeroomClassId
+            : undefined;
+        const resolvedTeachingClassIds =
+          safeRole === 'teacher'
+            ? Array.from(
+                new Set([
+                  ...(Array.isArray(body.teachingClassIds)
+                    ? body.teachingClassIds.filter((cid) => isValidId(cid)).slice(0, 20)
+                    : []),
+                  ...(resolvedHomeroomClassId ? [resolvedHomeroomClassId] : []),
+                ])
+              )
+            : undefined;
+        const requestedChildIds =
+          safeRole === 'parent' && Array.isArray(body.childIds)
+            ? body.childIds.filter((cid) => isValidId(cid)).slice(0, 15)
+            : [];
         const newUser: SchoolUser = {
           id: `u_${safeRole}_${Date.now()}`,
           fullName: fullNameClean,
@@ -1432,29 +1460,16 @@ export async function createConfiguredApp() {
             safeRole === 'teacher' && body.subject
               ? sanitizePlainText(body.subject, { maxLength: 80 })
               : undefined,
-          homeroomClassId:
-            safeRole === 'teacher' && isValidId(body.homeroomClassId)
-              ? body.homeroomClassId
-              : undefined,
-          teachingClassIds:
-            safeRole === 'teacher' && Array.isArray(body.teachingClassIds)
-              ? body.teachingClassIds.filter((cid) => isValidId(cid)).slice(0, 20)
-              : undefined,
-          childIds:
-            safeRole === 'parent' && Array.isArray(body.childIds)
-              ? body.childIds.filter((cid) => isValidId(cid)).slice(0, 10)
-              : undefined,
+          isHomeroomTeacher: safeRole === 'teacher' ? Boolean(resolvedHomeroomClassId) : undefined,
+          homeroomClassId: resolvedHomeroomClassId,
+          teachingClassIds: resolvedTeachingClassIds,
+          childIds: safeRole === 'parent' ? requestedChildIds : undefined,
           phone: body.phone ? sanitizePlainText(body.phone, { maxLength: 32 }) : undefined,
         };
         await dbCreateUser(newUser);
 
-        let linkedParentName = '';
         if (resolvedParentId) {
           await dbAddChildToParent(resolvedParentId, newUser.id);
-          const parentUser = await getSchoolUserById(resolvedParentId);
-          if (parentUser) {
-            linkedParentName = parentUser.fullName;
-          }
         }
 
         await dbInsertAuditLog({
@@ -1466,9 +1481,112 @@ export async function createConfiguredApp() {
           targetSummary: `${newUser.fullName} (${newUser.role})`,
           details: `Yeni portal hesabı yaradıldı: ${newUser.email}${linkedParentName ? ` · Valideyn: ${linkedParentName}` : ''}`,
         });
-        res.json({ ok: true, user: { ...newUser, password: '' } });
+        const updatedState = await loadFullSchoolState();
+        const createdFresh = updatedState.users.find((u) => u.id === newUser.id) || { ...newUser, password: '' };
+        res.json({ ok: true, user: createdFresh, state: updatedState });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'İstifadəçi yaradılmadı.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/school/users/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const id = req.params.id;
+        if (!isValidId(id)) {
+          res.status(400).json({ error: 'Keçərli istifadəçi identifikatoru tələb olunur.' });
+          return;
+        }
+        const body = req.body as {
+          fullName?: string;
+          email?: string;
+          role?: UserRole;
+          phone?: string;
+          classId?: string | null;
+          parentId?: string | null;
+          childIds?: string[];
+          subject?: string;
+          isHomeroomTeacher?: boolean;
+          homeroomClassId?: string | null;
+          teachingClassIds?: string[];
+        };
+
+        const validRoles: UserRole[] = ['admin', 'teacher', 'student', 'parent'];
+        if (body.email !== undefined && !isValidEmail(body.email)) {
+          res.status(400).json({ error: 'Keçərli e-poçt ünvanı daxil edin.' });
+          return;
+        }
+        const nextRole =
+          body.role && validRoles.includes(body.role) ? body.role : undefined;
+
+        const updateRes = await dbUpdateUser(id, {
+          fullName:
+            body.fullName !== undefined
+              ? sanitizePlainText(body.fullName, { maxLength: 100 })
+              : undefined,
+          email: body.email !== undefined ? body.email.trim().toLowerCase() : undefined,
+          role: nextRole,
+          phone:
+            body.phone !== undefined
+              ? sanitizePlainText(body.phone, { maxLength: 32 })
+              : undefined,
+          classId:
+            body.classId === null || body.classId === ''
+              ? null
+              : isValidId(body.classId)
+              ? body.classId
+              : undefined,
+          parentId:
+            body.parentId === null || body.parentId === ''
+              ? null
+              : isValidId(body.parentId)
+              ? body.parentId
+              : undefined,
+          childIds: Array.isArray(body.childIds)
+            ? body.childIds.filter((cid) => isValidId(cid)).slice(0, 20)
+            : undefined,
+          subject:
+            body.subject !== undefined
+              ? sanitizePlainText(body.subject, { maxLength: 80 })
+              : undefined,
+          isHomeroomTeacher:
+            typeof body.isHomeroomTeacher === 'boolean' ? body.isHomeroomTeacher : undefined,
+          homeroomClassId:
+            body.homeroomClassId === null || body.homeroomClassId === ''
+              ? null
+              : isValidId(body.homeroomClassId)
+              ? body.homeroomClassId
+              : undefined,
+          teachingClassIds: Array.isArray(body.teachingClassIds)
+            ? body.teachingClassIds.filter((cid) => isValidId(cid)).slice(0, 25)
+            : undefined,
+        });
+
+        if (!updateRes.ok) {
+          res.status(400).json({ error: updateRes.error || 'İstifadəçi yenilənmədi.' });
+          return;
+        }
+
+        const updatedState = await loadFullSchoolState();
+        const refreshed = updatedState.users.find((u) => u.id === id) || updateRes.user;
+        await dbInsertAuditLog({
+          id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: getNowDateTimeStr(),
+          actorName: req.schoolUser?.fullName || 'Direktor',
+          actorRole: req.schoolUser?.role || 'admin',
+          actionType: 'İstifadəçi yenilənməsi',
+          targetSummary: `${refreshed?.fullName || id} (${refreshed?.role || ''})`,
+          details: 'İstifadəçi məlumatları və əlaqələri (sinif / valideyn / rəhbərlik) yeniləndi.',
+        });
+
+        res.json({ ok: true, user: refreshed, state: updatedState });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'İstifadəçi yenilənmədi.';
         res.status(500).json({ error: message });
       }
     }

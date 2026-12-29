@@ -230,27 +230,32 @@ function clearLocalUploadsDir(): void {
 }
 
 function syncParentChildLinks(users: SchoolUser[]): SchoolUser[] {
+  const parentIds = new Set(users.filter((u) => u.role === 'parent').map((u) => u.id));
+  const studentIds = new Set(users.filter((u) => u.role === 'student').map((u) => u.id));
   const parentByChild = new Map<string, string>();
   const childrenByParent = new Map<string, Set<string>>();
 
+  // Pass 1: authoritative student.parentId (only if parent exists and has role 'parent')
   for (const u of users) {
-    if (u.role === 'parent' && Array.isArray(u.childIds)) {
-      const set = childrenByParent.get(u.id) || new Set<string>();
-      for (const cid of u.childIds) {
-        if (cid) {
-          set.add(cid);
-          if (!parentByChild.has(cid)) {
-            parentByChild.set(cid, u.id);
-          }
-        }
-      }
-      childrenByParent.set(u.id, set);
-    }
-    if (u.role === 'student' && u.parentId) {
+    if (u.role === 'student' && u.parentId && parentIds.has(u.parentId)) {
       parentByChild.set(u.id, u.parentId);
       const set = childrenByParent.get(u.parentId) || new Set<string>();
       set.add(u.id);
       childrenByParent.set(u.parentId, set);
+    }
+  }
+
+  // Pass 2: fill missing student.parentId from parent.childIds (ignoring deleted/wrong-role/already-assigned)
+  for (const u of users) {
+    if (u.role === 'parent' && Array.isArray(u.childIds)) {
+      for (const cid of u.childIds) {
+        if (cid && studentIds.has(cid) && !parentByChild.has(cid)) {
+          parentByChild.set(cid, u.id);
+          const set = childrenByParent.get(u.id) || new Set<string>();
+          set.add(cid);
+          childrenByParent.set(u.id, set);
+        }
+      }
     }
   }
 
@@ -259,11 +264,11 @@ function syncParentChildLinks(users: SchoolUser[]): SchoolUser[] {
       const merged = childrenByParent.get(u.id);
       return {
         ...u,
-        childIds: merged ? Array.from(merged) : u.childIds || [],
+        childIds: merged ? Array.from(merged) : [],
       };
     }
     if (u.role === 'student') {
-      const pid = u.parentId || parentByChild.get(u.id);
+      const pid = parentByChild.get(u.id);
       return {
         ...u,
         parentId: pid || undefined,
@@ -1494,10 +1499,234 @@ export async function dbCreateUser(user: SchoolUser): Promise<void> {
     email: user.email.trim().toLowerCase(),
     password: '',
   };
+
+  // If creating a teacher with a homeroom class, detach previous homeroom teacher of that class
+  if (storedUser.role === 'teacher' && storedUser.homeroomClassId) {
+    storedUser.isHomeroomTeacher = true;
+    const tClasses = new Set(storedUser.teachingClassIds || []);
+    tClasses.add(storedUser.homeroomClassId);
+    storedUser.teachingClassIds = Array.from(tClasses);
+    data.state.users.forEach((u) => {
+      if (u.role === 'teacher' && u.homeroomClassId === storedUser.homeroomClassId) {
+        u.homeroomClassId = undefined;
+        u.isHomeroomTeacher = false;
+      }
+    });
+    const cls = data.state.classes.find((c) => c.id === storedUser.homeroomClassId);
+    if (cls) {
+      cls.homeroomTeacherId = storedUser.id;
+    }
+  }
+
+  // If creating a parent with initial children, reassign those students cleanly
+  if (storedUser.role === 'parent' && Array.isArray(storedUser.childIds) && storedUser.childIds.length > 0) {
+    const picked = new Set(storedUser.childIds);
+    data.state.users.forEach((u) => {
+      if (u.role === 'parent' && Array.isArray(u.childIds)) {
+        u.childIds = u.childIds.filter((cid) => !picked.has(cid));
+      }
+      if (u.role === 'student' && picked.has(u.id)) {
+        u.parentId = storedUser.id;
+      }
+    });
+  }
+
   data.state.users.unshift(storedUser);
   data.state.users = syncParentChildLinks(data.state.users);
   invalidateUserCache();
+  invalidatePublicSnapshotCache();
   persistStore();
+}
+
+export async function dbUpdateUser(
+  userId: string,
+  updates: {
+    fullName?: string;
+    email?: string;
+    role?: UserRole;
+    phone?: string;
+    classId?: string | null;
+    parentId?: string | null;
+    childIds?: string[];
+    subject?: string;
+    isHomeroomTeacher?: boolean;
+    homeroomClassId?: string | null;
+    teachingClassIds?: string[];
+  }
+): Promise<{ ok: boolean; user?: SchoolUser; error?: string }> {
+  const data = getStore();
+  const target = data.state.users.find((u) => u.id === userId);
+  if (!target) return { ok: false, error: 'İstifadəçi tapılmadı.' };
+
+  const prevRole = target.role;
+  const nextRole = updates.role || target.role;
+
+  // Prevent removing the last admin
+  if (
+    prevRole === 'admin' &&
+    nextRole !== 'admin' &&
+    data.state.users.filter((u) => u.role === 'admin').length <= 1
+  ) {
+    return { ok: false, error: 'Sonuncu admin (direktor) hesabının rolunu dəyişmək olmaz.' };
+  }
+
+  if (updates.email !== undefined) {
+    const normalizedEmail = updates.email.trim().toLowerCase();
+    const conflict = data.state.users.find(
+      (u) => u.id !== userId && u.email.trim().toLowerCase() === normalizedEmail
+    );
+    if (conflict) {
+      return { ok: false, error: 'Bu e-poçt ünvanı başqa istifadəçiyə məxsusdur.' };
+    }
+    target.email = normalizedEmail;
+  }
+
+  if (updates.fullName !== undefined && updates.fullName.trim()) {
+    target.fullName = updates.fullName.trim();
+  }
+  if (updates.phone !== undefined) {
+    target.phone = updates.phone.trim() || undefined;
+  }
+
+  // If role changed, clean up old role's links
+  if (prevRole !== nextRole) {
+    if (prevRole === 'student') {
+      data.state.users.forEach((u) => {
+        if (u.role === 'parent' && Array.isArray(u.childIds)) {
+          u.childIds = u.childIds.filter((cid) => cid !== userId);
+        }
+      });
+      target.parentId = undefined;
+      target.classId = undefined;
+    } else if (prevRole === 'parent') {
+      data.state.users.forEach((u) => {
+        if (u.role === 'student' && u.parentId === userId) {
+          u.parentId = undefined;
+        }
+      });
+      target.childIds = undefined;
+    } else if (prevRole === 'teacher') {
+      data.state.classes.forEach((c) => {
+        if (c.homeroomTeacherId === userId) {
+          c.homeroomTeacherId = undefined;
+        }
+      });
+      target.homeroomClassId = undefined;
+      target.isHomeroomTeacher = undefined;
+      target.teachingClassIds = undefined;
+      target.subject = undefined;
+    }
+    target.role = nextRole;
+  }
+
+  if (nextRole === 'student') {
+    if (updates.classId !== undefined) {
+      target.classId =
+        updates.classId && data.state.classes.some((c) => c.id === updates.classId)
+          ? updates.classId
+          : undefined;
+    }
+    if (updates.parentId !== undefined) {
+      const nextParentId =
+        updates.parentId &&
+        data.state.users.some((u) => u.id === updates.parentId && u.role === 'parent')
+          ? updates.parentId
+          : undefined;
+      // Remove student from ALL parents first so no stale parent keeps the child
+      data.state.users.forEach((u) => {
+        if (u.role === 'parent' && Array.isArray(u.childIds)) {
+          u.childIds = u.childIds.filter((cid) => cid !== userId);
+        }
+      });
+      target.parentId = nextParentId;
+      if (nextParentId) {
+        const newParent = data.state.users.find((u) => u.id === nextParentId && u.role === 'parent');
+        if (newParent) {
+          const existing = Array.isArray(newParent.childIds) ? newParent.childIds : [];
+          if (!existing.includes(userId)) {
+            newParent.childIds = [...existing, userId];
+          }
+        }
+      }
+    }
+  } else if (nextRole === 'parent') {
+    if (updates.childIds !== undefined) {
+      const validStudentIds = new Set(
+        updates.childIds.filter((cid) =>
+          data.state.users.some((u) => u.id === cid && u.role === 'student')
+        )
+      );
+      // Detach students that were previously linked to this parent but are now unchecked
+      data.state.users.forEach((u) => {
+        if (u.role === 'student' && u.parentId === userId && !validStudentIds.has(u.id)) {
+          u.parentId = undefined;
+        }
+      });
+      // Detach newly picked students from any other parent
+      data.state.users.forEach((u) => {
+        if (u.role === 'parent' && u.id !== userId && Array.isArray(u.childIds)) {
+          u.childIds = u.childIds.filter((cid) => !validStudentIds.has(cid));
+        }
+        if (u.role === 'student' && validStudentIds.has(u.id)) {
+          u.parentId = userId;
+        }
+      });
+      target.childIds = Array.from(validStudentIds);
+    }
+  } else if (nextRole === 'teacher') {
+    if (updates.subject !== undefined) {
+      target.subject = updates.subject.trim() || 'Ümumi';
+    }
+    if (updates.teachingClassIds !== undefined) {
+      target.teachingClassIds = updates.teachingClassIds.filter((cid) =>
+        data.state.classes.some((c) => c.id === cid)
+      );
+    }
+    if (updates.homeroomClassId !== undefined || updates.isHomeroomTeacher !== undefined) {
+      const requestedClassId =
+        updates.isHomeroomTeacher === false
+          ? undefined
+          : updates.homeroomClassId !== undefined
+          ? updates.homeroomClassId || undefined
+          : target.homeroomClassId;
+      const validClass = requestedClassId
+        ? data.state.classes.find((c) => c.id === requestedClassId)
+        : undefined;
+
+      // Clear previous class link for this teacher
+      data.state.classes.forEach((c) => {
+        if (c.homeroomTeacherId === userId && c.id !== validClass?.id) {
+          c.homeroomTeacherId = undefined;
+        }
+      });
+
+      if (validClass) {
+        // Clear any other teacher claiming this same class as homeroom
+        data.state.users.forEach((u) => {
+          if (u.id !== userId && u.role === 'teacher' && u.homeroomClassId === validClass.id) {
+            u.homeroomClassId = undefined;
+            u.isHomeroomTeacher = false;
+          }
+        });
+        validClass.homeroomTeacherId = userId;
+        target.homeroomClassId = validClass.id;
+        target.isHomeroomTeacher = true;
+        const teachingSet = new Set(target.teachingClassIds || []);
+        teachingSet.add(validClass.id);
+        target.teachingClassIds = Array.from(teachingSet);
+      } else {
+        target.homeroomClassId = undefined;
+        target.isHomeroomTeacher = false;
+      }
+    }
+  }
+
+  data.state.users = syncParentChildLinks(data.state.users);
+  invalidateUserCache();
+  invalidatePublicSnapshotCache();
+  persistStore();
+  const refreshed = data.state.users.find((u) => u.id === userId);
+  return { ok: true, user: refreshed ? { ...refreshed, password: '' } : undefined };
 }
 
 export async function dbDeleteUser(userId: string): Promise<{ ok: boolean; error?: string }> {
@@ -1510,8 +1739,23 @@ export async function dbDeleteUser(userId: string): Promise<{ ok: boolean; error
   }
   data.state.users.splice(idx, 1);
   delete data.passwordHashes[userId];
+  // Clean up dangling references across parents, students, and classes
+  data.state.users.forEach((u) => {
+    if (u.role === 'parent' && Array.isArray(u.childIds)) {
+      u.childIds = u.childIds.filter((cid) => cid !== userId);
+    }
+    if (u.role === 'student' && u.parentId === userId) {
+      u.parentId = undefined;
+    }
+  });
+  data.state.classes.forEach((c) => {
+    if (c.homeroomTeacherId === userId) {
+      c.homeroomTeacherId = undefined;
+    }
+  });
   data.state.users = syncParentChildLinks(data.state.users);
   invalidateUserCache();
+  invalidatePublicSnapshotCache();
   persistStore();
   return { ok: true };
 }
@@ -1520,15 +1764,20 @@ export async function dbAddChildToParent(parentId: string, childId: string): Pro
   const data = getStore();
   const parent = data.state.users.find((u) => u.id === parentId && u.role === 'parent');
   const child = data.state.users.find((u) => u.id === childId && u.role === 'student');
-  if (parent) {
-    const existing = Array.isArray(parent.childIds) ? parent.childIds : [];
-    if (!existing.includes(childId)) {
-      parent.childIds = [...existing, childId];
+  if (!parent || !child) return;
+
+  // Remove child from any previous parent first to prevent dual-parent conflicts
+  data.state.users.forEach((u) => {
+    if (u.role === 'parent' && u.id !== parentId && Array.isArray(u.childIds)) {
+      u.childIds = u.childIds.filter((cid) => cid !== childId);
     }
+  });
+
+  const existing = Array.isArray(parent.childIds) ? parent.childIds : [];
+  if (!existing.includes(childId)) {
+    parent.childIds = [...existing, childId];
   }
-  if (child) {
-    child.parentId = parentId;
-  }
+  child.parentId = parentId;
   data.state.users = syncParentChildLinks(data.state.users);
   invalidateUserCache();
   persistStore();
@@ -1608,12 +1857,40 @@ export async function dbUpdateTeacherAssignments(params: {
   const teacher = data.state.users.find((u) => u.id === params.teacherId && u.role === 'teacher');
   if (!teacher) return;
   if (params.homeroomClassId !== undefined) {
-    teacher.homeroomClassId = params.homeroomClassId || undefined;
+    const nextClassId = params.homeroomClassId || undefined;
+    // Clear old class reference if teacher moved
+    data.state.classes.forEach((c) => {
+      if (c.homeroomTeacherId === teacher.id && c.id !== nextClassId) {
+        c.homeroomTeacherId = undefined;
+      }
+    });
+    if (nextClassId) {
+      // Clear any other teacher claiming this same class as homeroom
+      data.state.users.forEach((u) => {
+        if (u.id !== teacher.id && u.role === 'teacher' && u.homeroomClassId === nextClassId) {
+          u.homeroomClassId = undefined;
+          u.isHomeroomTeacher = false;
+        }
+      });
+      const cls = data.state.classes.find((c) => c.id === nextClassId);
+      if (cls) {
+        cls.homeroomTeacherId = teacher.id;
+      }
+      teacher.homeroomClassId = nextClassId;
+      teacher.isHomeroomTeacher = true;
+      const teachingSet = new Set(teacher.teachingClassIds || []);
+      teachingSet.add(nextClassId);
+      teacher.teachingClassIds = Array.from(teachingSet);
+    } else {
+      teacher.homeroomClassId = undefined;
+      teacher.isHomeroomTeacher = false;
+    }
   }
   if (params.teachingClassIds !== undefined) {
     teacher.teachingClassIds = params.teachingClassIds;
   }
   invalidateUserCache();
+  invalidatePublicSnapshotCache();
   persistStore();
 }
 

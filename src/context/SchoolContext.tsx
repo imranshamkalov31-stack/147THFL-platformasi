@@ -134,6 +134,22 @@ interface SchoolContextValue {
   createUser: (
     user: Omit<SchoolUser, 'id'> & { parentId?: string }
   ) => Promise<{ ok: boolean; error?: string }>;
+  updateUser: (
+    userId: string,
+    updates: {
+      fullName?: string;
+      email?: string;
+      role?: UserRole;
+      phone?: string;
+      classId?: string | null;
+      parentId?: string | null;
+      childIds?: string[];
+      subject?: string;
+      isHomeroomTeacher?: boolean;
+      homeroomClassId?: string | null;
+      teachingClassIds?: string[];
+    }
+  ) => Promise<{ ok: boolean; error?: string }>;
   bulkImportStudents: (
     rows: { fullName: string; email: string; className: string; password?: string }[]
   ) => number;
@@ -1469,35 +1485,80 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (exists) {
         return { ok: false, error: 'Bu e-poçt ünvanı ilə artıq istifadəçi mövcuddur.' };
       }
-      const res = await apiRequest<{ user?: SchoolUser }>('/api/school/users', { body: user });
+      const res = await apiRequest<{ user?: SchoolUser; state?: SchoolState }>('/api/school/users', { body: user });
       if (!res?.user) {
         return { ok: false, error: 'İstifadəçi yaradılmadı.' };
       }
-      setState((prev) => {
-        const createdUser: SchoolUser = user.parentId
-          ? { ...res.user!, parentId: user.parentId }
-          : res.user!;
-        let updatedUsers = [createdUser, ...prev.users];
-        if (user.parentId) {
-          updatedUsers = updatedUsers.map((u) => {
-            if (u.id === user.parentId) {
-              const currentChildIds = Array.isArray(u.childIds) ? u.childIds : [];
-              if (!currentChildIds.includes(res.user!.id)) {
-                return { ...u, childIds: [...currentChildIds, res.user!.id] };
+      if (res.state) {
+        setState(res.state);
+      } else {
+        setState((prev) => {
+          const createdUser: SchoolUser = user.parentId
+            ? { ...res.user!, parentId: user.parentId }
+            : res.user!;
+          let updatedUsers = [createdUser, ...prev.users];
+          if (user.parentId) {
+            updatedUsers = updatedUsers.map((u) => {
+              if (u.id === user.parentId) {
+                const currentChildIds = Array.isArray(u.childIds) ? u.childIds : [];
+                if (!currentChildIds.includes(res.user!.id)) {
+                  return { ...u, childIds: [...currentChildIds, res.user!.id] };
+                }
               }
-            }
-            return u;
-          });
-        }
-        return {
-          ...prev,
-          users: updatedUsers,
-        };
-      });
+              return u;
+            });
+          }
+          return {
+            ...prev,
+            users: updatedUsers,
+          };
+        });
+      }
       showToast(`${res.user.fullName} hesabı yaradıldı`, 'success');
       return { ok: true };
     },
     [state.users, apiRequest, showToast]
+  );
+
+  const updateUser = useCallback(
+    async (
+      userId: string,
+      updates: {
+        fullName?: string;
+        email?: string;
+        role?: UserRole;
+        phone?: string;
+        classId?: string | null;
+        parentId?: string | null;
+        childIds?: string[];
+        subject?: string;
+        isHomeroomTeacher?: boolean;
+        homeroomClassId?: string | null;
+        teachingClassIds?: string[];
+      }
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const res = await apiRequest<{
+        ok?: boolean;
+        user?: SchoolUser;
+        state?: SchoolState;
+        error?: string;
+      }>(`/api/school/users/${userId}`, {
+        method: 'PATCH',
+        body: updates,
+      });
+      if (!res?.ok) {
+        return { ok: false, error: res?.error || 'İstifadəçi yenilənmədi.' };
+      }
+      if (res.state) {
+        setState(res.state);
+      }
+      showToast(
+        `${res.user?.fullName || 'İstifadəçi'} məlumatları yeniləndi`,
+        'success'
+      );
+      return { ok: true };
+    },
+    [apiRequest, showToast]
   );
 
   const bulkImportStudents = useCallback(
@@ -3608,6 +3669,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       markNotificationRead,
       markAllNotificationsRead,
       createUser,
+      updateUser,
       bulkImportStudents,
       resetUserPassword,
       changeOwnPassword,
@@ -3694,6 +3756,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       markNotificationRead,
       markAllNotificationsRead,
       createUser,
+      updateUser,
       bulkImportStudents,
       resetUserPassword,
       changeOwnPassword,

@@ -1,20 +1,29 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Award,
   Bell,
+  BookOpen,
   BookOpenCheck,
   BrainCircuit,
+  CalendarDays,
   Check,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  FileText,
   GraduationCap,
   Home,
+  Leaf,
   Lock,
   LogOut,
   Menu,
   MessageSquare,
   Moon,
+  Newspaper,
   ShieldCheck,
+  Snowflake,
+  Sprout,
   Sun,
   Users,
   X,
@@ -59,6 +68,128 @@ const WEEKDAY_SHORT: Record<AppLanguage, string[]> = {
   ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
   en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
 };
+
+const WEEKDAY_FULL: Record<AppLanguage, string[]> = {
+  az: ['Bazar', 'Bazar ertəsi', 'Çərşənbə axşamı', 'Çərşənbə', 'Cümə axşamı', 'Cümə', 'Şənbə'],
+  ru: ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+};
+
+const JS_DAY_TO_SCHOOL_DAY: Record<number, string | null> = {
+  0: null,
+  1: 'Bazar ertəsi',
+  2: 'Çərşənbə axşamı',
+  3: 'Çərşənbə',
+  4: 'Cümə axşamı',
+  5: 'Cümə',
+  6: 'Şənbə',
+};
+
+type SeasonKey = 'autumn' | 'winter' | 'spring' | 'summer';
+
+interface SeasonMeta {
+  key: SeasonKey;
+  label: string;
+  termLabel: string;
+  targetMonth: number;
+  Icon: React.ComponentType<{ className?: string }>;
+  containerClass: string;
+  badgeClass: string;
+  activeBtnClass: string;
+  accentDotClass: string;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function formatDateKey(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+function parseDateKey(dateStr: string): Date {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return new Date();
+  return new Date(y, m - 1, d);
+}
+
+function getSeasonMeta(monthIndex: number, lang: AppLanguage): SeasonMeta {
+  if (monthIndex === 8 || monthIndex === 9 || monthIndex === 10) {
+    return {
+      key: 'autumn',
+      label: tr(lang, 'Payız', 'Осень', 'Autumn'),
+      termLabel: tr(lang, 'I yarımil', 'I полугодие', 'Term I'),
+      targetMonth: 8,
+      Icon: Leaf,
+      containerClass:
+        'bg-[#FFF9F0] border-[#F4E1C3] dark:bg-amber-950/20 dark:border-amber-800/40',
+      badgeClass:
+        'bg-amber-100/90 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200',
+      activeBtnClass:
+        'bg-amber-500 text-white shadow-xs',
+      accentDotClass: 'bg-amber-500',
+    };
+  }
+  if (monthIndex === 11 || monthIndex === 0 || monthIndex === 1) {
+    const termLabel =
+      monthIndex === 11
+        ? tr(lang, 'I yarımil sonu', 'Конец I полугодия', 'Late Term I')
+        : monthIndex === 0
+        ? tr(lang, 'Qış tətili / II yarımil', 'Зимние каникулы', 'Winter break')
+        : tr(lang, 'II yarımil', 'II полугодие', 'Term II');
+    return {
+      key: 'winter',
+      label: tr(lang, 'Qış', 'Зима', 'Winter'),
+      termLabel,
+      targetMonth: 0,
+      Icon: Snowflake,
+      containerClass:
+        'bg-[#F2F7FF] border-[#D9E7FD] dark:bg-sky-950/25 dark:border-sky-800/40',
+      badgeClass:
+        'bg-sky-100/90 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200',
+      activeBtnClass:
+        'bg-sky-500 text-white shadow-xs',
+      accentDotClass: 'bg-sky-500',
+    };
+  }
+  if (monthIndex === 2 || monthIndex === 3 || monthIndex === 4) {
+    return {
+      key: 'spring',
+      label: tr(lang, 'Yaz', 'Весна', 'Spring'),
+      termLabel: tr(lang, 'II yarımil', 'II полугодие', 'Term II'),
+      targetMonth: 2,
+      Icon: Sprout,
+      containerClass:
+        'bg-[#F1FBF5] border-[#CDEED9] dark:bg-emerald-950/20 dark:border-emerald-800/40',
+      badgeClass:
+        'bg-emerald-100/90 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200',
+      activeBtnClass:
+        'bg-emerald-500 text-white shadow-xs',
+      accentDotClass: 'bg-emerald-500',
+    };
+  }
+  return {
+    key: 'summer',
+    label: tr(lang, 'Yay', 'Лето', 'Summer'),
+    termLabel: tr(lang, 'Yay tətili', 'Летние каникулы', 'Summer break'),
+    targetMonth: 5,
+    Icon: Sun,
+    containerClass:
+      'bg-[#FFF5F4] border-[#F8D9D5] dark:bg-rose-950/20 dark:border-rose-800/40',
+    badgeClass:
+      'bg-rose-100/90 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200',
+    activeBtnClass:
+      'bg-rose-500 text-white shadow-xs',
+    accentDotClass: 'bg-rose-500',
+  };
+}
+
+const SEASON_TABS: { key: SeasonKey; month: number }[] = [
+  { key: 'autumn', month: 8 },
+  { key: 'winter', month: 0 },
+  { key: 'spring', month: 2 },
+  { key: 'summer', month: 5 },
+];
 
 const ProgressRing: React.FC<{
   percent: number;
@@ -136,6 +267,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   const [now, setNow] = useState<Date>(() => new Date());
   const [calOffset, setCalOffset] = useState(0);
+  const [selectedDateStr, setSelectedDateStr] = useState<string>(() => formatDateKey(new Date()));
   const centerScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -237,7 +369,139 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     return { count: items.length, pct: Math.round((withDone / items.length) * 100) };
   }, [state.homeworks, currentUser]);
 
-  // Mini month calendar computation (Monday first)
+  const todayKey = formatDateKey(now);
+
+  // Scope IDs used by the interactive calendar & day inspector
+  const userScope = useMemo(() => {
+    if (!currentUser) {
+      return { childIds: [] as string[], classIds: [] as string[], isSchoolWide: false };
+    }
+    if (currentUser.role === 'admin') {
+      return { childIds: [] as string[], classIds: [] as string[], isSchoolWide: true };
+    }
+    if (currentUser.role === 'student') {
+      return {
+        childIds: [currentUser.id],
+        classIds: currentUser.classId ? [currentUser.classId] : [],
+        isSchoolWide: false,
+      };
+    }
+    if (currentUser.role === 'parent') {
+      const children = state.users.filter(
+        (u) =>
+          u.role === 'student' &&
+          !u.archived &&
+          (u.parentId === currentUser.id || currentUser.childIds?.includes(u.id))
+      );
+      const classIds = Array.from(
+        new Set(children.map((c) => c.classId).filter((v): v is string => Boolean(v)))
+      );
+      return {
+        childIds: children.map((c) => c.id),
+        classIds,
+        isSchoolWide: false,
+      };
+    }
+    const teacherClasses = new Set<string>();
+    if (currentUser.homeroomClassId) teacherClasses.add(currentUser.homeroomClassId);
+    (currentUser.teachingClassIds || []).forEach((cid) => teacherClasses.add(cid));
+    return {
+      childIds: [] as string[],
+      classIds: Array.from(teacherClasses),
+      isSchoolWide: false,
+    };
+  }, [currentUser, state.users]);
+
+  const classNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    state.classes.forEach((c) => map.set(c.id, c.name));
+    return map;
+  }, [state.classes]);
+
+  const studentNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    state.users.forEach((u) => {
+      if (u.role === 'student') map.set(u.id, u.fullName);
+    });
+    return map;
+  }, [state.users]);
+
+  // Precompute indicator dots per date for current user's scope
+  const eventDotsByDate = useMemo(() => {
+    const dots: Record<string, { exam: boolean; homework: boolean; activity: boolean }> = {};
+    const mark = (date: string | undefined, kind: 'exam' | 'homework' | 'activity') => {
+      if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      if (!dots[date]) dots[date] = { exam: false, homework: false, activity: false };
+      dots[date][kind] = true;
+    };
+    const inClass = (cid?: string) =>
+      userScope.isSchoolWide || !cid || userScope.classIds.length === 0 || userScope.classIds.includes(cid);
+    const inStudent = (sid?: string) =>
+      userScope.isSchoolWide ||
+      currentUser?.role === 'teacher' ||
+      (sid ? userScope.childIds.includes(sid) : false);
+
+    state.exams.forEach((e) => {
+      if (inClass(e.classId)) mark(e.date, 'exam');
+    });
+    state.homeworks.forEach((h) => {
+      if (inClass(h.classId)) mark(h.dueDate, 'homework');
+    });
+    state.attendance.forEach((a) => {
+      if (currentUser?.role === 'teacher' ? inClass(a.classId) : inStudent(a.studentId)) {
+        mark(a.date, 'activity');
+      }
+    });
+    state.grades.forEach((g) => {
+      const relevant =
+        currentUser?.role === 'teacher'
+          ? inClass(g.classId) && (!currentUser.subject || g.subject === currentUser.subject)
+          : inStudent(g.studentId);
+      if (relevant) {
+        g.dailyGrades.forEach((dg) => mark(dg.date, 'activity'));
+      }
+    });
+    state.disciplineRecords.forEach((d) => {
+      if (currentUser?.role === 'teacher' ? inClass(d.classId) : inStudent(d.studentId)) {
+        mark(d.date, 'activity');
+      }
+    });
+    state.olympiads.forEach((o) => {
+      if (userScope.isSchoolWide || inClass(o.classId) || inStudent(o.studentId)) {
+        mark(o.date, 'activity');
+      }
+    });
+    state.news.forEach((n) => mark(n.date, 'activity'));
+    userNotifications.forEach((n) => mark(n.date, 'activity'));
+    if (currentUser?.role === 'admin' || currentUser?.role === 'parent') {
+      state.directorAppointments.forEach((ap) => {
+        if (currentUser.role === 'admin' || ap.parentId === currentUser.id) {
+          mark(ap.preferredDate, 'activity');
+        }
+      });
+    }
+    if (currentUser?.role === 'admin' || currentUser?.role === 'teacher') {
+      state.substitutions.forEach((s) => {
+        if (
+          currentUser.role === 'admin' ||
+          s.absentTeacherId === currentUser.id ||
+          s.substituteTeacherId === currentUser.id ||
+          inClass(s.classId)
+        ) {
+          mark(s.date, 'activity');
+        }
+      });
+      state.roomBookings.forEach((b) => {
+        if (currentUser.role === 'admin' || b.teacherId === currentUser.id) {
+          mark(b.date, 'activity');
+        }
+      });
+    }
+
+    return dots;
+  }, [state, currentUser, userScope, userNotifications]);
+
+  // Mini month calendar computation (Monday first) with full date keys & seasonality
   const calendarData = useMemo(() => {
     const base = new Date(now.getFullYear(), now.getMonth() + calOffset, 1);
     const year = base.getFullYear();
@@ -247,39 +511,209 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const prevMonthDays = new Date(year, month, 0).getDate();
 
-    const cells: { day: number; currentMonth: boolean; isToday: boolean }[] = [];
+    const cells: {
+      day: number;
+      dateStr: string;
+      currentMonth: boolean;
+      monthOffset: -1 | 0 | 1;
+      isToday: boolean;
+    }[] = [];
+
     for (let i = startOffset - 1; i >= 0; i--) {
-      cells.push({ day: prevMonthDays - i, currentMonth: false, isToday: false });
-    }
-    for (let d = 1; d <= daysInMonth; d++) {
-      const isToday =
-        year === now.getFullYear() &&
-        month === now.getMonth() &&
-        d === now.getDate();
-      cells.push({ day: d, currentMonth: true, isToday });
-    }
-    while (cells.length < 35) {
+      const dNum = prevMonthDays - i;
+      const dt = new Date(year, month - 1, dNum);
+      const dk = formatDateKey(dt);
       cells.push({
-        day: cells.length - startOffset - daysInMonth + 1,
+        day: dNum,
+        dateStr: dk,
         currentMonth: false,
-        isToday: false,
+        monthOffset: -1,
+        isToday: dk === todayKey,
       });
     }
-    if (cells.length > 35 && cells.length < 42) {
-      while (cells.length < 42) {
-        cells.push({
-          day: cells.length - startOffset - daysInMonth + 1,
-          currentMonth: false,
-          isToday: false,
-        });
-      }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(year, month, d);
+      const dk = formatDateKey(dt);
+      cells.push({
+        day: d,
+        dateStr: dk,
+        currentMonth: true,
+        monthOffset: 0,
+        isToday: dk === todayKey,
+      });
+    }
+    const targetLen = startOffset + daysInMonth > 35 ? 42 : 35;
+    let nextDay = 1;
+    while (cells.length < targetLen) {
+      const dt = new Date(year, month + 1, nextDay);
+      const dk = formatDateKey(dt);
+      cells.push({
+        day: nextDay,
+        dateStr: dk,
+        currentMonth: false,
+        monthOffset: 1,
+        isToday: dk === todayKey,
+      });
+      nextDay++;
     }
 
     return {
+      year,
+      month,
       label: `${MONTH_NAMES[lang][month]} ${year}`,
+      season: getSeasonMeta(month, lang),
       cells,
     };
-  }, [now, calOffset, lang]);
+  }, [now, calOffset, lang, todayKey]);
+
+  // Role-scoped records for the currently selected date
+  const selectedDayDetails = useMemo(() => {
+    const dt = parseDateKey(selectedDateStr);
+    const weekdayName = WEEKDAY_FULL[lang][dt.getDay()];
+    const schoolDay = JS_DAY_TO_SCHOOL_DAY[dt.getDay()];
+    const season = getSeasonMeta(dt.getMonth(), lang);
+    const dateFormatted = `${dt.getDate()} ${MONTH_NAMES[lang][dt.getMonth()]} ${dt.getFullYear()}`;
+
+    const inClass = (cid?: string) =>
+      userScope.isSchoolWide || !cid || userScope.classIds.length === 0 || userScope.classIds.includes(cid);
+    const inStudent = (sid?: string) =>
+      userScope.isSchoolWide ||
+      currentUser?.role === 'teacher' ||
+      (sid ? userScope.childIds.includes(sid) : false);
+
+    const exams = state.exams.filter(
+      (e) => e.date === selectedDateStr && inClass(e.classId)
+    );
+    const homeworks = state.homeworks.filter(
+      (h) => h.dueDate === selectedDateStr && inClass(h.classId)
+    );
+
+    const dailyGrades = state.grades.flatMap((g) => {
+      const relevant =
+        currentUser?.role === 'teacher'
+          ? inClass(g.classId) && (!currentUser.subject || g.subject === currentUser.subject)
+          : inStudent(g.studentId);
+      if (!relevant) return [];
+      return g.dailyGrades
+        .filter((dg) => dg.date === selectedDateStr)
+        .map((dg) => ({
+          id: `${g.id}-${dg.id}`,
+          subject: g.subject,
+          studentName: studentNameMap.get(g.studentId) || '',
+          className: classNameMap.get(g.classId) || '',
+          value: dg.value,
+          note: dg.note,
+        }));
+    });
+
+    const attendance = state.attendance.filter(
+      (a) =>
+        a.date === selectedDateStr &&
+        (currentUser?.role === 'teacher' ? inClass(a.classId) : inStudent(a.studentId))
+    );
+
+    const discipline = state.disciplineRecords.filter(
+      (d) =>
+        d.date === selectedDateStr &&
+        (currentUser?.role === 'teacher' ? inClass(d.classId) : inStudent(d.studentId))
+    );
+
+    const olympiads = state.olympiads.filter(
+      (o) =>
+        o.date === selectedDateStr &&
+        (userScope.isSchoolWide || inClass(o.classId) || inStudent(o.studentId))
+    );
+
+    const appointments =
+      currentUser?.role === 'admin' || currentUser?.role === 'parent'
+        ? state.directorAppointments.filter(
+            (ap) =>
+              ap.preferredDate === selectedDateStr &&
+              (currentUser.role === 'admin' || ap.parentId === currentUser.id)
+          )
+        : [];
+
+    const substitutions =
+      currentUser?.role === 'admin' || currentUser?.role === 'teacher'
+        ? state.substitutions.filter(
+            (s) =>
+              s.date === selectedDateStr &&
+              (currentUser.role === 'admin' ||
+                s.absentTeacherId === currentUser.id ||
+                s.substituteTeacherId === currentUser.id ||
+                inClass(s.classId))
+          )
+        : [];
+
+    const roomBookings =
+      currentUser?.role === 'admin' || currentUser?.role === 'teacher'
+        ? state.roomBookings.filter(
+            (b) =>
+              b.date === selectedDateStr &&
+              (currentUser.role === 'admin' || b.teacherId === currentUser.id)
+          )
+        : [];
+
+    const news = state.news.filter((n) => n.date === selectedDateStr);
+    const notifications = userNotifications.filter((n) => n.date === selectedDateStr);
+
+    const lessons = schoolDay
+      ? state.timetables
+          .filter((slot) => {
+            if (slot.day !== schoolDay) return false;
+            if (!currentUser || currentUser.role === 'admin') return false;
+            if (currentUser.role === 'teacher') {
+              return slot.teacherName === currentUser.fullName;
+            }
+            return inClass(slot.classId);
+          })
+          .sort((a, b) => a.period - b.period)
+      : [];
+
+    const totalEvents =
+      exams.length +
+      homeworks.length +
+      dailyGrades.length +
+      attendance.length +
+      discipline.length +
+      olympiads.length +
+      appointments.length +
+      substitutions.length +
+      roomBookings.length +
+      news.length +
+      notifications.length;
+
+    return {
+      dateFormatted,
+      weekdayName,
+      isSunday: dt.getDay() === 0,
+      season,
+      exams,
+      homeworks,
+      dailyGrades,
+      attendance,
+      discipline,
+      olympiads,
+      appointments,
+      substitutions,
+      roomBookings,
+      news,
+      notifications,
+      lessons,
+      totalEvents,
+    };
+  }, [selectedDateStr, lang, state, currentUser, userScope, userNotifications, studentNameMap, classNameMap]);
+
+  const jumpToSeason = (targetMonth: number) => {
+    const newOffset =
+      (calendarData.year - now.getFullYear()) * 12 + (targetMonth - now.getMonth());
+    setCalOffset(newOffset);
+  };
+
+  const resetToToday = () => {
+    setCalOffset(0);
+    setSelectedDateStr(todayKey);
+  };
 
   const openMindAi = () => {
     if (isAssessmentLockActive) {
@@ -634,7 +1068,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </div>
 
         {/* RIGHT PROFILE, CALENDAR & PROGRESS-RING RAIL */}
-        <aside className="no-print hidden xl:flex flex-col w-[296px] shrink-0 lg:h-full lg:overflow-y-auto custom-scrollbar border-l border-[#EEF0F6] dark:border-[#28324A] p-6 gap-6 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
+        <aside className="no-print hidden xl:flex flex-col w-[320px] shrink-0 lg:h-full lg:overflow-y-auto custom-scrollbar border-l border-[#EEF0F6] dark:border-[#28324A] p-5 gap-5 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
           {/* Profile Block */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -673,56 +1107,410 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             </div>
           </div>
 
-          {/* Interactive Mini Month Calendar */}
+          {/* Interactive Seasonal Month Calendar + Selected Day Inspector */}
           <div className="space-y-3 pt-1">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-[#1F2430] dark:text-white">
-                {calendarData.label}
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setCalOffset((p) => p - 1)}
-                  aria-label="Previous month"
-                  className="flex h-7 w-7 items-center justify-center rounded-xl text-[#7A8296] hover:bg-[#ECEEFF] hover:text-[#5B6CF9] dark:hover:bg-[#222A42] transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCalOffset((p) => p + 1)}
-                  aria-label="Next month"
-                  className="flex h-7 w-7 items-center justify-center rounded-xl text-[#7A8296] hover:bg-[#ECEEFF] hover:text-[#5B6CF9] dark:hover:bg-[#222A42] transition-colors"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-7 gap-y-1 text-center">
-              {WEEKDAY_SHORT[lang].map((dayLabel) => (
+            {(() => {
+              const SeasonIcon = calendarData.season.Icon;
+              const isNotToday = calOffset !== 0 || selectedDateStr !== todayKey;
+              return (
                 <div
-                  key={dayLabel}
-                  className="text-[10px] font-semibold text-[#9AA3B5] dark:text-slate-500 pb-1"
+                  className={`rounded-2xl border p-3 space-y-2.5 transition-colors duration-300 ${calendarData.season.containerClass}`}
                 >
-                  {dayLabel}
+                  {/* Season + Term Header */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${calendarData.season.badgeClass}`}
+                    >
+                      <SeasonIcon className="w-3 h-3 shrink-0" />
+                      <span>{calendarData.season.label}</span>
+                      <span className="opacity-70">· {calendarData.season.termLabel}</span>
+                    </span>
+                    {isNotToday && (
+                      <button
+                        type="button"
+                        onClick={resetToToday}
+                        className="text-[10px] font-bold text-[#5B6CF9] hover:underline shrink-0"
+                      >
+                        {tr(lang, 'Bugün', 'Сегодня', 'Today')}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Quick Season Switcher */}
+                  <div className="grid grid-cols-4 gap-1 bg-white/70 dark:bg-[#182032]/70 p-0.5 rounded-xl border border-black/5 dark:border-white/5">
+                    {SEASON_TABS.map((tab) => {
+                      const meta = getSeasonMeta(tab.month, lang);
+                      const isActive = calendarData.season.key === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          onClick={() => jumpToSeason(tab.month)}
+                          className={`rounded-lg py-1 text-[10px] font-bold transition-all ${
+                            isActive
+                              ? meta.activeBtnClass
+                              : 'text-[#636B82] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                          }`}
+                        >
+                          {meta.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Month Title + Prev/Next */}
+                  <div className="flex items-center justify-between pt-0.5">
+                    <span className="text-sm font-bold text-[#1F2430] dark:text-white pl-1">
+                      {calendarData.label}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setCalOffset((p) => p - 1)}
+                        aria-label={tr(lang, 'Əvvəlki ay', 'Предыдущий месяц', 'Previous month')}
+                        className="flex h-7 w-7 items-center justify-center rounded-xl text-[#7A8296] hover:bg-white/80 hover:text-[#5B6CF9] dark:hover:bg-[#222A42] transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCalOffset((p) => p + 1)}
+                        aria-label={tr(lang, 'Növbəti ay', 'Следующий месяц', 'Next month')}
+                        className="flex h-7 w-7 items-center justify-center rounded-xl text-[#7A8296] hover:bg-white/80 hover:text-[#5B6CF9] dark:hover:bg-[#222A42] transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Calendar Grid */}
+                  <div className="grid grid-cols-7 gap-y-0.5 text-center">
+                    {WEEKDAY_SHORT[lang].map((dayLabel) => (
+                      <div
+                        key={dayLabel}
+                        className="text-[10px] font-semibold text-[#7A8296] dark:text-slate-400 pb-1"
+                      >
+                        {dayLabel}
+                      </div>
+                    ))}
+                    {calendarData.cells.map((cell) => {
+                      const isSelected = cell.dateStr === selectedDateStr;
+                      const dots = eventDotsByDate[cell.dateStr];
+                      return (
+                        <div key={cell.dateStr} className="flex items-center justify-center h-9">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedDateStr(cell.dateStr);
+                              if (!cell.currentMonth) {
+                                setCalOffset((p) => p + cell.monthOffset);
+                              }
+                            }}
+                            title={cell.dateStr}
+                            className={`relative flex flex-col items-center justify-center h-8 w-8 rounded-full text-xs font-semibold tabular-nums transition-all ${
+                              isSelected
+                                ? 'bg-[#5B6CF9] text-white shadow-[0_6px_14px_-4px_rgba(91,108,249,0.65)]'
+                                : cell.isToday
+                                ? 'ring-2 ring-[#5B6CF9]/60 bg-white/80 text-[#4656E8] dark:bg-[#222A42] dark:text-indigo-200'
+                                : cell.currentMonth
+                                ? 'text-[#1F2430] hover:bg-white/80 dark:text-slate-200 dark:hover:bg-[#222A42]/80'
+                                : 'text-[#B5BDD0] hover:bg-white/50 dark:text-slate-600 dark:hover:bg-[#222A42]/40'
+                            }`}
+                          >
+                            <span className="leading-none">{cell.day}</span>
+                            {dots && (
+                              <span className="flex items-center gap-0.5 mt-0.5 h-1">
+                                {dots.exam && (
+                                  <span
+                                    className={`h-1 w-1 rounded-full ${
+                                      isSelected ? 'bg-rose-200' : 'bg-rose-500'
+                                    }`}
+                                  />
+                                )}
+                                {dots.homework && (
+                                  <span
+                                    className={`h-1 w-1 rounded-full ${
+                                      isSelected ? 'bg-amber-200' : 'bg-[#5B6CF9]'
+                                    }`}
+                                  />
+                                )}
+                                {dots.activity && (
+                                  <span
+                                    className={`h-1 w-1 rounded-full ${
+                                      isSelected ? 'bg-emerald-200' : 'bg-emerald-500'
+                                    }`}
+                                  />
+                                )}
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Dot Legend */}
+                  <div className="flex items-center justify-center gap-3 pt-1 text-[9.5px] font-medium text-[#7A8296] dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                      {tr(lang, 'İmtahan', 'Экзамен', 'Exam')}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#5B6CF9]" />
+                      {tr(lang, 'Tapşırıq', 'Задание', 'Task')}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      {tr(lang, 'Qeyd', 'Событие', 'Event')}
+                    </span>
+                  </div>
                 </div>
-              ))}
-              {calendarData.cells.map((cell, idx) => (
-                <div key={idx} className="flex items-center justify-center h-8">
-                  <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors ${
-                      cell.isToday
-                        ? 'bg-[#5B6CF9] text-white shadow-[0_6px_16px_-4px_rgba(91,108,249,0.55)]'
-                        : cell.currentMonth
-                        ? 'text-[#1F2430] dark:text-slate-200'
-                        : 'text-[#C4CBD9] dark:text-slate-600'
+              );
+            })()}
+
+            {/* Selected Day Details Panel */}
+            <div className="rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] bg-[#FAFBFD] dark:bg-[#1E273B]/70 p-3 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#1F2430] dark:text-white">
+                    <CalendarDays className="w-3.5 h-3.5 text-[#5B6CF9] shrink-0" />
+                    <span className="truncate">{selectedDayDetails.dateFormatted}</span>
+                  </div>
+                  <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 mt-0.5">
+                    {selectedDayDetails.weekdayName} · {selectedDayDetails.season.label}
+                  </div>
+                </div>
+                {selectedDayDetails.totalEvents > 0 && (
+                  <span className="inline-flex items-center justify-center rounded-full bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/20 dark:text-indigo-200 px-2 py-0.5 text-[10px] font-bold shrink-0">
+                    {selectedDayDetails.totalEvents}
+                  </span>
+                )}
+              </div>
+
+              <div className="max-h-60 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5">
+                {/* Exams */}
+                {selectedDayDetails.exams.map((ex) => (
+                  <div
+                    key={ex.id}
+                    className="rounded-xl border border-rose-200/80 dark:border-rose-800/40 bg-rose-50/70 dark:bg-rose-950/30 px-2.5 py-2 text-[11px]"
+                  >
+                    <div className="flex items-center justify-between gap-1 font-bold text-rose-700 dark:text-rose-300">
+                      <span className="inline-flex items-center gap-1 truncate">
+                        <FileText className="w-3 h-3 shrink-0" />
+                        {ex.type}: {localizeSubject(ex.subject, lang)}
+                      </span>
+                      <span className="font-mono text-[10px] shrink-0">{ex.time}</span>
+                    </div>
+                    <div className="text-[#636B82] dark:text-slate-300 truncate mt-0.5">
+                      {ex.title} {classNameMap.get(ex.classId) ? `· ${classNameMap.get(ex.classId)}` : ''} · {ex.room}
+                    </div>
+                  </div>
+                ))}
+
+                {/* Homeworks */}
+                {selectedDayDetails.homeworks.map((hw) => (
+                  <div
+                    key={hw.id}
+                    className="rounded-xl border border-[#DCE1FF] dark:border-indigo-800/40 bg-[#ECEEFF]/60 dark:bg-indigo-950/30 px-2.5 py-2 text-[11px]"
+                  >
+                    <div className="flex items-center gap-1 font-bold text-[#4656E8] dark:text-indigo-300 truncate">
+                      <BookOpen className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{localizeSubject(hw.subject, lang)}</span>
+                    </div>
+                    <div className="text-[#1F2430] dark:text-slate-200 truncate mt-0.5">{hw.title}</div>
+                  </div>
+                ))}
+
+                {/* Daily Grades */}
+                {selectedDayDetails.dailyGrades.slice(0, 6).map((dg) => (
+                  <div
+                    key={dg.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#182032] px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[#1F2430] dark:text-white truncate">
+                        {localizeSubject(dg.subject, lang)}
+                      </div>
+                      {(currentUser?.role !== 'student' && (dg.studentName || dg.className)) && (
+                        <div className="text-[10px] text-[#7A8296] dark:text-slate-400 truncate">
+                          {dg.studentName} {dg.className ? `(${dg.className})` : ''}
+                        </div>
+                      )}
+                    </div>
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 font-bold text-xs shrink-0">
+                      {dg.value}
+                    </span>
+                  </div>
+                ))}
+                {selectedDayDetails.dailyGrades.length > 6 && (
+                  <div className="text-[10px] text-center text-[#7A8296] dark:text-slate-400">
+                    +{selectedDayDetails.dailyGrades.length - 6} {tr(lang, 'qiymət daha', 'оценок ещё', 'more grades')}
+                  </div>
+                )}
+
+                {/* Attendance summary */}
+                {selectedDayDetails.attendance.length > 0 && (() => {
+                  const absentCount = selectedDayDetails.attendance.filter((a) => a.status === 'absent').length;
+                  const excusedCount = selectedDayDetails.attendance.filter((a) => a.status === 'excused').length;
+                  const presentCount = selectedDayDetails.attendance.filter((a) => a.status === 'present').length;
+                  return (
+                    <div className="rounded-xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#182032] px-2.5 py-2 text-[11px]">
+                      <div className="font-bold text-[#1F2430] dark:text-white mb-1">
+                        {tr(lang, 'Davamiyyət', 'Посещаемость', 'Attendance')}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                        <span className="rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 px-1.5 py-0.5">
+                          {tr(lang, 'İştirak', 'Был', 'Present')}: {presentCount}
+                        </span>
+                        {absentCount > 0 && (
+                          <span className="rounded-md bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 px-1.5 py-0.5">
+                            {tr(lang, 'Qayıb', 'Пропуск', 'Absent')}: {absentCount}
+                          </span>
+                        )}
+                        {excusedCount > 0 && (
+                          <span className="rounded-md bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 px-1.5 py-0.5">
+                            {tr(lang, 'İcazəli', 'Уваж.', 'Excused')}: {excusedCount}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Discipline / Praise & Olympiads */}
+                {selectedDayDetails.discipline.map((d) => (
+                  <div
+                    key={d.id}
+                    className={`rounded-xl border px-2.5 py-1.5 text-[11px] ${
+                      d.type === 'İntizam'
+                        ? 'border-amber-200 bg-amber-50/70 dark:border-amber-800/40 dark:bg-amber-950/30'
+                        : 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-800/40 dark:bg-emerald-950/30'
                     }`}
                   >
-                    {cell.day}
-                  </span>
-                </div>
-              ))}
+                    <div className="flex items-center gap-1 font-bold text-[#1F2430] dark:text-white truncate">
+                      <Award className="w-3 h-3 text-emerald-600 dark:text-emerald-300 shrink-0" />
+                      <span className="truncate">{d.type}: {d.title}</span>
+                    </div>
+                    <div className="text-[10px] text-[#636B82] dark:text-slate-300 truncate">{d.studentName}</div>
+                  </div>
+                ))}
+                {selectedDayDetails.olympiads.map((o) => (
+                  <div
+                    key={o.id}
+                    className="rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-800/40 dark:bg-amber-950/30 px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="flex items-center gap-1 font-bold text-amber-800 dark:text-amber-300 truncate">
+                      <Award className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{o.medal} · {o.competition}</span>
+                    </div>
+                    <div className="text-[10px] text-[#636B82] dark:text-slate-300 truncate">
+                      {o.studentName} ({o.className})
+                    </div>
+                  </div>
+                ))}
+
+                {/* Director Appointments */}
+                {selectedDayDetails.appointments.map((ap) => (
+                  <div
+                    key={ap.id}
+                    className="rounded-xl border border-[#DCE1FF] dark:border-indigo-800/40 bg-white dark:bg-[#182032] px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="flex items-center justify-between gap-1 font-bold text-[#1F2430] dark:text-white">
+                      <span className="truncate">{tr(lang, 'Görüş', 'Встреча', 'Meeting')}: {ap.topic}</span>
+                      <span className="font-mono text-[10px] text-[#5B6CF9] shrink-0">{ap.preferredTime}</span>
+                    </div>
+                    <div className="text-[10px] text-[#7A8296] dark:text-slate-400 truncate">
+                      {ap.parentName} · {ap.status}
+                    </div>
+                  </div>
+                ))}
+
+                {/* Substitutions */}
+                {selectedDayDetails.substitutions.map((s) => (
+                  <div
+                    key={s.id}
+                    className="rounded-xl border border-amber-200/80 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-950/20 px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="font-bold text-amber-800 dark:text-amber-300 truncate">
+                      {tr(lang, 'Əvəzləmə', 'Замена', 'Sub')}: {localizeSubject(s.subject, lang)} ({s.period}. {tr(lang, 'dərs', 'урок', 'per.')})
+                    </div>
+                    <div className="text-[10px] text-[#636B82] dark:text-slate-300 truncate">
+                      {s.substituteTeacherName} · {classNameMap.get(s.classId) || ''}
+                    </div>
+                  </div>
+                ))}
+
+                {/* Room Bookings */}
+                {selectedDayDetails.roomBookings.map((b) => (
+                  <div
+                    key={b.id}
+                    className="rounded-xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#182032] px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="font-bold text-[#1F2430] dark:text-white truncate">
+                      {b.roomName} · {b.period}. {tr(lang, 'dərs', 'урок', 'per.')}
+                    </div>
+                    <div className="text-[10px] text-[#7A8296] dark:text-slate-400 truncate">
+                      {b.purpose} ({b.status})
+                    </div>
+                  </div>
+                ))}
+
+                {/* News & Notifications */}
+                {selectedDayDetails.news.map((n) => (
+                  <div
+                    key={n.id}
+                    className="rounded-xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#182032] px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="flex items-center gap-1 font-bold text-[#1F2430] dark:text-white truncate">
+                      <Newspaper className="w-3 h-3 text-[#5B6CF9] shrink-0" />
+                      <span className="truncate">{n.title}</span>
+                    </div>
+                    <div className="text-[10px] text-[#7A8296] dark:text-slate-400">{n.category}</div>
+                  </div>
+                ))}
+                {selectedDayDetails.notifications.slice(0, 4).map((n) => (
+                  <div
+                    key={n.id}
+                    className="rounded-xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#182032] px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="font-semibold text-[#1F2430] dark:text-white truncate">{n.title}</div>
+                    <div className="text-[10px] text-[#7A8296] dark:text-slate-400 line-clamp-2">{n.message}</div>
+                  </div>
+                ))}
+
+                {/* Timetable Preview for Selected Weekday */}
+                {selectedDayDetails.lessons.length > 0 && (
+                  <div className="pt-1 border-t border-[#E8ECF5] dark:border-[#28324A] space-y-1">
+                    <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#9AA3B5] dark:text-slate-400">
+                      <Clock className="w-3 h-3" />
+                      <span>{tr(lang, 'Həmin günün dərsləri', 'Уроки дня', 'Day schedule')}</span>
+                    </div>
+                    {selectedDayDetails.lessons.slice(0, 5).map((slot) => (
+                      <div
+                        key={slot.id}
+                        className="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg bg-white/80 dark:bg-[#182032]/80"
+                      >
+                        <span className="truncate font-medium text-[#1F2430] dark:text-slate-200">
+                          <span className="font-mono text-[#5B6CF9] mr-1">{slot.period}.</span>
+                          {localizeSubject(slot.subject, lang)}
+                        </span>
+                        <span className="text-[10px] text-[#7A8296] dark:text-slate-400 shrink-0">
+                          {slot.room}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Empty / Rest Day State */}
+                {selectedDayDetails.totalEvents === 0 && selectedDayDetails.lessons.length === 0 && (
+                  <div className="py-3 text-center text-[11px] text-[#7A8296] dark:text-slate-400">
+                    {selectedDayDetails.isSunday
+                      ? tr(lang, 'Bazar günü — istirahət günüdür', 'Воскресенье — выходной', 'Sunday — rest day')
+                      : tr(lang, 'Bu tarix üçün əlavə qeyd yoxdur', 'На эту дату записей нет', 'No records for this date')}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
