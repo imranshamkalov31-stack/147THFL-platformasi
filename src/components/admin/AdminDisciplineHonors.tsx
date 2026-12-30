@@ -106,10 +106,10 @@ export const AdminDisciplineHonors: React.FC = () => {
       </div>
 
       {subTab === 'records' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
           <form
             onSubmit={handleCreate}
-            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
+            className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
           >
             <h3 className="font-display font-bold text-base">
               {tr(lang, 'Yeni tərif / intizam qeydi', 'Новая запись о похвале / дисциплине', 'New commendation / discipline entry')}
@@ -178,7 +178,7 @@ export const AdminDisciplineHonors: React.FC = () => {
             </button>
           </form>
 
-          <div className="lg:col-span-7 space-y-4">
+          <div className="@4xl:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center gap-1.5">
               {(['ALL', 'Tərif', 'Olimpiada', 'İntizam'] as const).map((t) => (
                 <button

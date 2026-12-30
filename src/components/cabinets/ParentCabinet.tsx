@@ -449,7 +449,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
       {/* 1. UNIFIED SUMMARY */}
       {activeTab === 'summary' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-4">
             <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
               <div className="text-xs text-[#7A8296]">{tr(lang, 'Cari sinif', 'Текущий класс', 'Current class')}</div>
               <div className="font-display text-2xl font-bold mt-1">{childClass?.name}</div>
@@ -489,9 +489,9 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
             {/* Today's schedule */}
-            <div className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+            <div className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold">
                 {tr(lang, 'Bugünkü dərs cədvəli', 'Расписание на сегодня', "Today's schedule")} ({localizeDay(todayDayName, lang)})
               </div>
@@ -517,7 +517,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </div>
 
             {/* Latest Grades & KSQ/BSQ summary */}
-            <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+            <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center justify-between">
                 <span className="font-display font-bold">
                   {tr(lang, 'Son qiymətlər və KSQ/BSQ nəticələri', 'Последние оценки и итоги КСО/БСО', 'Latest grades & KSQ/BSQ results')}
@@ -610,8 +610,8 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               )}
             </div>
           </div>
-          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
-            <table className="w-full text-left text-sm min-w-[680px]">
+          <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
+            <table className="w-full text-left text-sm min-w-[600px]">
               <thead>
                 <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3.5 px-5">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</th>
@@ -707,7 +707,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-3 gap-4">
             {DAYS_OF_WEEK.map((day) => {
               const slots = state.timetables
                 .filter((t) => t.classId === activeChild?.classId && t.day === day)
@@ -759,10 +759,10 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
       {/* 4. ELECTRONIC REQUEST / EXCUSE LETTER TO TEACHER */}
       {activeTab === 'messages' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
           <form
             onSubmit={handleSubmitMessage}
-            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
+            className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
           >
             <h2 className="font-display text-lg font-bold">
               {tr(lang, 'Elektron müraciət / icazə ərizəsi', 'Электронное обращение / заявление о пропуске', 'Electronic request / excuse letter')}
@@ -847,7 +847,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
+          <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold">
                 {tr(lang, 'Göndərilmiş müraciətlər', 'Отправленные обращения', 'Sent requests')} ({filteredMyMessages.length})
@@ -912,7 +912,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
       {/* 4B. DEDICATED DIRECTOR APPEALS & APPOINTMENTS TAB */}
       {activeTab === 'directorAppeals' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -928,7 +928,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
               setDirTopic('');
               setDirNotes('');
             }}
-            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
+            className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
           >
             <h2 className="font-display text-lg font-bold">
               {tr(lang, 'Direktorla görüş təyinatı', 'Запись на встречу с директором', 'Schedule director meeting')}
@@ -993,7 +993,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
+          <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4">
             <h2 className="font-display text-lg font-bold">
               {tr(lang, 'Direktorla görüş tarixçəsi', 'История встреч с директором', 'Director meeting history')} ({myDirectorAppointments.length})
             </h2>
@@ -1068,7 +1068,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-5 items-start">
             {/* Card 1: Parent own password */}
             <form
               onSubmit={handleChangeOwnPassword}

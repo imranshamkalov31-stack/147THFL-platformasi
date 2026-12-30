@@ -199,7 +199,7 @@ export const AdminAnalyticsDashboard: React.FC = () => {
       </div>
 
       {/* 4 Key KPI Tiles */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-4">
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="flex items-center justify-between text-xs text-[#7A8296] dark:text-slate-400">
             <span>{tr(lang, 'Aktiv şagird sayı', 'Активных учеников', 'Active students')}</span>
@@ -255,9 +255,9 @@ export const AdminAnalyticsDashboard: React.FC = () => {
       </div>
 
       {/* Main Analytics Grid: Class GPA Comparison + Subject Success */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
         {/* Class GPA Comparison */}
-        <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+        <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center justify-between">
             <span className="font-display font-bold text-base">
               {tr(lang, 'Siniflər üzrə orta bal (GPA) və davamiyyət müqayisəsi', 'Сравнение GPA и посещаемости по классам', 'Class GPA & attendance comparison')}
@@ -336,7 +336,7 @@ export const AdminAnalyticsDashboard: React.FC = () => {
         </div>
 
         {/* Subject Success Indicators */}
-        <div className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+        <div className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-[#2563EB]" />
             <span className="font-display font-bold text-base">

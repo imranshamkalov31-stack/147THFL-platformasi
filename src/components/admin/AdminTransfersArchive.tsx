@@ -146,11 +146,11 @@ export const AdminTransfersArchive: React.FC = () => {
       </div>
 
       {subTab === 'transfers' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
           {/* Transfer Form */}
           <form
             onSubmit={handleTransfer}
-            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
+            className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
           >
             <h3 className="font-display font-bold text-base">
               {tr(lang, 'Şagirdi digər sinfə köçür', 'Перевести ученика в другой класс', 'Transfer student to another class')}
@@ -215,7 +215,7 @@ export const AdminTransfersArchive: React.FC = () => {
           </form>
 
           {/* Active Students Directory with Quick Filter */}
-          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center justify-between gap-2">
               <span className="font-display font-bold text-base">
                 {tr(lang, 'Aktiv şagird siyahısı', 'Список активных учеников', 'Active student directory')} ({filteredActive.length})
@@ -279,10 +279,10 @@ export const AdminTransfersArchive: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
           <form
             onSubmit={handleArchive}
-            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
+            className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
           >
             <div className="flex items-center gap-2 font-display font-bold text-base">
               <Archive className="w-4 h-4 text-amber-500" />
@@ -335,7 +335,7 @@ export const AdminTransfersArchive: React.FC = () => {
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold text-base">
               {tr(lang, 'Arxivlənmiş şagirdlər', 'Архивированные ученики', 'Archived students')} ({filteredArchived.length})
             </div>

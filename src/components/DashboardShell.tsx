@@ -466,11 +466,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         mark(d.date, 'activity');
       }
     });
-    state.olympiads.forEach((o) => {
-      if (userScope.isSchoolWide || inClass(o.classId) || inStudent(o.studentId)) {
-        mark(o.date, 'activity');
-      }
-    });
     state.news.forEach((n) => mark(n.date, 'activity'));
     userNotifications.forEach((n) => mark(n.date, 'activity'));
     if (currentUser?.role === 'admin' || currentUser?.role === 'parent') {
@@ -489,11 +484,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           inClass(s.classId)
         ) {
           mark(s.date, 'activity');
-        }
-      });
-      state.roomBookings.forEach((b) => {
-        if (currentUser.role === 'admin' || b.teacherId === currentUser.id) {
-          mark(b.date, 'activity');
         }
       });
     }
@@ -618,12 +608,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         (currentUser?.role === 'teacher' ? inClass(d.classId) : inStudent(d.studentId))
     );
 
-    const olympiads = state.olympiads.filter(
-      (o) =>
-        o.date === selectedDateStr &&
-        (userScope.isSchoolWide || inClass(o.classId) || inStudent(o.studentId))
-    );
-
     const appointments =
       currentUser?.role === 'admin' || currentUser?.role === 'parent'
         ? state.directorAppointments.filter(
@@ -642,15 +626,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 s.absentTeacherId === currentUser.id ||
                 s.substituteTeacherId === currentUser.id ||
                 inClass(s.classId))
-          )
-        : [];
-
-    const roomBookings =
-      currentUser?.role === 'admin' || currentUser?.role === 'teacher'
-        ? state.roomBookings.filter(
-            (b) =>
-              b.date === selectedDateStr &&
-              (currentUser.role === 'admin' || b.teacherId === currentUser.id)
           )
         : [];
 
@@ -676,10 +651,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       dailyGrades.length +
       attendance.length +
       discipline.length +
-      olympiads.length +
       appointments.length +
       substitutions.length +
-      roomBookings.length +
       news.length +
       notifications.length;
 
@@ -693,10 +666,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       dailyGrades,
       attendance,
       discipline,
-      olympiads,
       appointments,
       substitutions,
-      roomBookings,
       news,
       notifications,
       lessons,
@@ -724,12 +695,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   };
 
   return (
-    <div className="academy-shell min-h-screen lg:h-screen lg:overflow-hidden print:h-auto print:overflow-visible bg-[#EBF0FA] text-[#1F2430] dark:bg-[#0F172A] dark:text-[#F8FAFC] p-0 lg:p-4">
-      <div className="mx-auto max-w-[1600px] bg-white dark:bg-[#182032] lg:rounded-[28px] lg:shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] border border-[#EEF0F6]/80 dark:border-[#28324A] flex min-h-screen lg:min-h-0 lg:h-[calc(100vh-2rem)] lg:overflow-hidden print:h-auto print:overflow-visible">
+    <div className="academy-shell min-h-screen lg:h-screen lg:overflow-hidden print:h-auto print:overflow-visible bg-[#EBF0FA] text-[#1F2430] dark:bg-[#0F172A] dark:text-[#F8FAFC] p-0 lg:p-3">
+      <div className="mx-auto max-w-[1640px] bg-white dark:bg-[#182032] lg:rounded-[28px] lg:shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] border border-[#EEF0F6]/80 dark:border-[#28324A] flex min-h-screen lg:min-h-0 lg:h-[calc(100vh-1.5rem)] lg:overflow-hidden print:h-auto print:overflow-visible">
         {/* LEFT SOFT WHITE SIDEBAR (Always stays visible on desktop) */}
         <aside
           className={`no-print hidden lg:flex flex-col h-full shrink-0 border-r border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] lg:rounded-l-[28px] transition-all duration-300 ${
-            collapsed ? 'w-[84px]' : 'w-[252px]'
+            collapsed ? 'w-[76px]' : 'w-[228px]'
           }`}
         >
           {/* Logo Header */}
@@ -1055,7 +1026,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </header>
 
           {/* Main Workspace Canvas */}
-          <main className="flex-1 min-w-0 px-4 sm:px-7 pb-8 pt-2">
+          <main className="@container flex-1 min-w-0 px-4 sm:px-6 pb-8 pt-2">
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, y: 6 }}
@@ -1068,7 +1039,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </div>
 
         {/* RIGHT PROFILE, CALENDAR & PROGRESS-RING RAIL */}
-        <aside className="no-print hidden xl:flex flex-col w-[320px] shrink-0 lg:h-full lg:overflow-y-auto custom-scrollbar border-l border-[#EEF0F6] dark:border-[#28324A] p-5 gap-5 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
+        <aside className="no-print hidden xl:flex flex-col w-[292px] shrink-0 lg:h-full lg:overflow-y-auto custom-scrollbar border-l border-[#EEF0F6] dark:border-[#28324A] p-4 gap-5 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
           {/* Profile Block */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -1377,7 +1348,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   );
                 })()}
 
-                {/* Discipline / Praise & Olympiads */}
+                {/* Discipline / Praise */}
                 {selectedDayDetails.discipline.map((d) => (
                   <div
                     key={d.id}
@@ -1392,20 +1363,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       <span className="truncate">{d.type}: {d.title}</span>
                     </div>
                     <div className="text-[10px] text-[#636B82] dark:text-slate-300 truncate">{d.studentName}</div>
-                  </div>
-                ))}
-                {selectedDayDetails.olympiads.map((o) => (
-                  <div
-                    key={o.id}
-                    className="rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-800/40 dark:bg-amber-950/30 px-2.5 py-1.5 text-[11px]"
-                  >
-                    <div className="flex items-center gap-1 font-bold text-amber-800 dark:text-amber-300 truncate">
-                      <Award className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{o.medal} · {o.competition}</span>
-                    </div>
-                    <div className="text-[10px] text-[#636B82] dark:text-slate-300 truncate">
-                      {o.studentName} ({o.className})
-                    </div>
                   </div>
                 ))}
 
@@ -1436,21 +1393,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     </div>
                     <div className="text-[10px] text-[#636B82] dark:text-slate-300 truncate">
                       {s.substituteTeacherName} · {classNameMap.get(s.classId) || ''}
-                    </div>
-                  </div>
-                ))}
-
-                {/* Room Bookings */}
-                {selectedDayDetails.roomBookings.map((b) => (
-                  <div
-                    key={b.id}
-                    className="rounded-xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#182032] px-2.5 py-1.5 text-[11px]"
-                  >
-                    <div className="font-bold text-[#1F2430] dark:text-white truncate">
-                      {b.roomName} · {b.period}. {tr(lang, 'dərs', 'урок', 'per.')}
-                    </div>
-                    <div className="text-[10px] text-[#7A8296] dark:text-slate-400 truncate">
-                      {b.purpose} ({b.status})
                     </div>
                   </div>
                 ))}

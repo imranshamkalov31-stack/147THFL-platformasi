@@ -25,7 +25,6 @@ import {
   Search,
   ShieldCheck,
   Trash2,
-  Trophy,
   Upload,
   UserPlus,
   Users,
@@ -52,7 +51,6 @@ import {
 import { useCabinetTab } from '../../utils/routes';
 
 const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
-const OlympiadStemLeague = lazyWithRetry(() => import('../OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague })));
 const RiskRadarPanel = lazyWithRetry(() => import('../RiskRadarPanel').then((m) => ({ default: m.RiskRadarPanel })));
 const AdminAcademicCalendar = lazyWithRetry(() => import('../admin/AdminAcademicCalendar').then((m) => ({ default: m.AdminAcademicCalendar })));
 const AdminAnalyticsDashboard = lazyWithRetry(() => import('../admin/AdminAnalyticsDashboard').then((m) => ({ default: m.AdminAnalyticsDashboard })));
@@ -336,10 +334,6 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
     () => state.approvalRequests.filter((r) => r.status === 'Gözləmədə').length,
     [state.approvalRequests]
   );
-  const pendingBookingsCount = useMemo(
-    () => state.roomBookings.filter((b) => b.status === 'Gözləmədə').length,
-    [state.roomBookings]
-  );
   const pendingAppointmentsCount = useMemo(
     () => state.directorAppointments.filter((a) => a.status === 'Gözləmədə').length,
     [state.directorAppointments]
@@ -396,7 +390,6 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       label: tr(lang, 'Kabinet və resurslar', 'Кабинеты и ресурсы', 'Rooms & resources'),
       icon: Building2,
       group: tr(lang, 'Akademik planlama', 'Академическое планирование', 'Academic planning'),
-      badge: pendingBookingsCount,
     },
     {
       id: 'library',
@@ -423,7 +416,6 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       icon: Award,
       group: tr(lang, 'Heyət və şagirdlər', 'Персонал и учащиеся', 'Staff & students'),
     },
-    { id: 'league', label: t('tabOlympiadStem'), icon: Trophy, group: tr(lang, 'Heyət və şagirdlər', 'Персонал и учащиеся', 'Staff & students') },
     {
       id: 'appeals',
       label: tr(lang, 'Müraciət və elanlar', 'Обращения и объявления', 'Appeals & broadcasts'),
@@ -908,7 +900,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             </div>
 
             <form onSubmit={handleCreateAdvancedClass} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-semibold mb-1">
                     {tr(lang, 'Sinif adı (məs: 10C Az)', 'Название класса (напр.: 10C Az)', 'Class name (e.g. 10C Az)')}
@@ -1117,11 +1109,11 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             </form>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
             {/* Create Single Account */}
             <form
               onSubmit={handleCreateUser}
-              className="lg:col-span-6 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4"
+              className="@4xl:col-span-6 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4"
             >
               <div className="flex items-center gap-2 font-display font-bold text-lg">
                 <UserPlus className="w-5 h-5 text-[#2563EB]" />
@@ -1378,7 +1370,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             </form>
 
             {/* Bulk CSV Student Import */}
-            <div className="lg:col-span-6 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
+            <div className="@4xl:col-span-6 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-display font-bold text-lg">
                   <Upload className="w-5 h-5 text-emerald-600" />
@@ -1630,7 +1622,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       {/* 2. CLASS, TIMETABLE & BELL SCHEDULE */}
       {activeTab === 'schedule' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-5">
             {/* Create Class */}
             <form
               onSubmit={handleCreateClass}
@@ -1811,7 +1803,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-3">
               {bellDraft.map((slot, idx) => (
                 <div
                   key={slot.period}
@@ -1851,10 +1843,10 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
 
       {/* 3. CMS (NEWS / ANNOUNCEMENTS / ACHIEVEMENTS) */}
       {activeTab === 'cms' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
           <form
             onSubmit={handleSaveNews}
-            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
+            className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display font-bold text-lg">
@@ -2152,7 +2144,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
             </div>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4">
+          <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4">
             <h2 className="font-display font-bold text-lg">
               {tr(lang, 'Dərc edilmiş yazılar', 'Опубликованные материалы', 'Published articles')} ({state.news.length})
             </h2>
@@ -2313,14 +2305,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
         </div>
       )}
 
-      {/* 5. OLYMPIAD & STEM LEAGUE */}
-      {activeTab === 'league' && (
-        <Suspense fallback={<PanelLoaderFallback />}>
-          <OlympiadStemLeague mode="admin" />
-        </Suspense>
-      )}
-
-      {/* 6. REAL-TIME MESSAGING */}
+      {/* 5. REAL-TIME MESSAGING */}
       {activeTab === 'chat' && (
         <Suspense fallback={<PanelLoaderFallback />}>
           <MessagingCenter />

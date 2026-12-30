@@ -20,7 +20,6 @@ import {
   Sparkles,
   Target,
   Timer,
-  Trophy,
   Upload,
   X,
 } from 'lucide-react';
@@ -30,7 +29,6 @@ import { AppLanguage } from '../../i18n/translations';
 import { lazyWithRetry, PanelLoaderFallback } from '../../utils/lazyWithRetry';
 
 const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
-const OlympiadStemLeague = lazyWithRetry(() => import('../OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague })));
 const QuizCenter = lazyWithRetry(() => import('../QuizCenter').then((m) => ({ default: m.QuizCenter })));
 const DimScoreSimulator = lazyWithRetry(() => import('../DimScoreSimulator').then((m) => ({ default: m.DimScoreSimulator })));
 const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m) => ({ default: m.TranscriptModal })));
@@ -191,7 +189,6 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
     },
     { id: 'library', label: t('tabLibrary'), icon: Library, group: tr(lang, 'Tapşırıq və resurslar', 'Задания и ресурсы', 'Tasks & resources') },
     { id: 'portfolio', label: tr(lang, 'Tərif və portfel', 'Грамоты и портфолио', 'Honors & portfolio'), icon: Award, group: tr(lang, 'Nailiyyət və əlaqə', 'Достижения и связь', 'Achievements & contact') },
-    { id: 'league', label: t('tabOlympiadStem'), icon: Trophy, group: tr(lang, 'Nailiyyət və əlaqə', 'Достижения и связь', 'Achievements & contact') },
     { id: 'chat', label: t('tabChatStudents'), icon: MessageSquare, group: tr(lang, 'Nailiyyət və əlaqə', 'Достижения и связь', 'Achievements & contact') },
   ];
   const classObj = state.classes.find((c) => c.id === classId);
@@ -439,8 +436,8 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
           </div>
 
           {/* Today's schedule + Subject Performance Bar Chart */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-5">
+            <div className="@3xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center justify-between">
                 <h2 className="font-display font-bold text-base">
                   {tr(lang, 'Bugünkü dərslər', 'Уроки сегодня', "Today's lessons")} ({localizeDay(todayDayName, lang)})
@@ -499,7 +496,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             </div>
 
             {/* Subject Performance Visual Chart */}
-            <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+            <div className="@3xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h2 className="font-display font-bold text-base">
@@ -599,7 +596,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-3 gap-4">
             {DAYS_OF_WEEK.map((day) => {
               const list = state.timetables
                 .filter((t) => t.classId === classId && t.day === day)
@@ -687,8 +684,8 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[780px]">
+          <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[640px]">
               <thead>
                 <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs font-semibold text-[#7A8296] dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3.5 px-5">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</th>
@@ -735,8 +732,8 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-5 items-center">
+              <div className="@3xl:col-span-7 grid grid-cols-2 @lg:grid-cols-4 gap-3">
                 {[
                   { label: tr(lang, 'KSQ 1', 'МСО 1', 'KSQ 1'), val: calcKsq1, set: setCalcKsq1 },
                   { label: tr(lang, 'KSQ 2', 'МСО 2', 'KSQ 2'), val: calcKsq2, set: setCalcKsq2 },
@@ -760,7 +757,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 ))}
               </div>
 
-              <div className="lg:col-span-5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-[#E8ECF5] dark:border-slate-700 p-4 space-y-2">
+              <div className="@3xl:col-span-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-[#E8ECF5] dark:border-slate-700 p-4 space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-[#7A8296] dark:text-slate-300">
                     {tr(lang, 'Hesablanan yarımillik bal:', 'Расчётный полугодовой балл:', 'Calculated semester score:')}
@@ -1503,10 +1500,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
         {/* 8. ONLINE EXAM & TEST CENTER */}
         {activeTab === 'quiz' && <QuizCenter mode="student" />}
 
-        {/* 9. OLYMPIAD & STEM LEAGUE */}
-        {activeTab === 'league' && <OlympiadStemLeague mode="student" />}
-
-        {/* 10. REAL-TIME MESSAGING */}
+        {/* 9. REAL-TIME MESSAGING */}
         {activeTab === 'chat' && <MessagingCenter />}
 
         {/* PRINTABLE OFFICIAL TRANSCRIPT MODAL */}

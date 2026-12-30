@@ -156,7 +156,7 @@ export const AdminTeachersWorkload: React.FC = () => {
 
       {subTab === 'workload' ? (
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[760px]">
+          <table className="w-full text-left text-sm min-w-[600px]">
             <thead>
               <tr className="border-b border-slate-100 dark:border-[#28324A] text-xs text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
                 <th className="py-3.5 px-5">{tr(lang, 'Müəllim', 'Учитель', 'Teacher')}</th>
@@ -235,10 +235,10 @@ export const AdminTeachersWorkload: React.FC = () => {
           </table>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
           <form
             onSubmit={handleAssignSub}
-            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
+            className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
           >
             <div className="flex items-center gap-2 font-display font-bold text-base">
               <Plus className="w-4 h-4 text-[#2563EB]" />
@@ -353,7 +353,7 @@ export const AdminTeachersWorkload: React.FC = () => {
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+          <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center gap-2 font-display font-bold text-base">
               <Users className="w-4 h-4 text-[#2563EB]" />
               <span>{tr(lang, 'Aktiv əvəzetmə cədvəli', 'Активный график замен', 'Active substitutions')} ({filteredSubstitutions.length})</span>

@@ -24,7 +24,6 @@ import {
   Send,
   ShieldCheck,
   Trash2,
-  Trophy,
   Upload,
   Users,
   X,
@@ -35,7 +34,6 @@ import { AppLanguage } from '../../i18n/translations';
 import { lazyWithRetry, PanelLoaderFallback } from '../../utils/lazyWithRetry';
 
 const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
-const OlympiadStemLeague = lazyWithRetry(() => import('../OlympiadStemLeague').then((m) => ({ default: m.OlympiadStemLeague })));
 const QuizCenter = lazyWithRetry(() => import('../QuizCenter').then((m) => ({ default: m.QuizCenter })));
 const RiskRadarPanel = lazyWithRetry(() => import('../RiskRadarPanel').then((m) => ({ default: m.RiskRadarPanel })));
 const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m) => ({ default: m.TranscriptModal })));
@@ -61,36 +59,14 @@ interface TeacherCabinetProps {
 
 const DAILY_GRADE_VALUES = [5, 4, 3, 2] as const;
 
-const TeacherJournalRow = React.memo(function TeacherJournalRow({
+const TeacherJournalDailyRow = React.memo(function TeacherJournalDailyRow({
   student,
   rec,
-  lang,
-  isEditing,
-  editKsqText,
-  editBsqText,
-  onChangeKsqText,
-  onChangeBsqText,
   onQuickAddGrade,
-  onOpenEditor,
-  onSaveEditor,
-  onCancelEditor,
-  saveLabel,
-  cancelLabel,
 }: {
   student: SchoolUser;
   rec: GradeRecord | undefined;
-  lang: AppLanguage;
-  isEditing: boolean;
-  editKsqText: string;
-  editBsqText: string;
-  onChangeKsqText: (value: string) => void;
-  onChangeBsqText: (value: string) => void;
   onQuickAddGrade: (studentId: string, val: 2 | 3 | 4 | 5) => void;
-  onOpenEditor: (studentId: string, ksq: number[], bsq: number | null) => void;
-  onSaveEditor: (studentId: string) => void;
-  onCancelEditor: () => void;
-  saveLabel: string;
-  cancelLabel: string;
 }) {
   const ksq = rec?.ksq || [];
   const bsq = rec?.bsq ?? null;
@@ -99,14 +75,20 @@ const TeacherJournalRow = React.memo(function TeacherJournalRow({
 
   return (
     <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-      <td className="py-3.5 px-5 font-semibold text-[#1F2430] dark:text-white">
-        {student.fullName}
+      <td className="py-3 px-4 font-semibold text-[#1F2430] dark:text-white">
+        <div>{student.fullName}</div>
+        {sem !== null && (
+          <div className="text-[11px] font-mono text-[#7A8296] dark:text-slate-400 mt-0.5 @lg:hidden">
+            {sem.toFixed(1)} · <span className="text-[#5B6CF9] font-bold">{final5}</span>
+          </div>
+        )}
       </td>
-      <td className="py-3.5 px-4">
+      <td className="py-3 px-3">
         <div className="flex flex-wrap gap-1">
           {rec?.dailyGrades.map((dg) => (
             <span
               key={dg.id}
+              title={dg.note ? `${dg.date} · ${dg.note}` : dg.date}
               className={`w-6 h-6 rounded-md border font-mono tabular-nums text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
                 dg.value
               )}`}
@@ -119,7 +101,7 @@ const TeacherJournalRow = React.memo(function TeacherJournalRow({
           )}
         </div>
       </td>
-      <td className="py-3.5 px-4">
+      <td className="py-3 px-3">
         <div className="inline-flex items-center gap-1">
           {DAILY_GRADE_VALUES.map((val) => (
             <button
@@ -135,62 +117,14 @@ const TeacherJournalRow = React.memo(function TeacherJournalRow({
           ))}
         </div>
       </td>
-      <td className="py-3.5 px-4">
-        {isEditing ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={editKsqText}
-              onChange={(e) => onChangeKsqText(e.target.value)}
-              placeholder="KSQ: 85, 90"
-              className="w-28 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
-            />
-            <input
-              type="number"
-              value={editBsqText}
-              onChange={(e) => onChangeBsqText(e.target.value)}
-              placeholder="BSQ"
-              className="w-16 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-xs"
-            />
-            <button
-              type="button"
-              onClick={() => onSaveEditor(student.id)}
-              className="px-2.5 py-1 rounded-md bg-[#2563EB] text-white text-xs font-semibold"
-            >
-              {saveLabel}
-            </button>
-            <button
-              type="button"
-              onClick={onCancelEditor}
-              className="px-2 py-1 text-xs text-[#7A8296]"
-            >
-              {cancelLabel}
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <span className="font-mono tabular-nums text-xs text-[#7A8296] dark:text-slate-300">
-              {tr(lang, 'KSQ:', 'МСО:', 'KSQ:')} {ksq.length ? ksq.join(', ') : '—'} · {tr(lang, 'BSQ:', 'БСО:', 'BSQ:')}{' '}
-              {bsq !== null ? bsq : '—'}
-            </span>
-            <button
-              type="button"
-              onClick={() => onOpenEditor(student.id, ksq, bsq)}
-              className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
-            >
-              {tr(lang, 'Düzəliş', 'Изменить', 'Edit')}
-            </button>
-          </div>
-        )}
-      </td>
-      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
+      <td className="hidden @lg:table-cell py-3 px-4 text-right font-mono tabular-nums font-bold text-xs">
         {sem !== null ? (
           <span>
             {sem.toFixed(1)} ·{' '}
-            <span className="text-[#2563EB] dark:text-blue-400">{final5}</span>
+            <span className="text-[#5B6CF9] dark:text-indigo-300">{final5}</span>
           </span>
         ) : (
-          '—'
+          <span className="text-slate-400">—</span>
         )}
       </td>
     </tr>
@@ -236,10 +170,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
   );
   const [gradeNote, setGradeNote] = useState('');
 
-  // KSQ / BSQ editing modal/inline state
-  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
-  const [editKsqText, setEditKsqText] = useState('');
-  const [editBsqText, setEditBsqText] = useState('');
+  // Separate Journal grading mode: daily | ksq | bsq
+  const [journalMode, setJournalMode] = useState<'daily' | 'ksq' | 'bsq'>('daily');
+  const [selectedKsqSlot, setSelectedKsqSlot] = useState<number>(1);
+  const [ksqDrafts, setKsqDrafts] = useState<Record<string, string>>({});
+  const [bsqDrafts, setBsqDrafts] = useState<Record<string, string>>({});
 
   // Attendance state
   const [attDate, setAttDate] = useState('2026-12-09');
@@ -306,7 +241,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       icon: Library,
       group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
     },
-    { id: 'approvalsResources', label: tr(lang, 'Təsdiq və kabinet bronu', 'Заявки и бронь кабинетов', 'Approvals & room booking'), icon: ShieldCheck, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
+    { id: 'approvalsResources', label: tr(lang, 'Təsdiq sorğuları', 'Запросы на одобрение', 'Approval requests'), icon: ShieldCheck, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
     ...(currentUser?.isHomeroomTeacher
       ? [
           {
@@ -318,7 +253,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
           },
         ]
       : []),
-    { id: 'league', label: t('tabOlympiadStem'), icon: Trophy, group: tr(lang, 'Sinif və əlaqə', 'Класс и связь', 'Homeroom & contact') },
     { id: 'chat', label: t('tabTeacherChat'), icon: MessageSquare, group: tr(lang, 'Sinif və əlaqə', 'Класс и связь', 'Homeroom & contact') },
     { id: 'security', label: tr(lang, 'Şifrə və təhlükəsizlik', 'Пароль и безопасность', 'Password & security'), icon: KeyRound, group: tr(lang, 'Hesab və təhlükəsizlik', 'Аккаунт и безопасность', 'Account & security') },
   ];
@@ -487,39 +421,127 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     [addDailyGrade, selectedClassId, selectedSubject, gradeNote]
   );
 
-  const openKsqEditor = useCallback((studentId: string, ksq: number[], bsq: number | null) => {
-    setEditingStudentId(studentId);
-    setEditKsqText(ksq.join(', '));
-    setEditBsqText(bsq !== null ? String(bsq) : '');
-  }, []);
-
-  const cancelKsqEditor = useCallback(() => {
-    setEditingStudentId(null);
-  }, []);
-
-  const handleSaveKsqBsq = useCallback(
-    (studentId: string) => {
-      const parsedKsq = editKsqText
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => s !== '')
-        .map(Number)
-        .filter((n) => !Number.isNaN(n) && n >= 0 && n <= 100);
-      const parsedBsq =
-        editBsqText.trim() === ''
-          ? null
-          : Math.min(100, Math.max(0, Number(editBsqText)));
-      updateKsqBsq(
-        studentId,
-        selectedClassId,
-        selectedSubject,
-        parsedKsq,
-        Number.isNaN(parsedBsq as number) ? null : parsedBsq
-      );
-      setEditingStudentId(null);
-    },
-    [editKsqText, editBsqText, updateKsqBsq, selectedClassId, selectedSubject]
+  const getKsqDraftKey = useCallback(
+    (studentId: string) => `${selectedClassId}:${selectedSubject}:${selectedKsqSlot}:${studentId}`,
+    [selectedClassId, selectedSubject, selectedKsqSlot]
   );
+
+  const getBsqDraftKey = useCallback(
+    (studentId: string) => `${selectedClassId}:${selectedSubject}:${studentId}`,
+    [selectedClassId, selectedSubject]
+  );
+
+  const saveSingleKsqScore = useCallback(
+    (studentId: string) => {
+      const key = getKsqDraftKey(studentId);
+      const rec = gradesByStudentForSubject.get(studentId);
+      const existingKsq = rec?.ksq || [];
+      const existingBsq = rec?.bsq ?? null;
+      const raw = (ksqDrafts[key] ?? (existingKsq[selectedKsqSlot - 1] !== undefined ? String(existingKsq[selectedKsqSlot - 1]) : '')).trim();
+      if (raw === '') {
+        // Clear this slot if it existed
+        if (selectedKsqSlot - 1 < existingKsq.length) {
+          const next = [...existingKsq];
+          next.splice(selectedKsqSlot - 1, 1);
+          updateKsqBsq(studentId, selectedClassId, selectedSubject, next, existingBsq);
+        }
+        setKsqDrafts((prev) => {
+          const copy = { ...prev };
+          delete copy[key];
+          return copy;
+        });
+        return;
+      }
+      const num = Number(raw);
+      if (Number.isNaN(num) || num < 0 || num > 100) {
+        showToast(tr(lang, 'KSQ balı 0–100 arası olmalıdır.', 'Балл МСО должен быть от 0 до 100.', 'KSQ score must be between 0 and 100.'), 'error');
+        return;
+      }
+      const rounded = Math.round(num);
+      const next = [...existingKsq];
+      if (selectedKsqSlot - 1 < next.length) {
+        next[selectedKsqSlot - 1] = rounded;
+      } else {
+        next.push(rounded);
+      }
+      updateKsqBsq(studentId, selectedClassId, selectedSubject, next, existingBsq);
+      setKsqDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    },
+    [getKsqDraftKey, gradesByStudentForSubject, ksqDrafts, selectedKsqSlot, updateKsqBsq, selectedClassId, selectedSubject, showToast, lang]
+  );
+
+  const removeKsqScore = useCallback(
+    (studentId: string, index: number) => {
+      const rec = gradesByStudentForSubject.get(studentId);
+      if (!rec) return;
+      const next = rec.ksq.filter((_, i) => i !== index);
+      updateKsqBsq(studentId, selectedClassId, selectedSubject, next, rec.bsq ?? null);
+    },
+    [gradesByStudentForSubject, updateKsqBsq, selectedClassId, selectedSubject]
+  );
+
+  const saveAllKsqDrafts = useCallback(() => {
+    let saved = 0;
+    journalFilteredStudents.forEach((st) => {
+      const key = getKsqDraftKey(st.id);
+      if (ksqDrafts[key] !== undefined) {
+        saveSingleKsqScore(st.id);
+        saved++;
+      }
+    });
+    if (saved === 0) {
+      showToast(tr(lang, 'Yadda saxlamaq üçün yeni KSQ balı daxil edin.', 'Введите новый балл МСО для сохранения.', 'Enter a KSQ score to save.'), 'info');
+    }
+  }, [journalFilteredStudents, getKsqDraftKey, ksqDrafts, saveSingleKsqScore, showToast, lang]);
+
+  const saveSingleBsqScore = useCallback(
+    (studentId: string) => {
+      const key = getBsqDraftKey(studentId);
+      const rec = gradesByStudentForSubject.get(studentId);
+      const existingKsq = rec?.ksq || [];
+      const existingBsq = rec?.bsq ?? null;
+      const raw = (bsqDrafts[key] ?? (existingBsq !== null ? String(existingBsq) : '')).trim();
+      if (raw === '') {
+        updateKsqBsq(studentId, selectedClassId, selectedSubject, existingKsq, null);
+        setBsqDrafts((prev) => {
+          const copy = { ...prev };
+          delete copy[key];
+          return copy;
+        });
+        return;
+      }
+      const num = Number(raw);
+      if (Number.isNaN(num) || num < 0 || num > 100) {
+        showToast(tr(lang, 'BSQ balı 0–100 arası olmalıdır.', 'Балл БСО должен быть от 0 до 100.', 'BSQ score must be between 0 and 100.'), 'error');
+        return;
+      }
+      updateKsqBsq(studentId, selectedClassId, selectedSubject, existingKsq, Math.round(num));
+      setBsqDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    },
+    [getBsqDraftKey, gradesByStudentForSubject, bsqDrafts, updateKsqBsq, selectedClassId, selectedSubject, showToast, lang]
+  );
+
+  const saveAllBsqDrafts = useCallback(() => {
+    let saved = 0;
+    journalFilteredStudents.forEach((st) => {
+      const key = getBsqDraftKey(st.id);
+      if (bsqDrafts[key] !== undefined) {
+        saveSingleBsqScore(st.id);
+        saved++;
+      }
+    });
+    if (saved === 0) {
+      showToast(tr(lang, 'Yadda saxlamaq üçün yeni BSQ balı daxil edin.', 'Введите новый балл БСО для сохранения.', 'Enter a BSQ score to save.'), 'info');
+    }
+  }, [journalFilteredStudents, getBsqDraftKey, bsqDrafts, saveSingleBsqScore, showToast, lang]);
 
   const handleSetAllPresent = () => {
     const map: Record<string, AttendanceStatus> = {};
@@ -729,7 +751,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       onOpenMessagesTab={() => setActiveTab('chat')}
     >
       {/* Class & Subject Selector Bar (shared across Journal, Attendance, Tasks) */}
-      {!['dashboard', 'mySchedule', 'approvalsResources', 'homeroom', 'quiz', 'chat', 'risk', 'league'].includes(activeTab) && (
+      {!['dashboard', 'mySchedule', 'approvalsResources', 'homeroom', 'quiz', 'chat', 'risk', 'security'].includes(activeTab) && (
         <div className="mb-6 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div>
@@ -786,89 +808,361 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
         </Suspense>
       )}
 
-      {/* 1. QUICK GRADE JOURNAL */}
+      {/* 1. GRADE JOURNAL (SEPARATE DAILY / KSQ / BSQ MODES) */}
       {activeTab === 'journal' && (
         <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl font-bold">
+              <h1 className="font-display text-xl sm:text-2xl font-bold">
                 {tr(lang, 'Qiymət jurnalı', 'Журнал оценок', 'Grade journal')}
               </h1>
-              <p className="text-sm text-[#7A8296] dark:text-slate-300">
-                {tr(
-                  lang,
-                  'Gündəlik qiymət yazın və KSQ/BSQ ballarını yeniləyin.',
-                  'Выставляйте текущие оценки и обновляйте баллы МСО/БСО.',
-                  'Add daily grades or update KSQ/BSQ scores.'
-                )}
+              <p className="text-sm text-[#7A8296] dark:text-slate-300 mt-0.5">
+                {journalMode === 'daily'
+                  ? tr(lang, 'Gündəlik qiymətləri 1 kliklə əlavə edin.', 'Выставляйте текущие оценки в 1 клик.', 'Add daily grades in 1 click.')
+                  : journalMode === 'ksq'
+                  ? tr(lang, 'KSQ nömrəsini seçib şagirdlərin ballarını ayrı-ayrılıqda yazın.', 'Выберите номер МСО и внесите баллы отдельно.', 'Choose a KSQ slot and enter student scores separately.')
+                  : tr(lang, 'BSQ ballarını daxil edin — yarımillik bal avtomatik hesablanır.', 'Введите баллы БСО — полугодовой балл считается автоматически.', 'Enter BSQ scores — semester score calculates automatically.')}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={journalSearch}
-                  onChange={(e) => setJournalSearch(e.target.value)}
-                  placeholder={tr(lang, 'Şagird axtar...', 'Поиск ученика...', 'Search student...')}
-                  className="pl-8 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-44"
-                />
-              </div>
+
+            {/* Mode Switcher: Daily | KSQ | BSQ */}
+            <div className="inline-flex items-center p-1 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-[#182032] self-start @lg:self-auto shrink-0">
+              {(
+                [
+                  { id: 'daily', label: tr(lang, 'Gündəlik', 'Текущие', 'Daily') },
+                  { id: 'ksq', label: tr(lang, 'KSQ yaz', 'МСО', 'KSQ entry') },
+                  { id: 'bsq', label: tr(lang, 'BSQ yaz', 'БСО', 'BSQ entry') },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setJournalMode(tab.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                    journalMode === tab.id
+                      ? 'bg-[#5B6CF9] text-white shadow-xs'
+                      : 'text-[#636B82] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Search & Mode Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-3.5">
+            <div className="relative flex-1 min-w-[180px] max-w-xs">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={journalSearch}
+                onChange={(e) => setJournalSearch(e.target.value)}
+                placeholder={tr(lang, 'Şagird axtar...', 'Поиск ученика...', 'Search student...')}
+                className="pl-8 pr-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-full"
+              />
+            </div>
+
+            {journalMode === 'daily' && (
               <input
                 type="text"
                 value={gradeNote}
                 onChange={(e) => setGradeNote(e.target.value)}
                 placeholder={tr(lang, 'Qeyd (məs: lövhədə həll)', 'Примечание (напр. у доски)', 'Note (e.g. board work)')}
-                className="px-3.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-sm w-full sm:w-56"
+                className="px-3.5 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-full sm:w-56"
               />
-            </div>
+            )}
+
+            {journalMode === 'ksq' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1 bg-[#F7F8FC] dark:bg-slate-950 p-1 rounded-xl border border-[#E8ECF5] dark:border-slate-700">
+                  {[1, 2, 3, 4].map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => setSelectedKsqSlot(slot)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+                        selectedKsqSlot === slot
+                          ? 'bg-[#5B6CF9] text-white'
+                          : 'text-[#636B82] dark:text-slate-400 hover:bg-white dark:hover:bg-[#1E273B]'
+                      }`}
+                    >
+                      KSQ {slot}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={saveAllKsqDrafts}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
+                >
+                  {tr(lang, 'Hamısını yadda saxla', 'Сохранить все', 'Save all')}
+                </button>
+              </div>
+            )}
+
+            {journalMode === 'bsq' && (
+              <button
+                type="button"
+                onClick={saveAllBsqDrafts}
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
+              >
+                {tr(lang, 'Bütün BSQ-ləri saxla', 'Сохранить все БСО', 'Save all BSQ')}
+              </button>
+            )}
           </div>
 
-          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[820px]">
-              <thead>
-                <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs font-semibold text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
-                  <th className="py-3.5 px-5">{tr(lang, 'Şagird', 'Ученик', 'Student')}</th>
-                  <th className="py-3.5 px-4">{tr(lang, 'Mövcud qiymətlər', 'Текущие оценки', 'Current grades')}</th>
-                  <th className="py-3.5 px-4">{tr(lang, '1-klik qiymət', 'Оценка в 1 клик', '1-click grade')}</th>
-                  <th className="py-3.5 px-4">{tr(lang, 'KSQ / BSQ', 'МСО / БСО', 'KSQ / BSQ')}</th>
-                  <th className="py-3.5 px-4 text-right">{tr(lang, 'Yarımillik', 'Полугодие', 'Semester')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                {journalFilteredStudents.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-10 text-center text-[#7A8296]">
-                      {tr(lang, 'Bu sinifdə filtrə uyğun şagird tapılmadı.', 'В этом классе ученики по фильтру не найдены.', 'No matching students found in this class.')}
-                    </td>
+          {/* DAILY GRADES VIEW */}
+          {journalMode === 'daily' && (
+            <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs font-semibold text-[#7A8296]">
+                    <th className="py-3 px-4">{tr(lang, 'Şagird', 'Ученик', 'Student')}</th>
+                    <th className="py-3 px-3">{tr(lang, 'Mövcud qiymətlər', 'Текущие оценки', 'Current grades')}</th>
+                    <th className="py-3 px-3">{tr(lang, '1-klik qiymət', 'Оценка в 1 клик', '1-click')}</th>
+                    <th className="hidden @lg:table-cell py-3 px-4 text-right">{tr(lang, 'Yarımillik', 'Полугодие', 'Semester')}</th>
                   </tr>
-                ) : (
-                  journalFilteredStudents.map((st) => {
-                    const isEditing = editingStudentId === st.id;
-                    return (
-                      <TeacherJournalRow
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  {journalFilteredStudents.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-10 text-center text-[#7A8296]">
+                        {tr(lang, 'Bu sinifdə filtrə uyğun şagird tapılmadı.', 'В этом классе ученики по фильтру не найдены.', 'No matching students found in this class.')}
+                      </td>
+                    </tr>
+                  ) : (
+                    journalFilteredStudents.map((st) => (
+                      <TeacherJournalDailyRow
                         key={st.id}
                         student={st}
                         rec={gradesByStudentForSubject.get(st.id)}
-                        lang={lang}
-                        isEditing={isEditing}
-                        editKsqText={isEditing ? editKsqText : ''}
-                        editBsqText={isEditing ? editBsqText : ''}
-                        onChangeKsqText={setEditKsqText}
-                        onChangeBsqText={setEditBsqText}
                         onQuickAddGrade={handleQuickAddGrade}
-                        onOpenEditor={openKsqEditor}
-                        onSaveEditor={handleSaveKsqBsq}
-                        onCancelEditor={cancelKsqEditor}
-                        saveLabel={t('saveBtn')}
-                        cancelLabel={t('cancelBtn')}
                       />
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* SEPARATE KSQ ENTRY VIEW */}
+          {journalMode === 'ksq' && (
+            <div className="space-y-3">
+              {journalFilteredStudents.length === 0 ? (
+                <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-10 text-center text-sm text-[#7A8296]">
+                  {tr(lang, 'Bu sinifdə filtrə uyğun şagird tapılmadı.', 'В этом классе ученики по фильтру не найдены.', 'No matching students found in this class.')}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-3">
+                  {journalFilteredStudents.map((st) => {
+                    const rec = gradesByStudentForSubject.get(st.id);
+                    const ksqList = rec?.ksq || [];
+                    const ksqAvg = calculateKsqAverage(ksqList);
+                    const key = getKsqDraftKey(st.id);
+                    const existingSlotVal = ksqList[selectedKsqSlot - 1];
+                    const draftVal = ksqDrafts[key];
+                    const inputVal =
+                      draftVal !== undefined
+                        ? draftVal
+                        : existingSlotVal !== undefined
+                        ? String(existingSlotVal)
+                        : '';
+                    const isDirty = draftVal !== undefined;
+
+                    return (
+                      <div
+                        key={st.id}
+                        className={`rounded-2xl border p-4 bg-white dark:bg-[#1E273B] space-y-3 transition-colors ${
+                          isDirty
+                            ? 'border-[#5B6CF9] ring-2 ring-[#5B6CF9]/15'
+                            : 'border-[#E8ECF5] dark:border-[#28324A]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm text-[#1F2430] dark:text-white truncate">
+                              {st.fullName}
+                            </div>
+                            <div className="text-[11px] font-mono text-[#7A8296] dark:text-slate-400 mt-0.5">
+                              {tr(lang, 'KSQ orta:', 'Сред. МСО:', 'KSQ avg:')}{' '}
+                              <strong className="text-[#1F2430] dark:text-white">
+                                {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
+                              </strong>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <label className="text-[10px] font-bold uppercase text-[#5B6CF9] dark:text-indigo-300">
+                              KSQ {selectedKsqSlot}
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={inputVal}
+                              onChange={(e) =>
+                                setKsqDrafts((prev) => ({ ...prev, [key]: e.target.value }))
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  saveSingleKsqScore(st.id);
+                                }
+                              }}
+                              placeholder="0–100"
+                              className="w-20 px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => saveSingleKsqScore(st.id)}
+                              className="px-3 py-2 rounded-xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-xs font-bold transition-colors"
+                            >
+                              {t('saveBtn')}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Existing KSQ Chips */}
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F1F3F8] dark:border-[#28324A]">
+                          <span className="text-[11px] font-medium text-[#9AA3B5] mr-1">
+                            {tr(lang, 'Yazılmış KSQ:', 'Записанные МСО:', 'Recorded KSQ:')}
+                          </span>
+                          {ksqList.length === 0 ? (
+                            <span className="text-[11px] text-slate-400">
+                              {tr(lang, 'Hələ yoxdur', 'Пока нет', 'None yet')}
+                            </span>
+                          ) : (
+                            ksqList.map((score, idx) => (
+                              <span
+                                key={idx}
+                                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-xs font-bold ${
+                                  idx === selectedKsqSlot - 1
+                                    ? 'bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/25 dark:text-indigo-200'
+                                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                }`}
+                              >
+                                <span>#{idx + 1}: {score}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => removeKsqScore(st.id, idx)}
+                                  title={tr(lang, 'Sil', 'Удалить', 'Remove')}
+                                  className="text-slate-400 hover:text-rose-500 transition-colors"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      </div>
                     );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SEPARATE BSQ ENTRY VIEW */}
+          {journalMode === 'bsq' && (
+            <div className="space-y-3">
+              {journalFilteredStudents.length === 0 ? (
+                <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-10 text-center text-sm text-[#7A8296]">
+                  {tr(lang, 'Bu sinifdə filtrə uyğun şagird tapılmadı.', 'В этом классе ученики по фильтру не найдены.', 'No matching students found in this class.')}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-3">
+                  {journalFilteredStudents.map((st) => {
+                    const rec = gradesByStudentForSubject.get(st.id);
+                    const ksqList = rec?.ksq || [];
+                    const ksqAvg = calculateKsqAverage(ksqList);
+                    const existingBsq = rec?.bsq ?? null;
+                    const key = getBsqDraftKey(st.id);
+                    const draftVal = bsqDrafts[key];
+                    const inputVal =
+                      draftVal !== undefined
+                        ? draftVal
+                        : existingBsq !== null
+                        ? String(existingBsq)
+                        : '';
+                    const isDirty = draftVal !== undefined;
+                    const previewBsq =
+                      inputVal.trim() !== '' && !Number.isNaN(Number(inputVal))
+                        ? Math.min(100, Math.max(0, Number(inputVal)))
+                        : null;
+                    const semPreview = calculateSemesterScore(ksqList, previewBsq);
+                    const final5 = semPreview !== null ? scoreToFivePointGrade(semPreview) : null;
+
+                    return (
+                      <div
+                        key={st.id}
+                        className={`rounded-2xl border p-4 bg-white dark:bg-[#1E273B] space-y-3 transition-colors ${
+                          isDirty
+                            ? 'border-[#5B6CF9] ring-2 ring-[#5B6CF9]/15'
+                            : 'border-[#E8ECF5] dark:border-[#28324A]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm text-[#1F2430] dark:text-white truncate">
+                              {st.fullName}
+                            </div>
+                            <div className="text-[11px] font-mono text-[#7A8296] dark:text-slate-400 mt-0.5">
+                              {tr(lang, 'KSQ orta:', 'Сред. МСО:', 'KSQ avg:')}{' '}
+                              <strong>{ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}</strong>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={inputVal}
+                              onChange={(e) =>
+                                setBsqDrafts((prev) => ({ ...prev, [key]: e.target.value }))
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  saveSingleBsqScore(st.id);
+                                }
+                              }}
+                              placeholder="BSQ"
+                              className="w-20 px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => saveSingleBsqScore(st.id)}
+                              className="px-3 py-2 rounded-xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-xs font-bold transition-colors"
+                            >
+                              {t('saveBtn')}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-2 border-t border-[#F1F3F8] dark:border-[#28324A] text-xs">
+                          <span className="text-[#7A8296] dark:text-slate-400">
+                            {tr(lang, 'Yarımillik (0.4×KSQ + 0.6×BSQ):', 'Полугодие:', 'Semester preview:')}
+                          </span>
+                          {semPreview !== null ? (
+                            <span className="font-mono font-bold text-[#1F2430] dark:text-white">
+                              {semPreview.toFixed(1)} ·{' '}
+                              <span className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/25 dark:text-indigo-200 ml-1">
+                                {final5}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -992,10 +1286,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
         </div>
       )}
 
-      {/* 3. HOMEWORK, EXAMS & ROOM BOOKING */}
+      {/* 3. HOMEWORK & EXAMS */}
       {activeTab === 'tasks' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-5">
             {/* New Homework */}
             <form
               onSubmit={handleCreateHomework}
@@ -1232,8 +1526,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 space-y-2.5">
+            <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
+              <div className="@4xl:col-span-7 space-y-2.5">
                 <div className="text-xs font-semibold text-[#7A8296] tracking-wider">
                   {tr(lang, 'Ev tapşırıqları və təhvil yoxlanışı', 'Домашние задания и проверка работ', 'Homework & submission review')} ({classHomeworks.length})
                 </div>
@@ -1485,7 +1779,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 )}
               </div>
 
-              <div className="lg:col-span-5 space-y-2.5">
+              <div className="@4xl:col-span-5 space-y-2.5">
                 <div className="text-xs font-semibold text-[#7A8296] tracking-wider">
                   {tr(lang, 'KSQ / BSQ cədvəli', 'Расписание МСО / БСО', 'KSQ / BSQ schedule')} ({classExams.length})
                 </div>
@@ -1565,9 +1859,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
             {/* Student Summary Table */}
-            <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+            <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold">
                 {tr(lang, 'Sinif üzrə ümumi müvəffəqiyyət və davamiyyət', 'Общая успеваемость и посещаемость класса', 'Class performance & attendance summary')}
               </div>
@@ -1612,7 +1906,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
             {/* Broadcast to Parents */}
             <form
               onSubmit={handleSendBroadcast}
-              className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4"
+              className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4"
             >
               <h2 className="font-display font-bold text-base">
                 {tr(lang, 'Sinif valideynlərinə bildiriş göndər', 'Отправить уведомление родителям класса', 'Send notice to class parents')}
@@ -1723,10 +2017,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
           />
         )}
 
-        {/* 7. OLYMPIAD & STEM LEAGUE */}
-        {activeTab === 'league' && <OlympiadStemLeague mode="teacher" />}
-
-        {/* 8. REAL-TIME MESSAGING */}
+        {/* 7. REAL-TIME MESSAGING */}
         {activeTab === 'chat' && <MessagingCenter />}
       </Suspense>
 
@@ -1748,7 +2039,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-5 items-start">
             {/* Card 1: Teacher own password */}
             <form
               onSubmit={handleChangeOwnPassword}

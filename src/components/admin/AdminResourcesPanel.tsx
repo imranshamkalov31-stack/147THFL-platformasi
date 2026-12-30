@@ -1,18 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Building2,
-  CheckCircle2,
-  Clock,
   DoorOpen,
   Plus,
   Search,
   Trash2,
-  XCircle,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
-import { ApprovalStatus, DayOfWeek } from '../../types/school';
+import { DayOfWeek } from '../../types/school';
 import { DAYS_OF_WEEK } from '../../utils/grading';
-import { localizeDay, localizeRoomCategory, localizeStatus, localizeSubject, tr } from '../../i18n/localize';
+import { localizeDay, localizeRoomCategory, localizeSubject, tr } from '../../i18n/localize';
 
 function getDayOfWeekAz(dateStr: string): DayOfWeek {
   const dt = new Date(`${dateStr}T12:00:00`);
@@ -38,25 +35,10 @@ const ROOM_CATEGORIES = [
 ];
 
 export const AdminResourcesPanel: React.FC = () => {
-  const {
-    state,
-    reviewRoomBooking,
-    createRoomBooking,
-    createSchoolRoom,
-    deleteSchoolRoom,
-    lang,
-  } = useSchool();
-  const [subTab, setSubTab] = useState<'availability' | 'manage' | 'requests'>('availability');
+  const { state, createSchoolRoom, deleteSchoolRoom, lang } = useSchool();
+  const [subTab, setSubTab] = useState<'availability' | 'manage'>('availability');
   const [selectedDate, setSelectedDate] = useState('2026-12-15');
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | ApprovalStatus>('ALL');
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [rejectionReason, setRejectionReason] = useState('');
-
-  // Quick director booking
-  const [quickRoom, setQuickRoom] = useState(state.rooms[0]?.name || '');
-  const [quickPeriod, setQuickPeriod] = useState(3);
-  const [quickPurpose, setQuickPurpose] = useState('');
 
   // Create room form
   const [newRoomName, setNewRoomName] = useState('');
@@ -65,19 +47,6 @@ export const AdminResourcesPanel: React.FC = () => {
   const [newRoomFloor, setNewRoomFloor] = useState('');
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [confirmDeleteRoomId, setConfirmDeleteRoomId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (state.rooms.length > 0 && !state.rooms.some((r) => r.name === quickRoom)) {
-      setQuickRoom(state.rooms[0].name);
-    } else if (state.rooms.length === 0 && quickRoom) {
-      setQuickRoom('');
-    }
-  }, [state.rooms, quickRoom]);
-
-  const pendingCount = useMemo(
-    () => state.roomBookings.filter((b) => b.status === 'Gözləmədə').length,
-    [state.roomBookings]
-  );
 
   const selectedDayAz = useMemo(() => getDayOfWeekAz(selectedDate), [selectedDate]);
 
@@ -92,38 +61,7 @@ export const AdminResourcesPanel: React.FC = () => {
     );
   }, [state.rooms, searchQuery]);
 
-  const filteredRequests = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return state.roomBookings.filter((b) => {
-      if (statusFilter !== 'ALL' && b.status !== statusFilter) return false;
-      if (
-        q &&
-        !b.roomName.toLowerCase().includes(q) &&
-        !b.teacherName.toLowerCase().includes(q) &&
-        !b.purpose.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [state.roomBookings, statusFilter, searchQuery]);
-
   const getSlotOccupant = (roomName: string, period: number) => {
-    const approvedBooking = state.roomBookings.find(
-      (b) =>
-        b.roomName === roomName &&
-        b.date === selectedDate &&
-        b.period === period &&
-        b.status === 'Təsdiqləndi'
-    );
-    if (approvedBooking) {
-      return {
-        label: approvedBooking.teacherName.split(' ')[0],
-        detail: approvedBooking.purpose,
-        kind: 'booking' as const,
-      };
-    }
-
     const tt = state.timetables.find(
       (t) =>
         t.room.toLowerCase() === roomName.toLowerCase() &&
@@ -135,7 +73,6 @@ export const AdminResourcesPanel: React.FC = () => {
       return {
         label: clsName,
         detail: `${localizeSubject(tt.subject, lang)} (${tt.teacherName})`,
-        kind: 'timetable' as const,
       };
     }
     return null;
@@ -160,254 +97,152 @@ export const AdminResourcesPanel: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-5">
+      <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-[#2563EB]" />
-            <span>{tr(lang, 'Kabinet və resurs idarəetməsi', 'Управление кабинетами и ресурсами', 'Room & resource management')}</span>
+            <Building2 className="w-5 h-5 text-[#5B6CF9]" />
+            <span>
+              {tr(lang, 'Kabinetlər və resurslar', 'Кабинеты и ресурсы', 'Rooms & resources')}
+            </span>
           </h2>
-          <p className="text-sm text-[#7A8296] dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300 mt-0.5">
             {tr(
               lang,
-              'Kabinet yaradın, silin, boş saatlara baxın və bron sorğularını təsdiqləyin.',
-              'Создавайте и удаляйте кабинеты, просматривайте слоты и одобряйте заявки.',
-              'Create or delete rooms, check free slots, and approve booking requests.'
+              'Məktəb kabinetlərini yaradın, silin və dərs cədvəli üzrə boş saatlara baxın.',
+              'Создавайте и удаляйте кабинеты, просматривайте свободные уроки по расписанию.',
+              'Create or remove rooms and view timetable occupancy.'
             )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={tr(lang, 'Kabinet və ya müəllim...', 'Кабинет или учитель...', 'Room or teacher...')}
-              className="pl-9 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-48"
-            />
-          </div>
-
-          <div className="inline-flex items-center p-1 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B]">
-            <button
-              type="button"
-              onClick={() => setSubTab('availability')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                subTab === 'availability'
-                  ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
-                  : 'text-[#7A8296] dark:text-slate-300'
-              }`}
-            >
-              {tr(lang, 'Boş vaxt cədvəli', 'Свободное время', 'Availability')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('manage')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                subTab === 'manage'
-                  ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
-                  : 'text-[#7A8296] dark:text-slate-300'
-              }`}
-            >
-              {tr(lang, 'Kabinetləri yarat / sil', 'Создать / удалить кабинеты', 'Create / delete rooms')} ({state.rooms.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('requests')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                subTab === 'requests'
-                  ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
-                  : 'text-[#7A8296] dark:text-slate-300'
-              }`}
-            >
-              {tr(lang, 'Bron sorğuları', 'Запросы на бронь', 'Booking requests')} ({pendingCount})
-            </button>
-          </div>
+        <div className="inline-flex items-center p-1 rounded-xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] self-start @lg:self-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setSubTab('availability')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              subTab === 'availability'
+                ? 'bg-[#5B6CF9] text-white'
+                : 'text-[#7A8296] dark:text-slate-300'
+            }`}
+          >
+            {tr(lang, 'Boş vaxt cədvəli', 'Свободное время', 'Availability')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('manage')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              subTab === 'manage'
+                ? 'bg-[#5B6CF9] text-white'
+                : 'text-[#7A8296] dark:text-slate-300'
+            }`}
+          >
+            {tr(lang, 'Kabinetləri idarə et', 'Управление кабинетами', 'Manage rooms')} ({state.rooms.length})
+          </button>
         </div>
       </div>
 
-      {subTab === 'availability' ? (
-        <div className="space-y-6">
-          {/* Date Selector & Quick Book Bar */}
-          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
-                  {tr(lang, 'Tarix', 'Дата', 'Date')} ({DAYS_OF_WEEK.includes(selectedDayAz) ? localizeDay(selectedDayAz, lang) : ''})
-                </label>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setSubTab('manage')}
-                className="mt-5 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold text-[#5B6CF9] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{tr(lang, 'Kabinet əlavə et / sil', 'Добавить / удалить кабинет', 'Add / delete room')}</span>
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!quickPurpose.trim() || !quickRoom) return;
-                createRoomBooking({
-                  roomName: quickRoom,
-                  date: selectedDate,
-                  period: quickPeriod,
-                  purpose: quickPurpose.trim(),
-                });
-                setQuickPurpose('');
-              }}
-              className="flex flex-wrap items-end gap-2"
-            >
-              <div>
-                <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
-                  {tr(lang, 'Kabinet', 'Кабинет', 'Room')}
-                </label>
-                <select
-                  value={quickRoom}
-                  onChange={(e) => setQuickRoom(e.target.value)}
-                  disabled={state.rooms.length === 0}
-                  className="px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
-                >
-                  {state.rooms.map((r) => (
-                    <option key={r.id} value={r.name}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
-                  {tr(lang, 'Dərs', 'Урок', 'Period')}
-                </label>
-                <select
-                  value={quickPeriod}
-                  onChange={(e) => setQuickPeriod(Number(e.target.value))}
-                  className="px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
-                >
-                  {[1, 2, 3, 4, 5, 6, 7].map((p) => (
-                    <option key={p} value={p}>
-                      {tr(lang, `${p}-ci dərs`, `${p}-й урок`, `Period ${p}`)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
-                  {tr(lang, 'Təyinat', 'Назначение', 'Purpose')}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={quickPurpose}
-                  onChange={(e) => setQuickPurpose(e.target.value)}
-                  placeholder={tr(lang, 'Tədbir / dərs adı...', 'Мероприятие / урок...', 'Event / lesson title...')}
-                  className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-48"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={!quickRoom}
-                className="px-4 py-2 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white text-xs font-semibold disabled:opacity-50"
-              >
-                {tr(lang, 'Bron et', 'Забронировать', 'Book')}
-              </button>
-            </form>
-          </div>
-
-          {/* Availability Matrix */}
-          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[780px]">
-              <thead>
-                <tr className="border-b border-slate-100 dark:border-[#28324A] text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
-                  <th className="py-3.5 px-5 font-semibold">{tr(lang, 'Kabinet / resurs', 'Кабинет / ресурс', 'Room / resource')}</th>
-                  {[1, 2, 3, 4, 5, 6, 7].map((p) => (
-                    <th key={p} className="py-3.5 px-2.5 text-center font-mono">
-                      {tr(lang, `${p}-ci dərs`, `${p}-й ур.`, `P${p}`)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredRooms.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-8 text-center text-sm text-[#7A8296]">
-                      {tr(lang, 'Heç bir kabinet tapılmadı.', 'Кабинеты не найдены.', 'No rooms found.')}
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRooms.map((room) => (
-                    <tr key={room.id}>
-                      <td className="py-3.5 px-5">
-                        <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
-                          {room.name}
-                        </div>
-                        <div className="text-xs text-[#7A8296] dark:text-slate-400">
-                          {localizeRoomCategory(room.category, lang)} · {room.capacity} {tr(lang, 'yer', 'мест', 'seats')}
-                          {room.floor ? ` · ${room.floor}` : ''}
-                        </div>
-                      </td>
-                      {[1, 2, 3, 4, 5, 6, 7].map((period) => {
-                        const occ = getSlotOccupant(room.name, period);
-                        return (
-                          <td key={period} className="py-2.5 px-2 text-center">
-                            {occ ? (
-                              <div
-                                title={occ.detail}
-                                className={`px-2 py-1.5 rounded-lg text-xs font-semibold ${
-                                  occ.kind === 'booking'
-                                    ? 'bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                                }`}
-                              >
-                                {occ.label}
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setQuickRoom(room.name);
-                                  setQuickPeriod(period);
-                                }}
-                                className="w-full py-1.5 rounded-lg text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
-                              >
-                                {tr(lang, 'Boş', 'Свободно', 'Free')}
-                              </button>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+      {/* Shared Search & Date Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={tr(lang, 'Kabinet axtar...', 'Поиск кабинета...', 'Search room...')}
+            className="pl-9 pr-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-full"
+          />
         </div>
-      ) : subTab === 'manage' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        {subTab === 'availability' && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-[#7A8296] dark:text-slate-300">
+              {DAYS_OF_WEEK.includes(selectedDayAz) ? localizeDay(selectedDayAz, lang) : ''}
+            </span>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] font-mono text-xs"
+            />
+          </div>
+        )}
+      </div>
+
+      {subTab === 'availability' ? (
+        <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
+          <table className="w-full text-left text-xs min-w-[600px]">
+            <thead>
+              <tr className="border-b border-slate-100 dark:border-[#28324A] text-[#7A8296]">
+                <th className="py-3 px-4 font-semibold">{tr(lang, 'Kabinet / resurs', 'Кабинет / ресурс', 'Room / resource')}</th>
+                {[1, 2, 3, 4, 5, 6, 7].map((p) => (
+                  <th key={p} className="py-3 px-2 text-center font-mono">
+                    {p}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filteredRooms.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-sm text-[#7A8296]">
+                    {tr(lang, 'Heç bir kabinet tapılmadı.', 'Кабинеты не найдены.', 'No rooms found.')}
+                  </td>
+                </tr>
+              ) : (
+                filteredRooms.map((room) => (
+                  <tr key={room.id}>
+                    <td className="py-3 px-4">
+                      <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
+                        {room.name}
+                      </div>
+                      <div className="text-[11px] text-[#7A8296] dark:text-slate-400">
+                        {localizeRoomCategory(room.category, lang)} · {room.capacity} {tr(lang, 'yer', 'мест', 'seats')}
+                        {room.floor ? ` · ${room.floor}` : ''}
+                      </div>
+                    </td>
+                    {[1, 2, 3, 4, 5, 6, 7].map((period) => {
+                      const occ = getSlotOccupant(room.name, period);
+                      return (
+                        <td key={period} className="py-2 px-1.5 text-center">
+                          {occ ? (
+                            <div
+                              title={occ.detail}
+                              className="px-1.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                            >
+                              {occ.label}
+                            </div>
+                          ) : (
+                            <span className="inline-block py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                              {tr(lang, 'Boş', 'Своб.', 'Free')}
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-5 items-start">
           <form
             onSubmit={handleCreateRoom}
-            className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-4 h-fit"
+            className="@3xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4"
           >
-            <div className="flex items-center gap-2 font-display font-bold text-lg text-[#1F2430] dark:text-white">
-              <DoorOpen className="w-5 h-5 text-[#2563EB]" />
+            <div className="flex items-center gap-2 font-display font-bold text-base text-[#1F2430] dark:text-white">
+              <DoorOpen className="w-5 h-5 text-[#5B6CF9]" />
               <span>{tr(lang, 'Yeni məktəb kabineti yarat', 'Создать новый кабинет', 'Create new school room')}</span>
             </div>
             <p className="text-xs text-[#7A8296] dark:text-slate-300">
               {tr(
                 lang,
-                'Yeni kabinetlər dərhal cədvəl və bron siyahısına düşür.',
-                'Новые кабинеты сразу появляются в расписании и списке бронирования.',
-                'New rooms immediately appear in schedules and teacher booking lists.'
+                'Yeni kabinetlər dərhal dərs cədvəli siyahısına düşür.',
+                'Новые кабинеты сразу появляются в списке расписания.',
+                'New rooms immediately appear in schedule selectors.'
               )}
             </p>
 
@@ -422,7 +257,7 @@ export const AdminResourcesPanel: React.FC = () => {
                 value={newRoomName}
                 onChange={(e) => setNewRoomName(e.target.value)}
                 placeholder={tr(lang, 'Məs: Robototexnika kabineti 305', 'Напр.: Кабинет робототехники 305', 'e.g. Robotics Lab 305')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
@@ -432,7 +267,7 @@ export const AdminResourcesPanel: React.FC = () => {
                 <select
                   value={newRoomCategory}
                   onChange={(e) => setNewRoomCategory(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-semibold"
                 >
                   {ROOM_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -450,7 +285,7 @@ export const AdminResourcesPanel: React.FC = () => {
                   required
                   value={newRoomCapacity}
                   onChange={(e) => setNewRoomCapacity(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
                 />
               </div>
             </div>
@@ -465,14 +300,14 @@ export const AdminResourcesPanel: React.FC = () => {
                 value={newRoomFloor}
                 onChange={(e) => setNewRoomFloor(e.target.value)}
                 placeholder={tr(lang, 'Məs: 3-cü mərtəbə', 'Напр.: 3-й этаж', 'e.g. 3rd floor')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
               />
             </div>
 
             <button
               type="submit"
               disabled={isCreatingRoom}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#5B6CF9] dark:bg-[#2563EB] text-white font-semibold text-sm disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white font-semibold text-sm disabled:opacity-60 transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>
@@ -483,7 +318,7 @@ export const AdminResourcesPanel: React.FC = () => {
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="@3xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
             <div className="px-5 py-4 flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                 {tr(lang, 'Mövcud məktəb kabinetləri', 'Существующие кабинеты', 'Existing school rooms')} ({filteredRooms.length})
@@ -544,128 +379,6 @@ export const AdminResourcesPanel: React.FC = () => {
                         </button>
                       )}
                     </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="flex items-center justify-end">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ApprovalStatus)}
-              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
-            >
-              <option value="ALL">{tr(lang, 'Bütün statuslar', 'Все статусы', 'All statuses')}</option>
-              <option value="Gözləmədə">{localizeStatus('Gözləmədə', lang)}</option>
-              <option value="Təsdiqləndi">{localizeStatus('Təsdiqləndi', lang)}</option>
-              <option value="Rədd edildi">{localizeStatus('Rədd edildi', lang)}</option>
-            </select>
-          </div>
-
-          <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
-            {filteredRequests.length === 0 ? (
-              <div className="p-8 text-center text-sm text-[#7A8296]">
-                {tr(lang, 'Bu filtr üzrə bron sorğusu tapılmadı.', 'Запросы на бронирование не найдены.', 'No booking requests match this filter.')}
-              </div>
-            ) : (
-              filteredRequests.map((bk) => {
-                const isRejecting = rejectingId === bk.id;
-                return (
-                  <div key={bk.id} className="p-5 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="font-display font-bold text-base text-[#1F2430] dark:text-white">
-                          {bk.roomName} ·{' '}
-                          <span className="font-mono text-xs text-[#7A8296]">
-                            {bk.date} · {tr(lang, `${bk.period}-ci dərs`, `${bk.period}-й урок`, `Period ${bk.period}`)}
-                          </span>
-                        </div>
-                        <div className="text-xs text-[#7A8296]">
-                          {tr(lang, 'Sorğuçu:', 'Заявитель:', 'Requester:')}{' '}
-                          <strong className="text-slate-700 dark:text-slate-200">{bk.teacherName}</strong> ·{' '}
-                          {bk.purpose}
-                        </div>
-                        {bk.rejectionReason && (
-                          <div className="text-xs text-rose-600 dark:text-rose-400">
-                            {tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} {bk.rejectionReason}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-xs font-semibold mr-2 ${
-                            bk.status === 'Təsdiqləndi'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : bk.status === 'Rədd edildi'
-                              ? 'text-rose-600 dark:text-rose-400'
-                              : 'text-amber-600 dark:text-amber-400'
-                          }`}
-                        >
-                          {bk.status === 'Təsdiqləndi' ? (
-                            <CheckCircle2 className="w-4 h-4" />
-                          ) : bk.status === 'Rədd edildi' ? (
-                            <XCircle className="w-4 h-4" />
-                          ) : (
-                            <Clock className="w-4 h-4" />
-                          )}
-                          <span>{localizeStatus(bk.status, lang)}</span>
-                        </span>
-
-                        {bk.status === 'Gözləmədə' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => reviewRoomBooking(bk.id, 'Təsdiqləndi')}
-                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold"
-                            >
-                              {tr(lang, 'Təsdiqlə', 'Одобрить', 'Approve')}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRejectingId(isRejecting ? null : bk.id);
-                                setRejectionReason('');
-                              }}
-                              className="px-3.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-semibold"
-                            >
-                              {tr(lang, 'Rədd et', 'Отклонить', 'Reject')}
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {isRejecting && (
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <input
-                          type="text"
-                          value={rejectionReason}
-                          onChange={(e) => setRejectionReason(e.target.value)}
-                          placeholder={tr(lang, 'Rədd edilmə səbəbini yazın...', 'Укажите причину отклонения...', 'Enter rejection reason...')}
-                          className="flex-1 px-3 py-2 rounded-lg border border-rose-300 dark:border-rose-800 bg-[#F7F8FC] dark:bg-slate-950 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            reviewRoomBooking(
-                              bk.id,
-                              'Rədd edildi',
-                              rejectionReason.trim() ||
-                                tr(lang, 'Kabinet həmin saatda məşğuldur.', 'Кабинет занят в это время.', 'Room is occupied during this period.')
-                            );
-                            setRejectingId(null);
-                            setRejectionReason('');
-                          }}
-                          className="px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold"
-                        >
-                          {tr(lang, 'Təsdiqlə və rədd et', 'Подтвердить отклонение', 'Confirm rejection')}
-                        </button>
-                      </div>
-                    )}
                   </div>
                 );
               })

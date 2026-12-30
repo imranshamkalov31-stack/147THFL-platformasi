@@ -214,9 +214,9 @@ export const StudentStudyPlanner: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
         {/* Pomodoro / Focus Timer */}
-        <div className="lg:col-span-5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-5 h-fit">
+        <div className="@4xl:col-span-5 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-5 h-fit">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-display font-bold text-lg">
               <Timer className="w-5 h-5 text-[#2563EB]" />
@@ -315,7 +315,7 @@ export const StudentStudyPlanner: React.FC = () => {
         </div>
 
         {/* Personal Study Checklist */}
-        <div className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-5">
+        <div className="@4xl:col-span-7 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-display font-bold text-lg">
               {tr(lang, 'Şəxsi hazırlıq siyahısı', 'Личный план подготовки', 'Personal study checklist')} ({goals.filter((g) => !g.done).length}{' '}

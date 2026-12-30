@@ -2,13 +2,12 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Award,
-  Medal,
   Search,
   Sparkles,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { DisciplineRecordType, SchoolUser } from '../../types/school';
-import { localizeDisciplineType, localizeMedal, localizeSubject, tr } from '../../i18n/localize';
+import { localizeDisciplineType, tr } from '../../i18n/localize';
 
 interface ParentDisciplineAchievementsProps {
   child: SchoolUser;
@@ -39,11 +38,6 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [state.disciplineRecords, child.id, typeFilter, searchQuery]);
 
-  const olympiads = useMemo(
-    () => state.olympiads.filter((o) => o.studentId === child.id),
-    [state.olympiads, child.id]
-  );
-
   const quizAttempts = useMemo(
     () =>
       state.quizAttempts
@@ -53,28 +47,28 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
   );
 
   const praiseCount = state.disciplineRecords.filter(
-    (r) => r.studentId === child.id && (r.type === 'Tərif' || r.type === 'Olimpiada')
+    (r) => r.studentId === child.id && r.type !== 'İntizam'
   ).length;
   const warningCount = state.disciplineRecords.filter(
     (r) => r.studentId === child.id && r.type === 'İntizam'
   ).length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-5">
+      <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
-            <Award className="w-6 h-6 text-[#2563EB]" />
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
+            <Award className="w-5 h-5 text-[#5B6CF9]" />
             <span>
               {child.fullName} — {tr(lang, 'Tərif, intizam və nailiyyətlər', 'Поощрения, дисциплина и достижения', 'Praise, discipline & achievements')}
             </span>
           </h1>
-          <p className="text-sm text-[#7A8296] dark:text-slate-300">
+          <p className="text-sm text-[#7A8296] dark:text-slate-300 mt-0.5">
             {tr(
               lang,
-              'Təşəkkürnamələr, intizam qeydləri, olimpiada medalları və test nəticələri.',
-              'Благодарности, дисциплинарные записи, олимпиадные медали и результаты тестов.',
-              'Commendations, discipline notes, olympiad medals, and quiz scores.'
+              'Təşəkkürnamələr, intizam qeydləri və onlayn test nəticələri.',
+              'Благодарности, дисциплинарные записи и результаты онлайн-тестов.',
+              'Commendations, discipline notes, and online quiz scores.'
             )}
           </p>
         </div>
@@ -87,33 +81,32 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(lang, 'Başlıq və ya qeyd...', 'Заголовок или заметка...', 'Title or note...')}
-              className="pl-8 pr-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-44"
+              className="pl-8 pr-2.5 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-44"
             />
           </div>
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'ALL' | DisciplineRecordType)}
-            className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
+            className="px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
           >
             <option value="ALL">{tr(lang, 'Bütün qeydlər', 'Все записи', 'All records')}</option>
             <option value="Tərif">{tr(lang, 'Tərif / təşəkkürnamə', 'Похвала / благодарность', 'Praise / commendation')}</option>
-            <option value="Olimpiada">{localizeDisciplineType('Olimpiada', lang)}</option>
             <option value="İntizam">{tr(lang, 'İntizam xəbərdarlığı', 'Дисциплинарное замечание', 'Discipline warning')}</option>
           </select>
         </div>
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+      <div className="grid grid-cols-1 @md:grid-cols-3 gap-4">
+        <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
-            {tr(lang, 'Tərif və olimpiada qeydləri', 'Поощрения и олимпиады', 'Praise & olympiad records')}
+            {tr(lang, 'Tərif qeydləri', 'Поощрения', 'Praise records')}
           </div>
           <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
-            {praiseCount + olympiads.length}
+            {praiseCount}
           </div>
         </div>
-        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+        <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'İntizam xəbərdarlıqları', 'Дисциплинарные замечания', 'Discipline warnings')}
           </div>
@@ -121,18 +114,18 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
             {warningCount}
           </div>
         </div>
-        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
+        <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'Tamamlanmış onlayn testlər', 'Пройденные онлайн-тесты', 'Completed online quizzes')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1">
+          <div className="font-mono tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-indigo-300 mt-1">
             {quizAttempts.length}
           </div>
         </div>
       </div>
 
       {/* Discipline & Praise Records */}
-      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] divide-y divide-slate-100 dark:divide-slate-800">
         <div className="px-5 py-4 font-display font-bold text-base">
           {tr(lang, 'Tərif və intizam jurnalı', 'Журнал поощрений и дисциплины', 'Praise & discipline log')} ({records.length})
         </div>
@@ -175,67 +168,36 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
         )}
       </div>
 
-      {/* Olympiads & Online Quiz Results */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center gap-2 font-display font-bold">
-            <Medal className="w-4 h-4 text-amber-500" />
-            <span>{tr(lang, 'Olimpiada nailiyyətləri', 'Олимпиадные достижения', 'Olympiad achievements')} ({olympiads.length})</span>
-          </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {olympiads.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#7A8296]">
-                {tr(lang, 'Olimpiada qeydi yoxdur.', 'Олимпиадных записей нет.', 'No olympiad records.')}
-              </div>
-            ) : (
-              olympiads.map((ol) => (
-                <div key={ol.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="font-semibold text-sm">{ol.competition}</div>
-                    <div className="text-xs text-[#7A8296]">
-                      {localizeSubject(ol.subject, lang)} · {tr(lang, 'Rəhbər:', 'Наставник:', 'Mentor:')} {ol.mentorTeacher} ·{' '}
-                      <span className="font-mono">{ol.date}</span>
+      {/* Online Quiz Results */}
+      <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold">
+          {tr(lang, 'Onlayn test nəticələri', 'Результаты онлайн-тестов', 'Online quiz results')} ({quizAttempts.length})
+        </div>
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          {quizAttempts.length === 0 ? (
+            <div className="p-6 text-center text-xs text-[#7A8296]">
+              {tr(lang, 'Hələlik onlayn test tamamlanmayıb.', 'Онлайн-тесты пока не пройдены.', 'No online quizzes completed yet.')}
+            </div>
+          ) : (
+            quizAttempts.map((at) => {
+              const quiz = state.quizzes.find((q) => q.id === at.quizId);
+              return (
+                <div key={at.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm truncate">
+                      {quiz?.title || tr(lang, 'Onlayn test', 'Онлайн-тест', 'Online quiz')}
+                    </div>
+                    <div className="text-xs text-[#7A8296] font-mono">
+                      {at.completedAt} · {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {at.grade5}
                     </div>
                   </div>
-                  <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0">
-                    {localizeMedal(ol.medal, lang)} · {ol.points} {tr(lang, 'xal', 'б.', 'pts')}
+                  <span className="font-mono tabular-nums text-sm font-bold text-[#5B6CF9] dark:text-indigo-300 shrink-0">
+                    {at.percentage}% ({at.score}/{at.maxScore})
                   </span>
                 </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold">
-            {tr(lang, 'Onlayn test nəticələri', 'Результаты онлайн-тестов', 'Online quiz results')} ({quizAttempts.length})
-          </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {quizAttempts.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#7A8296]">
-                {tr(lang, 'Hələlik onlayn test tamamlanmayıb.', 'Онлайн-тесты пока не пройдены.', 'No online quizzes completed yet.')}
-              </div>
-            ) : (
-              quizAttempts.map((at) => {
-                const quiz = state.quizzes.find((q) => q.id === at.quizId);
-                return (
-                  <div key={at.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
-                    <div>
-                      <div className="font-semibold text-sm">
-                        {quiz?.title || tr(lang, 'Onlayn test', 'Онлайн-тест', 'Online quiz')}
-                      </div>
-                      <div className="text-xs text-[#7A8296] font-mono">
-                        {at.completedAt} · {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {at.grade5}
-                      </div>
-                    </div>
-                    <span className="font-mono tabular-nums text-sm font-bold text-[#2563EB] dark:text-blue-400 shrink-0">
-                      {at.percentage}% ({at.score}/{at.maxScore})
-                    </span>
-                  </div>
-                );
-              })
-            )}
-          </div>
+              );
+            })
+          )}
         </div>
       </div>
     </div>

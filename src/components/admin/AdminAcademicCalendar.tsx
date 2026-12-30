@@ -126,11 +126,11 @@ export const AdminAcademicCalendar: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-5">
         {/* Create Exam Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-4 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
+          className="@4xl:col-span-4 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-4 h-fit"
         >
           <div className="flex items-center gap-2 font-display font-bold text-base">
             <Plus className="w-4 h-4 text-[#2563EB]" />
@@ -274,7 +274,7 @@ export const AdminAcademicCalendar: React.FC = () => {
         </form>
 
         {/* Scheduled Exams Table */}
-        <div className="lg:col-span-8 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
+        <div className="@4xl:col-span-8 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex flex-wrap items-center justify-between gap-3">
             <span className="font-display font-bold text-base">
               {tr(lang, 'Planlaşdırılmış imtahanlar', 'Запланированные экзамены', 'Scheduled exams')} ({filteredExams.length})

@@ -76,7 +76,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
       </div>
 
       {/* 4 KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-4">
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'İştirak edilib', 'Присутствовал', 'Attended')}</div>
           <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">

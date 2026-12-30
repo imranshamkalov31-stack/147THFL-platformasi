@@ -188,7 +188,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
       </div>
 
       {/* 4 Teacher KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-4">
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="flex items-center justify-between text-xs text-[#7A8296] dark:text-slate-300">
             <span>{tr(lang, 'Dərs dediyim siniflər', 'Мои классы', 'Classes I teach')}</span>
@@ -257,7 +257,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
           </div>
         </div>
 
-        <table className="w-full text-left text-sm min-w-[680px]">
+        <table className="w-full text-left text-sm min-w-[560px]">
           <thead>
             <tr className="border-b border-slate-100 dark:border-[#28324A] text-xs text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
               <th className="py-3 px-5">{tr(lang, 'Sinif', 'Класс', 'Class')}</th>
