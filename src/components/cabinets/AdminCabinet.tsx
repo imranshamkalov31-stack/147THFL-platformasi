@@ -1701,7 +1701,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <h2 className="font-display font-bold text-lg">
                 {tr(lang, 'Dərs cədvəlini redaktə et', 'Редактировать расписание уроков', 'Edit timetable slot')}
               </h2>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <select
                   value={ttClassId || state.classes[0]?.id || ''}
                   onChange={(e) => setTtClassId(e.target.value)}
@@ -1740,7 +1740,7 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <input
                   type="text"
                   required

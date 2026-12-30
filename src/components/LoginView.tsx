@@ -53,26 +53,58 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
   const langs: AppLanguage[] = ['az', 'ru', 'en'];
 
   return (
-    <div className="min-h-screen bg-[#EBF0FA] dark:bg-[#0F172A] flex items-center justify-center p-4 sm:p-8">
+    <div className="min-h-screen bg-[#EBF0FA] dark:bg-[#0F172A] flex items-center justify-center p-3 sm:p-8">
       <div className="max-w-4xl w-full rounded-[28px] bg-white dark:bg-[#182032] border border-[#EEF0F6] dark:border-[#28324A] shadow-[0_28px_72px_-28px_rgba(30,41,59,0.2)] grid md:grid-cols-2 overflow-hidden">
-        {/* LEFT SOFT PASTEL ILLUSTRATION PANEL */}
-        <div className="m-3 rounded-[22px] bg-[#ECEEFF] dark:bg-[#222A42] p-7 sm:p-8 hidden md:flex flex-col justify-between gap-6">
-          <div className="flex items-center justify-between">
+        {/* TOP (mobile) / LEFT (desktop) SOFT PASTEL ILLUSTRATION PANEL */}
+        <div className="m-2.5 sm:m-3 rounded-[22px] bg-[#ECEEFF] dark:bg-[#222A42] p-4 sm:p-7 md:p-8 flex flex-col justify-between gap-3 sm:gap-6">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={onBackHome}
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#4656E8] dark:text-indigo-200 hover:opacity-80 transition-opacity"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-xs font-bold text-[#4656E8] dark:text-indigo-200 hover:opacity-80 transition-opacity"
             >
               <ArrowLeft className="size-4" />
               <span>{t('backHome')}</span>
             </button>
+
+            {/* Mobile language & theme controls */}
+            <div className="flex md:hidden items-center gap-1.5">
+              <div
+                role="group"
+                aria-label="Language"
+                className="inline-flex items-center p-0.5 rounded-xl bg-white/75 dark:bg-[#151C2C] border border-white/60 dark:border-[#28324A]"
+              >
+                {langs.map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase transition-colors ${
+                      lang === code
+                        ? 'bg-[#5B6CF9] text-white shadow-xs'
+                        : 'text-[#636B82] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
+                className="h-8 w-8 inline-flex items-center justify-center rounded-xl border border-white/60 bg-white/75 text-[#5B6478] hover:text-[#5B6CF9] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300"
+              >
+                {theme === 'light' ? <Moon className="size-3.5" /> : <Sun className="size-3.5" />}
+              </button>
+            </div>
           </div>
 
           {/* Clean Flat Soft Academy SVG Illustration */}
-          <div className="py-1 flex items-center justify-center">
+          <div className="py-0.5 sm:py-1 flex items-center justify-center">
             <svg
               viewBox="0 0 320 230"
-              className="w-full max-w-[360px] h-auto"
+              className="w-full max-w-[210px] sm:max-w-[280px] md:max-w-[360px] h-auto"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
@@ -117,8 +149,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
             </svg>
           </div>
 
-          <div className="space-y-1.5">
-            <h1 className="font-display text-2xl font-extrabold text-[#1F2430] dark:text-white leading-tight">
+          <div className="space-y-1 text-center md:text-left">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1F2430] dark:text-white leading-tight">
               {tr(lang, 'Elektron kabinet', 'Электронный кабинет', 'Electronic Cabinet')}
             </h1>
             <p className="text-xs sm:text-sm text-[#636B82] dark:text-slate-300 leading-relaxed">
@@ -132,50 +164,38 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
           </div>
         </div>
 
-        {/* RIGHT CLEAN WHITE FORM PANEL */}
-        <div className="p-7 sm:p-10 flex flex-col justify-between gap-6">
-          {/* Top Bar */}
-          <div className="flex items-center justify-between gap-2">
+        {/* BOTTOM (mobile) / RIGHT (desktop) CLEAN WHITE FORM PANEL */}
+        <div className="px-5 pb-6 pt-3 sm:p-8 md:p-10 flex flex-col justify-between gap-5 sm:gap-6">
+          {/* Desktop Top Bar */}
+          <div className="hidden md:flex items-center justify-end gap-2">
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex items-center p-1 rounded-2xl bg-[#F7F8FC] dark:bg-[#151C2C] border border-[#E8ECF5] dark:border-[#28324A]"
+            >
+              {langs.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setLang(code)}
+                  className={`px-2 py-1 rounded-xl text-[11px] font-bold uppercase transition-colors ${
+                    lang === code
+                      ? 'bg-white text-[#5B6CF9] shadow-xs dark:bg-[#222A42] dark:text-indigo-200'
+                      : 'text-[#7A8296] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
-              onClick={onBackHome}
-              className="md:hidden inline-flex items-center gap-1.5 text-xs font-bold text-[#5B6CF9]"
+              onClick={toggleTheme}
+              aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
+              className="h-9 w-9 inline-flex items-center justify-center rounded-2xl border border-[#E8ECF5] bg-[#F7F8FC] text-[#5B6478] hover:text-[#5B6CF9] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300"
             >
-              <ArrowLeft className="size-4" />
-              <span>{t('backHome')}</span>
+              {theme === 'light' ? <Moon className="size-4" /> : <Sun className="size-4" />}
             </button>
-            <div className="hidden md:block" />
-
-            <div className="flex items-center gap-2">
-              <div
-                role="group"
-                aria-label="Language"
-                className="inline-flex items-center p-1 rounded-2xl bg-[#F7F8FC] dark:bg-[#151C2C] border border-[#E8ECF5] dark:border-[#28324A]"
-              >
-                {langs.map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setLang(code)}
-                    className={`px-2 py-1 rounded-xl text-[11px] font-bold uppercase transition-colors ${
-                      lang === code
-                        ? 'bg-white text-[#5B6CF9] shadow-xs dark:bg-[#222A42] dark:text-indigo-200'
-                        : 'text-[#7A8296] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
-                    }`}
-                  >
-                    {code}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-2xl border border-[#E8ECF5] bg-[#F7F8FC] text-[#5B6478] hover:text-[#5B6CF9] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300"
-              >
-                {theme === 'light' ? <Moon className="size-4" /> : <Sun className="size-4" />}
-              </button>
-            </div>
           </div>
 
           {/* Form Body */}

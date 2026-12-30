@@ -826,7 +826,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
             </div>
 
             {/* Mode Switcher: Daily | KSQ | BSQ */}
-            <div className="inline-flex items-center p-1 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-[#182032] self-start @lg:self-auto shrink-0">
+            <div className="grid grid-cols-3 w-full @lg:inline-flex @lg:w-auto items-center p-1 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-[#182032] shrink-0">
               {(
                 [
                   { id: 'daily', label: tr(lang, 'Gündəlik', 'Текущие', 'Daily') },
@@ -838,7 +838,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   key={tab.id}
                   type="button"
                   onClick={() => setJournalMode(tab.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                  className={`px-2 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-all text-center whitespace-nowrap ${
                     journalMode === tab.id
                       ? 'bg-[#5B6CF9] text-white shadow-xs'
                       : 'text-[#636B82] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
@@ -852,7 +852,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
 
           {/* Search & Mode Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-3.5">
-            <div className="relative flex-1 min-w-[180px] max-w-xs">
+            <div className="relative flex-1 min-w-0 w-full sm:min-w-[180px] sm:max-w-xs">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -979,7 +979,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                             : 'border-[#E8ECF5] dark:border-[#28324A]'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div className="min-w-0">
                             <div className="font-semibold text-sm text-[#1F2430] dark:text-white truncate">
                               {st.fullName}
@@ -993,7 +993,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <label className="text-[10px] font-bold uppercase text-[#5B6CF9] dark:text-indigo-300">
+                            <label className="text-[10px] font-bold uppercase text-[#5B6CF9] dark:text-indigo-300 whitespace-nowrap">
                               KSQ {selectedKsqSlot}
                             </label>
                             <input
@@ -1011,12 +1011,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                 }
                               }}
                               placeholder="0–100"
-                              className="w-20 px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
+                              className="w-20 flex-1 sm:flex-none px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
                             />
                             <button
                               type="button"
                               onClick={() => saveSingleKsqScore(st.id)}
-                              className="px-3 py-2 rounded-xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-xs font-bold transition-colors"
+                              className="px-3.5 py-2 rounded-xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-xs font-bold transition-colors whitespace-nowrap"
                             >
                               {t('saveBtn')}
                             </button>
@@ -1102,7 +1102,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                             : 'border-[#E8ECF5] dark:border-[#28324A]'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div className="min-w-0">
                             <div className="font-semibold text-sm text-[#1F2430] dark:text-white truncate">
                               {st.fullName}
@@ -1129,12 +1129,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                 }
                               }}
                               placeholder="BSQ"
-                              className="w-20 px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
+                              className="w-20 flex-1 sm:flex-none px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
                             />
                             <button
                               type="button"
                               onClick={() => saveSingleBsqScore(st.id)}
-                              className="px-3 py-2 rounded-xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-xs font-bold transition-colors"
+                              className="px-3.5 py-2 rounded-xl bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-xs font-bold transition-colors whitespace-nowrap"
                             >
                               {t('saveBtn')}
                             </button>

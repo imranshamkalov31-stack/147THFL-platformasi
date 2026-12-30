@@ -2006,11 +2006,11 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               {t('quizTeacherSub')}
             </p>
           </div>
-          <div className="inline-flex flex-wrap rounded-2xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] p-1 gap-1">
+          <div className="grid grid-cols-1 sm:inline-flex sm:flex-wrap w-full sm:w-auto rounded-2xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] p-1 gap-1">
             <button
               type="button"
               onClick={() => setTeacherTab('create')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              className={`w-full sm:w-auto justify-center px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-semibold transition-colors ${
                 teacherTab === 'create'
                   ? 'bg-[#5B6CF9] text-white'
                   : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -2021,7 +2021,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             <button
               type="button"
               onClick={() => setTeacherTab('manage')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              className={`w-full sm:w-auto justify-center px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-semibold transition-colors ${
                 teacherTab === 'manage'
                   ? 'bg-[#5B6CF9] text-white'
                   : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -2032,7 +2032,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             <button
               type="button"
               onClick={() => setTeacherTab('live')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-semibold transition-colors ${
                 teacherTab === 'live'
                   ? 'bg-rose-600 text-white'
                   : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
