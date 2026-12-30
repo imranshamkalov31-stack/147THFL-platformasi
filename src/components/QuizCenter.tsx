@@ -125,7 +125,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   const recordIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Teacher live monitor tab
-  const [teacherTab, setTeacherTab] = useState<'manage' | 'live'>('manage');
+  const [teacherTab, setTeacherTab] = useState<'create' | 'manage' | 'live'>('create');
 
   // PIN gate modal state
   const [pinGateQuiz, setPinGateQuiz] = useState<OnlineQuiz | null>(null);
@@ -2006,22 +2006,33 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
               {t('quizTeacherSub')}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] p-1">
+          <div className="inline-flex flex-wrap rounded-2xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] p-1 gap-1">
             <button
               type="button"
-              onClick={() => setTeacherTab('manage')}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                teacherTab === 'manage'
-                  ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+              onClick={() => setTeacherTab('create')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                teacherTab === 'create'
+                  ? 'bg-[#5B6CF9] text-white'
                   : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              {tr(lang, 'Testlər və nəticələr', 'Тесты и результаты', 'Quizzes & results')}
+              {tr(lang, 'Yeni test hazırla', 'Создать новый тест', 'Create new quiz')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTeacherTab('manage')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                teacherTab === 'manage'
+                  ? 'bg-[#5B6CF9] text-white'
+                  : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {tr(lang, 'Mövcud testlər', 'Тесты и результаты', 'Quizzes & results')} ({state.quizzes.length})
             </button>
             <button
               type="button"
               onClick={() => setTeacherTab('live')}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
                 teacherTab === 'live'
                   ? 'bg-rose-600 text-white'
                   : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -2036,11 +2047,11 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         {teacherTab === 'live' ? (
           <ProctoringLiveMonitor />
         ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Quiz & KSQ/BSQ Builder Form */}
+        <div className={teacherTab === 'create' ? 'space-y-5' : 'grid grid-cols-1 @3xl:grid-cols-2 gap-5 items-start'}>
+          {/* Quiz & KSQ/BSQ Builder Form (only in 'create' choice) */}
           <form
             onSubmit={handlePublishQuiz}
-            className="lg:col-span-7 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-6 space-y-5"
+            className={`${teacherTab === 'create' ? 'block' : 'hidden'} rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 sm:p-6 space-y-5`}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-lg font-bold">{t('quizCreateTitle')}</h2>
@@ -2666,13 +2677,13 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
             </button>
           </form>
 
-          {/* Published Tests & Results */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3">
+          {/* Published Tests & Results (only in 'manage' choice) */}
+          <div className={`${teacherTab === 'manage' ? 'contents' : 'hidden'}`}>
+            <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5 space-y-3">
               <h2 className="font-display font-bold text-base">
                 {t('quizExistingTitle')} ({state.quizzes.length})
               </h2>
-              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
+              <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1 custom-scrollbar">
                 {state.quizzes.map((qz) => {
                   const cls = state.classes.find((c) => c.id === qz.classId)?.name;
                   const attempts = state.quizAttempts.filter((a) => a.quizId === qz.id);
@@ -2836,7 +2847,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
           {t('quizNotCompleted')}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
           {studentClassQuizzes.map((qz) => {
             const myAttempt = state.quizAttempts.find(
               (a) => a.quizId === qz.id && a.studentId === currentUser?.id
