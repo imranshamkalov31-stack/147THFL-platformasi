@@ -99,9 +99,16 @@ interface SchoolContextValue {
     studentId: string,
     classId: string,
     subject: string,
-    value: 2 | 3 | 4 | 5,
-    note?: string
+    value: number | null,
+    note?: string,
+    options?: { date?: string; period?: number }
   ) => void;
+  updateDailyGrade: (
+    gradeRecordId: string,
+    dailyGradeId: string,
+    updates: { value: number | null; note?: string; period?: number }
+  ) => void;
+  deleteDailyGrade: (gradeRecordId: string, dailyGradeId: string) => void;
   updateKsqBsq: (
     studentId: string,
     classId: string,
@@ -1013,18 +1020,34 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       studentId: string,
       classId: string,
       subject: string,
-      value: 2 | 3 | 4 | 5,
-      note?: string
+      value: number | null,
+      note?: string,
+      options?: { date?: string; period?: number }
     ) => {
+      const cleanNote = note?.trim() || undefined;
+      if (value === null && !cleanNote) {
+        showToast('Qiymət və ya yazı qeydi daxil edin', 'warning');
+        return;
+      }
+      const targetDate = options?.date || getTodayStr();
+      const targetPeriod = options?.period;
+      const label =
+        value !== null && cleanNote
+          ? `"${value}" (${cleanNote})`
+          : value !== null
+          ? `"${value}"`
+          : `"${cleanNote}"`;
+
       setState((prev) => {
         const existingIdx = prev.grades.findIndex(
           (g) => g.studentId === studentId && g.subject === subject
         );
         const newDaily = {
           id: `dg_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-          date: getTodayStr(),
+          date: targetDate,
           value,
-          note: note?.trim() || undefined,
+          ...(cleanNote ? { note: cleanNote } : {}),
+          ...(typeof targetPeriod === 'number' ? { period: targetPeriod } : {}),
         };
         const updatedGrades = [...prev.grades];
         if (existingIdx >= 0) {
@@ -1050,19 +1073,23 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           targetRole: 'student',
           targetUserId: studentId,
           title: 'Yeni gündəlik qiymət',
-          message: `${subject} fənnindən "${value}" qiyməti jurnala əlavə edildi.`,
+          message: `${subject} fənnindən (${targetDate}) ${label} gündəliyə əlavə edildi.`,
           date: getNowDateTimeStr(),
           read: false,
         });
         prev.users
-          .filter((u) => u.role === 'parent' && u.childIds?.includes(studentId))
+          .filter(
+            (u) =>
+              u.role === 'parent' &&
+              (u.childIds?.includes(studentId) || student?.parentId === u.id)
+          )
           .forEach((parent) => {
             newNotifications.unshift({
               id: `not_p_${Date.now()}_${parent.id}`,
               targetRole: 'parent',
               targetUserId: parent.id,
-              title: `${student?.fullName || 'Övladınız'} — Yeni qiymət`,
-              message: `${subject} fənnindən "${value}" qiyməti qeydə alındı.`,
+              title: `${student?.fullName || 'Övladınız'} — Yeni gündəlik qeyd`,
+              message: `${subject} fənnindən (${targetDate}) ${label} qeydə alındı.`,
               date: getNowDateTimeStr(),
               read: false,
             });
@@ -1078,7 +1105,15 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         gradeRecord?: GradeRecord;
         notifications?: NotificationItem[];
       }>('/api/school/grades/daily', {
-        body: { studentId, classId, subject, value, note },
+        body: {
+          studentId,
+          classId,
+          subject,
+          value,
+          note: cleanNote,
+          date: targetDate,
+          period: targetPeriod,
+        },
       }).then((res) => {
         if (res?.gradeRecord) {
           setState((prev) => {
@@ -1100,7 +1135,94 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           });
         }
       });
-      showToast('Qiymət yadda saxlandı', 'success');
+      showToast('Gündəlik qeydi yadda saxlandı', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const updateDailyGrade = useCallback(
+    (
+      gradeRecordId: string,
+      dailyGradeId: string,
+      updates: { value: number | null; note?: string; period?: number }
+    ) => {
+      const cleanNote = updates.note?.trim() || undefined;
+      if (updates.value === null && !cleanNote) {
+        showToast('Qiymət və ya yazı qeydi boş ola bilməz', 'warning');
+        return;
+      }
+      setState((prev) => ({
+        ...prev,
+        grades: prev.grades.map((g) =>
+          g.id === gradeRecordId
+            ? {
+                ...g,
+                dailyGrades: g.dailyGrades.map((dg) =>
+                  dg.id === dailyGradeId
+                    ? {
+                        ...dg,
+                        value: updates.value,
+                        note: cleanNote,
+                        ...(updates.period !== undefined ? { period: updates.period } : {}),
+                      }
+                    : dg
+                ),
+              }
+            : g
+        ),
+      }));
+      void apiRequest<{ ok?: boolean; gradeRecord?: GradeRecord }>(
+        `/api/school/grades/daily/${encodeURIComponent(gradeRecordId)}/${encodeURIComponent(dailyGradeId)}`,
+        {
+          method: 'PATCH',
+          body: {
+            value: updates.value,
+            note: cleanNote,
+            period: updates.period,
+          },
+        }
+      ).then((res) => {
+        if (res?.gradeRecord) {
+          setState((prev) => ({
+            ...prev,
+            grades: prev.grades.map((g) =>
+              g.id === res.gradeRecord!.id ? res.gradeRecord! : g
+            ),
+          }));
+        }
+      });
+      showToast('Gündəlik qeydi yeniləndi', 'success');
+    },
+    [apiRequest, showToast]
+  );
+
+  const deleteDailyGrade = useCallback(
+    (gradeRecordId: string, dailyGradeId: string) => {
+      setState((prev) => ({
+        ...prev,
+        grades: prev.grades.map((g) =>
+          g.id === gradeRecordId
+            ? {
+                ...g,
+                dailyGrades: g.dailyGrades.filter((dg) => dg.id !== dailyGradeId),
+              }
+            : g
+        ),
+      }));
+      void apiRequest<{ ok?: boolean; gradeRecord?: GradeRecord }>(
+        `/api/school/grades/daily/${encodeURIComponent(gradeRecordId)}/${encodeURIComponent(dailyGradeId)}`,
+        { method: 'DELETE' }
+      ).then((res) => {
+        if (res?.gradeRecord) {
+          setState((prev) => ({
+            ...prev,
+            grades: prev.grades.map((g) =>
+              g.id === res.gradeRecord!.id ? res.gradeRecord! : g
+            ),
+          }));
+        }
+      });
+      showToast('Gündəlik qeydi silindi', 'info');
     },
     [apiRequest, showToast]
   );
@@ -3657,6 +3779,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       logout,
       getBearerToken,
       addDailyGrade,
+      updateDailyGrade,
+      deleteDailyGrade,
       updateKsqBsq,
       saveAttendanceBatch,
       addHomework,
@@ -3744,6 +3868,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       logout,
       getBearerToken,
       addDailyGrade,
+      updateDailyGrade,
+      deleteDailyGrade,
       updateKsqBsq,
       saveAttendanceBatch,
       addHomework,

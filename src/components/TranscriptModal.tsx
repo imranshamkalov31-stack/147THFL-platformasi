@@ -83,7 +83,16 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
       const grade5 = sem !== null ? scoreToFivePointGrade(sem) : null;
       rows.push([
         localizeSubject(rec.subject, lang),
-        rec.dailyGrades.map((d) => d.value).join(' ') || '-',
+        rec.dailyGrades
+          .map((d) =>
+            d.value !== null && d.value !== undefined
+              ? d.note
+                ? `${d.value} (${d.note})`
+                : String(d.value)
+              : d.note || ''
+          )
+          .filter(Boolean)
+          .join(' ') || '-',
         rec.ksq.join(' ') || '-',
         ksqAvg !== null ? ksqAvg.toFixed(1) : '-',
         rec.bsq !== null ? String(rec.bsq) : '-',
@@ -242,7 +251,16 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
                           </td>
                           <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-slate-600">
                             {rec.dailyGrades.length > 0
-                              ? rec.dailyGrades.map((d) => d.value).join(', ')
+                              ? rec.dailyGrades
+                                  .map((d) =>
+                                    d.value !== null && d.value !== undefined
+                                      ? d.note
+                                        ? `${d.value} (${d.note})`
+                                        : String(d.value)
+                                      : d.note || ''
+                                  )
+                                  .filter(Boolean)
+                                  .join(', ')
                               : '—'}
                           </td>
                           <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-slate-700">

@@ -21,6 +21,8 @@ import {
   canUserAccessFile,
   dbAddChildToParent,
   dbAddDailyGradeAndNotify,
+  dbUpdateDailyGrade,
+  dbDeleteDailyGrade,
   dbBroadcastClassNotification,
   dbBulkCreateUsers,
   dbChangeOwnPassword,
@@ -689,7 +691,7 @@ export async function createConfiguredApp() {
     }
   });
 
-  // Add daily grade + notifications
+  // Add daily grade (numeric, text, or both) + optional date & period + notifications
   app.post(
     '/api/school/grades/daily',
     requireAuth,
@@ -700,20 +702,37 @@ export async function createConfiguredApp() {
           studentId?: string;
           classId?: string;
           subject?: string;
-          value?: number;
+          value?: number | null;
           note?: string;
+          date?: string;
+          period?: number;
         };
         const subjectClean = sanitizePlainText(body.subject, { maxLength: 80 });
         const noteClean = sanitizePlainText(body.note, { maxLength: 240 });
+        const hasValue =
+          body.value !== null && body.value !== undefined && String(body.value).trim() !== '';
+        const numericValue = hasValue ? Number(body.value) : null;
+        if (hasValue && (Number.isNaN(numericValue) || (numericValue as number) < 0 || (numericValue as number) > 100)) {
+          res.status(400).json({ error: 'Rəqəmli qiymət 0–100 arası olmalıdır.' });
+          return;
+        }
         if (
           !isValidId(body.studentId) ||
           !isValidId(body.classId) ||
           !subjectClean ||
-          ![2, 3, 4, 5].includes(Number(body.value))
+          (numericValue === null && !noteClean)
         ) {
-          res.status(400).json({ error: 'Qiymət məlumatları tam və ya düzgün deyil.' });
+          res.status(400).json({ error: 'Qiymət və ya yazı qeydi daxil edilməlidir.' });
           return;
         }
+        const dateClean =
+          body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date.trim())
+            ? body.date.trim()
+            : getTodayStr();
+        const periodNum =
+          typeof body.period === 'number' && Number.isInteger(body.period) && body.period >= 1 && body.period <= 10
+            ? body.period
+            : undefined;
         if (!canTeacherAccessClass(req.schoolUser, body.classId!)) {
           res.status(403).json({ error: 'Bu sinif üzrə qiymət yazmaq icazəniz yoxdur.' });
           return;
@@ -731,23 +750,111 @@ export async function createConfiguredApp() {
           studentId: body.studentId!,
           classId: body.classId!,
           subject: subjectClean,
-          value: Number(body.value) as 2 | 3 | 4 | 5,
+          value: numericValue !== null ? Math.round(numericValue * 10) / 10 : null,
           note: noteClean || undefined,
-          date: getTodayStr(),
+          period: periodNum,
+          date: dateClean,
           dateTime: getNowDateTimeStr(),
         });
+        const detailLabel =
+          numericValue !== null && noteClean
+            ? `"${numericValue}" (${noteClean})`
+            : numericValue !== null
+            ? `"${numericValue}"`
+            : `"${noteClean}"`;
         await dbInsertAuditLog({
           id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
           timestamp: getNowDateTimeStr(),
           actorName: req.schoolUser?.fullName || 'Müəllim',
           actorRole: req.schoolUser?.role || 'teacher',
           actionType: 'Gündəlik qiymət',
-          targetSummary: `${student.fullName} · ${subjectClean}`,
-          details: `Jurnala "${body.value}" qiyməti əlavə edildi.`,
+          targetSummary: `${student.fullName} · ${subjectClean} · ${dateClean}`,
+          details: `Gündəliyə ${detailLabel} əlavə edildi.`,
         });
         res.json({ ok: true, ...result });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Qiymət yadda saxlanılmadı.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Update existing daily grade entry
+  app.patch(
+    '/api/school/grades/daily/:gradeRecordId/:dailyId',
+    requireAuth,
+    requireRole('teacher', 'admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const { gradeRecordId, dailyId } = req.params;
+        if (!isValidId(gradeRecordId) || !isValidId(dailyId)) {
+          res.status(400).json({ error: 'Yanlış identifikator.' });
+          return;
+        }
+        const body = req.body as {
+          value?: number | null;
+          note?: string;
+          date?: string;
+          period?: number;
+        };
+        const noteClean = sanitizePlainText(body.note, { maxLength: 240 });
+        const hasValue =
+          body.value !== null && body.value !== undefined && String(body.value).trim() !== '';
+        const numericValue = hasValue ? Number(body.value) : null;
+        if (hasValue && (Number.isNaN(numericValue) || (numericValue as number) < 0 || (numericValue as number) > 100)) {
+          res.status(400).json({ error: 'Rəqəmli qiymət 0–100 arası olmalıdır.' });
+          return;
+        }
+        if (numericValue === null && !noteClean) {
+          res.status(400).json({ error: 'Qiymət və ya yazı qeydi boş ola bilməz.' });
+          return;
+        }
+        const updated = await dbUpdateDailyGrade({
+          gradeRecordId,
+          dailyGradeId: dailyId,
+          value: numericValue !== null ? Math.round(numericValue * 10) / 10 : null,
+          note: noteClean || undefined,
+          date:
+            body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date.trim())
+              ? body.date.trim()
+              : undefined,
+          period:
+            typeof body.period === 'number' && Number.isInteger(body.period)
+              ? body.period
+              : undefined,
+        });
+        if (!updated) {
+          res.status(404).json({ error: 'Gündəlik qeydi tapılmadı.' });
+          return;
+        }
+        res.json({ ok: true, gradeRecord: updated });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Qeyd yenilənmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Delete daily grade entry
+  app.delete(
+    '/api/school/grades/daily/:gradeRecordId/:dailyId',
+    requireAuth,
+    requireRole('teacher', 'admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const { gradeRecordId, dailyId } = req.params;
+        if (!isValidId(gradeRecordId) || !isValidId(dailyId)) {
+          res.status(400).json({ error: 'Yanlış identifikator.' });
+          return;
+        }
+        const updated = await dbDeleteDailyGrade(gradeRecordId, dailyId);
+        if (!updated) {
+          res.status(404).json({ error: 'Gündəlik qeydi tapılmadı.' });
+          return;
+        }
+        res.json({ ok: true, gradeRecord: updated });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Qeyd silinmədi.';
         res.status(500).json({ error: message });
       }
     }

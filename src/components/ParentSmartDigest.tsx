@@ -56,9 +56,13 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
       .map((rec) => {
         const sem = calculateSemesterScore(rec.ksq, rec.bsq);
         const ksqAvg = calculateKsqAverage(rec.ksq);
+        const numericDaily = rec.dailyGrades
+          .map((d) => d.value)
+          .filter((v): v is number => typeof v === 'number' && !Number.isNaN(v))
+          .map((v) => (v > 5 ? scoreToFivePointGrade(v) : v));
         const dailyAvg =
-          rec.dailyGrades.length > 0
-            ? rec.dailyGrades.reduce((s, d) => s + d.value, 0) / rec.dailyGrades.length
+          numericDaily.length > 0
+            ? numericDaily.reduce((s, v) => s + v, 0) / numericDaily.length
             : null;
         const score = sem ?? ksqAvg ?? (dailyAvg !== null ? dailyAvg * 20 : 0);
         const drop =

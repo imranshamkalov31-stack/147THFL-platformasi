@@ -86,6 +86,7 @@ export const DEFAULT_CABINET_TAB: Record<UserRole, string> = {
 const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
   student: {
     overview: 'icmal',
+    diary: 'gundelik',
     schedule: 'cedvel',
     journal: 'jurnal',
     attendance: 'davamiyyet',
@@ -101,6 +102,7 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
   teacher: {
     dashboard: 'icmal',
     risk: 'risk-radari',
+    diary: 'gundelik',
     journal: 'jurnal',
     attendance: 'davamiyyet',
     mySchedule: 'cedvelim',
@@ -115,6 +117,7 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
   parent: {
     summary: 'icmal',
     digest: 'heftelik-xulase',
+    diary: 'gundelik',
     grades: 'qiymetler',
     attendance: 'davamiyyet',
     schedule: 'cedvel',

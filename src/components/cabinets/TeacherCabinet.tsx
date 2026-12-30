@@ -2,6 +2,7 @@ import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
+  BookOpen,
   Calendar,
   CheckCircle2,
   CheckSquare,
@@ -41,6 +42,7 @@ const TeacherAnalyticsDashboard = lazyWithRetry(() => import('../teacher/Teacher
 const TeacherScheduleAndSubs = lazyWithRetry(() => import('../teacher/TeacherScheduleAndSubs').then((m) => ({ default: m.TeacherScheduleAndSubs })));
 const TeacherApprovalsResources = lazyWithRetry(() => import('../teacher/TeacherApprovalsResources').then((m) => ({ default: m.TeacherApprovalsResources })));
 const LibraryManagementPanel = lazyWithRetry(() => import('../library/LibraryManagementPanel').then((m) => ({ default: m.LibraryManagementPanel })));
+const DailyDiaryPanel = lazyWithRetry(() => import('../DailyDiaryPanel').then((m) => ({ default: m.DailyDiaryPanel })));
 import {
   calculateKsqAverage,
   calculateSemesterScore,
@@ -89,11 +91,15 @@ const TeacherJournalDailyRow = React.memo(function TeacherJournalDailyRow({
             <span
               key={dg.id}
               title={dg.note ? `${dg.date} · ${dg.note}` : dg.date}
-              className={`w-6 h-6 rounded-md border font-mono tabular-nums text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+              className={`min-w-[24px] h-6 px-1.5 rounded-md border font-mono tabular-nums text-[11px] font-bold inline-flex items-center justify-center max-w-[140px] truncate ${getGradeColorClasses(
                 dg.value
               )}`}
             >
-              {dg.value}
+              {dg.value !== null && dg.value !== undefined
+                ? dg.note
+                  ? `${dg.value}·${dg.note}`
+                  : dg.value
+                : dg.note || '—'}
             </span>
           ))}
           {(!rec || rec.dailyGrades.length === 0) && (
@@ -230,6 +236,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
   const navItems: SidebarItem[] = [
     { id: 'dashboard', label: tr(lang, 'Müəllim icmalı', 'Обзор учителя', 'Teacher overview'), icon: BarChart3, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
     { id: 'risk', label: t('tabRiskRadar'), icon: AlertTriangle, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
+    { id: 'diary', label: tr(lang, 'Gündəlik', 'Дневник', 'Daily diary'), icon: BookOpen, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'journal', label: t('tabTeacherJournal'), icon: GraduationCap, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'attendance', label: t('tabTeacherAtt'), icon: CheckSquare, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'mySchedule', label: tr(lang, 'Cədvəlim və əvəzetmə', 'Моё расписание и замены', 'Schedule & substitutions'), icon: Calendar, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
@@ -751,7 +758,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       onOpenMessagesTab={() => setActiveTab('chat')}
     >
       {/* Class & Subject Selector Bar (shared across Journal, Attendance, Tasks) */}
-      {!['dashboard', 'mySchedule', 'approvalsResources', 'homeroom', 'quiz', 'chat', 'risk', 'security'].includes(activeTab) && (
+      {!['dashboard', 'diary', 'mySchedule', 'approvalsResources', 'homeroom', 'quiz', 'chat', 'risk', 'security'].includes(activeTab) && (
         <div className="mb-6 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div>
@@ -809,6 +816,17 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       )}
 
       {/* 1. GRADE JOURNAL (SEPARATE DAILY / KSQ / BSQ MODES) */}
+      {activeTab === 'diary' && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <DailyDiaryPanel
+            mode="teacher"
+            classId={selectedClassId}
+            initialSubject={selectedSubject}
+            onClassChange={setSelectedClassId}
+          />
+        </Suspense>
+      )}
+
       {activeTab === 'journal' && (
         <div className="space-y-5">
           <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-3">

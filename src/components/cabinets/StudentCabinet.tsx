@@ -34,6 +34,7 @@ const DimScoreSimulator = lazyWithRetry(() => import('../DimScoreSimulator').the
 const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m) => ({ default: m.TranscriptModal })));
 const StudentPortfolioPanel = lazyWithRetry(() => import('../student/StudentPortfolioPanel').then((m) => ({ default: m.StudentPortfolioPanel })));
 const StudentStudyPlanner = lazyWithRetry(() => import('../student/StudentStudyPlanner').then((m) => ({ default: m.StudentStudyPlanner })));
+const DailyDiaryPanel = lazyWithRetry(() => import('../DailyDiaryPanel').then((m) => ({ default: m.DailyDiaryPanel })));
 import {
   calculateKsqAverage,
   calculateRequiredBsq,
@@ -80,11 +81,15 @@ const StudentJournalRow = React.memo(function StudentJournalRow({
               <span
                 key={dg.id}
                 title={`${dg.date}${dg.note ? ` · ${dg.note}` : ''}`}
-                className={`w-7 h-7 rounded-lg border font-mono tabular-nums text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+                className={`min-w-[28px] h-7 px-2 rounded-lg border font-mono tabular-nums text-[11px] font-bold inline-flex items-center justify-center max-w-[160px] truncate ${getGradeColorClasses(
                   dg.value
                 )}`}
               >
-                {dg.value}
+                {dg.value !== null && dg.value !== undefined
+                  ? dg.note
+                    ? `${dg.value} · ${dg.note}`
+                    : dg.value
+                  : dg.note || '—'}
               </span>
             ))
           )}
@@ -173,6 +178,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
 
   const navItems: SidebarItem[] = [
     { id: 'overview', label: t('tabOverview'), icon: LayoutDashboard, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
+    { id: 'diary', label: tr(lang, 'Gündəlik', 'Дневник', 'Daily diary'), icon: BookOpen, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
     { id: 'schedule', label: t('tabSchedule'), icon: Calendar, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
     { id: 'journal', label: t('tabJournal'), icon: GraduationCap, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
     { id: 'attendance', label: t('tabAttendance'), icon: Clock, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
@@ -558,6 +564,12 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
       )}
 
       {/* 2. WEEKLY TIMETABLE */}
+      {activeTab === 'diary' && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <DailyDiaryPanel mode="student" studentId={studentId} classId={classId} />
+        </Suspense>
+      )}
+
       {activeTab === 'schedule' && (
         <div className="space-y-6">
           <div>

@@ -1,6 +1,7 @@
 import React, { Suspense, useMemo, useState } from 'react';
 import {
   Award,
+  BookOpen,
   Calendar,
   CheckCircle2,
   ClipboardList,
@@ -32,6 +33,7 @@ const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m
 const ParentAttendanceDetail = lazyWithRetry(() => import('../parent/ParentAttendanceDetail').then((m) => ({ default: m.ParentAttendanceDetail })));
 const ParentHomeworkTracker = lazyWithRetry(() => import('../parent/ParentHomeworkTracker').then((m) => ({ default: m.ParentHomeworkTracker })));
 const ParentDisciplineAchievements = lazyWithRetry(() => import('../parent/ParentDisciplineAchievements').then((m) => ({ default: m.ParentDisciplineAchievements })));
+const DailyDiaryPanel = lazyWithRetry(() => import('../DailyDiaryPanel').then((m) => ({ default: m.DailyDiaryPanel })));
 import {
   calculateKsqAverage,
   calculateSemesterScore,
@@ -67,11 +69,16 @@ const ParentGradeRow = React.memo(function ParentGradeRow({
           {rec.dailyGrades.map((d) => (
             <span
               key={d.id}
-              className={`w-7 h-7 rounded-md border font-mono text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+              title={d.note ? `${d.date} · ${d.note}` : d.date}
+              className={`min-w-[28px] h-7 px-2 rounded-md border font-mono text-[11px] font-bold inline-flex items-center justify-center max-w-[150px] truncate ${getGradeColorClasses(
                 d.value
               )}`}
             >
-              {d.value}
+              {d.value !== null && d.value !== undefined
+                ? d.note
+                  ? `${d.value} · ${d.note}`
+                  : d.value
+                : d.note || '—'}
             </span>
           ))}
         </div>
@@ -185,6 +192,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
   const navItems: SidebarItem[] = [
     { id: 'summary', label: t('tabParentSummary'), icon: LayoutDashboard, group: gTrack },
     { id: 'digest', label: t('tabParentDigest'), icon: Sparkles, group: gTrack },
+    { id: 'diary', label: tr(lang, 'Gündəlik', 'Дневник', 'Daily diary'), icon: BookOpen, group: gTrack },
     { id: 'grades', label: t('tabParentGrades'), icon: GraduationCap, group: gTrack },
     { id: 'attendance', label: tr(lang, 'Davamiyyət tarixçəsi', 'История посещаемости', 'Attendance history'), icon: Clock, group: gTrack },
     { id: 'schedule', label: t('tabSchedule'), icon: Calendar, group: gTrack },
@@ -549,11 +557,14 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                         {rec.dailyGrades.slice(-3).map((d) => (
                           <span
                             key={d.id}
-                            className={`w-7 h-7 rounded-lg border font-mono text-xs font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+                            title={d.note ? `${d.date} · ${d.note}` : d.date}
+                            className={`min-w-[28px] h-7 px-2 rounded-lg border font-mono text-[11px] font-bold inline-flex items-center justify-center max-w-[130px] truncate ${getGradeColorClasses(
                               d.value
                             )}`}
                           >
-                            {d.value}
+                            {d.value !== null && d.value !== undefined
+                              ? d.value
+                              : d.note || '—'}
                           </span>
                         ))}
                         {grade5 !== null && (
@@ -569,6 +580,17 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* 1.5. DAILY DIARY */}
+      {activeTab === 'diary' && activeChild && (
+        <Suspense fallback={<PanelLoaderFallback />}>
+          <DailyDiaryPanel
+            mode="parent"
+            studentId={activeChild.id}
+            classId={activeChild.classId}
+          />
+        </Suspense>
       )}
 
       {/* 2. GRADES & EXAMS */}

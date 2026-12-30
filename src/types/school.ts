@@ -55,8 +55,9 @@ export interface TimetableSlot {
 export interface DailyGrade {
   id: string;
   date: string;
-  value: 2 | 3 | 4 | 5;
+  value: number | null;
   note?: string;
+  period?: number;
 }
 
 export interface GradeRecord {

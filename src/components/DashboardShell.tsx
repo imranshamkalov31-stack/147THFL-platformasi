@@ -700,7 +700,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   // Pick a high-value secondary tab for the mobile bottom quick bar
   const mobileQuickSecondary = useMemo(() => {
-    const preferredIds = ['journal', 'users', 'grades', 'schedule', 'mySchedule', 'attendance', 'quiz', 'homeworks'];
+    const preferredIds = ['diary', 'journal', 'users', 'grades', 'schedule', 'mySchedule', 'attendance', 'quiz', 'homeworks'];
     for (const pid of preferredIds) {
       const found = navItems.find((n) => n.id === pid && n.id !== navItems[0]?.id);
       if (found) return found;
@@ -1382,9 +1382,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                         </div>
                       )}
                     </div>
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 font-bold text-xs shrink-0">
-                      {dg.value}
-                    </span>
+                      <span className="inline-flex min-h-[24px] min-w-[24px] max-w-[115px] items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 font-bold text-[11px] px-1.5 truncate shrink-0">
+                        {dg.value !== null && dg.value !== undefined
+                          ? dg.value
+                          : dg.note || '—'}
+                      </span>
                   </div>
                 ))}
                 {selectedDayDetails.dailyGrades.length > 6 && (
@@ -1995,8 +1997,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                           </div>
                         )}
                       </div>
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 font-bold text-xs shrink-0">
-                        {dg.value}
+                      <span className="inline-flex min-h-[24px] min-w-[24px] max-w-[115px] items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 font-bold text-[11px] px-1.5 truncate shrink-0">
+                        {dg.value !== null && dg.value !== undefined
+                          ? dg.value
+                          : dg.note || '—'}
                       </span>
                     </div>
                   ))}

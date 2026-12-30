@@ -53,9 +53,15 @@ export function calculateStudentGPA(records: GradeRecord[]): number {
     if (sem !== null) {
       scores.push(scoreToFivePointGrade(sem));
     } else if (r.dailyGrades.length > 0) {
-      const avgDaily =
-        r.dailyGrades.reduce((acc, g) => acc + g.value, 0) / r.dailyGrades.length;
-      scores.push(avgDaily);
+      const numericValues = r.dailyGrades
+        .map((g) => g.value)
+        .filter((v): v is number => typeof v === 'number' && !Number.isNaN(v))
+        .map((v) => (v > 5 ? scoreToFivePointGrade(v) : v));
+      if (numericValues.length > 0) {
+        const avgDaily =
+          numericValues.reduce((acc, v) => acc + v, 0) / numericValues.length;
+        scores.push(avgDaily);
+      }
     }
   });
   if (scores.length === 0) return 0;
@@ -63,17 +69,21 @@ export function calculateStudentGPA(records: GradeRecord[]): number {
   return Math.round(gpa * 100) / 100;
 }
 
-export function getGradeColorClasses(grade: 2 | 3 | 4 | 5): string {
-  switch (grade) {
-    case 5:
-      return 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25';
-    case 4:
-      return 'bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-500/25';
-    case 3:
-      return 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25';
-    case 2:
-      return 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25';
+export function getGradeColorClasses(grade: number | null | undefined): string {
+  if (grade === null || grade === undefined || Number.isNaN(grade)) {
+    return 'bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/20 dark:text-indigo-200 border-[#DCE1FF] dark:border-indigo-700/40';
   }
+  const normalized = grade > 5 ? scoreToFivePointGrade(grade) : grade;
+  if (normalized >= 5) {
+    return 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25';
+  }
+  if (normalized >= 4) {
+    return 'bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-500/25';
+  }
+  if (normalized >= 3) {
+    return 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25';
+  }
+  return 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25';
 }
 
 export function parseTimeToSeconds(hhmm: string): number {

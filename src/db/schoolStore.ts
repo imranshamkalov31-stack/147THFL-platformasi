@@ -2140,8 +2140,9 @@ export async function dbAddDailyGradeAndNotify(params: {
   studentId: string;
   classId: string;
   subject: string;
-  value: 2 | 3 | 4 | 5;
+  value: number | null;
   note?: string;
+  period?: number;
   date: string;
   dateTime: string;
 }): Promise<{ gradeRecord: GradeRecord; notifications: NotificationItem[] }> {
@@ -2150,11 +2151,15 @@ export async function dbAddDailyGradeAndNotify(params: {
     (g) => g.studentId === params.studentId && g.subject === params.subject
   );
 
+  const cleanNote = params.note?.trim() || undefined;
   const newDaily: DailyGrade = {
     id: `dg_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
     date: params.date,
     value: params.value,
-    note: params.note?.trim() || undefined,
+    ...(cleanNote ? { note: cleanNote } : {}),
+    ...(typeof params.period === 'number' && params.period >= 1 && params.period <= 10
+      ? { period: params.period }
+      : {}),
   };
 
   let updatedRecord: GradeRecord;
@@ -2174,6 +2179,13 @@ export async function dbAddDailyGradeAndNotify(params: {
     data.state.grades.push(updatedRecord);
   }
 
+  const label =
+    params.value !== null && cleanNote
+      ? `"${params.value}" (${cleanNote})`
+      : params.value !== null
+      ? `"${params.value}"`
+      : `"${cleanNote}"`;
+
   const student = data.state.users.find((u) => u.id === params.studentId);
   const createdNotifs: NotificationItem[] = [
     {
@@ -2181,7 +2193,7 @@ export async function dbAddDailyGradeAndNotify(params: {
       targetRole: 'student',
       targetUserId: params.studentId,
       title: 'Yeni gündəlik qiymət',
-      message: `${params.subject} fənnindən "${params.value}" qiyməti jurnala əlavə edildi.`,
+      message: `${params.subject} fənnindən (${params.date}) ${label} gündəliyə əlavə edildi.`,
       date: params.dateTime,
       read: false,
     },
@@ -2198,8 +2210,8 @@ export async function dbAddDailyGradeAndNotify(params: {
         id: `not_p_${Date.now()}_${parent.id}`,
         targetRole: 'parent',
         targetUserId: parent.id,
-        title: `${student?.fullName || 'Övladınız'} — Yeni qiymət`,
-        message: `${params.subject} fənnindən "${params.value}" qiyməti qeydə alındı.`,
+        title: `${student?.fullName || 'Övladınız'} — Yeni gündəlik qeyd`,
+        message: `${params.subject} fənnindən (${params.date}) ${label} qeydə alındı.`,
         date: params.dateTime,
         read: false,
       });
@@ -2208,6 +2220,50 @@ export async function dbAddDailyGradeAndNotify(params: {
   await dbInsertNotifications(createdNotifs);
   persistStore();
   return { gradeRecord: updatedRecord, notifications: createdNotifs };
+}
+
+export async function dbUpdateDailyGrade(params: {
+  gradeRecordId: string;
+  dailyGradeId: string;
+  value: number | null;
+  note?: string;
+  date?: string;
+  period?: number;
+}): Promise<GradeRecord | null> {
+  const data = getStore();
+  const rec = data.state.grades.find((g) => g.id === params.gradeRecordId);
+  if (!rec) return null;
+  const idx = rec.dailyGrades.findIndex((dg) => dg.id === params.dailyGradeId);
+  if (idx < 0) return null;
+  const prev = rec.dailyGrades[idx];
+  const cleanNote = params.note?.trim() || undefined;
+  rec.dailyGrades[idx] = {
+    ...prev,
+    value: params.value,
+    note: cleanNote,
+    ...(params.date ? { date: params.date } : {}),
+    ...(params.period !== undefined
+      ? params.period >= 1 && params.period <= 10
+        ? { period: params.period }
+        : { period: undefined }
+      : {}),
+  };
+  persistStore();
+  return rec;
+}
+
+export async function dbDeleteDailyGrade(
+  gradeRecordId: string,
+  dailyGradeId: string
+): Promise<GradeRecord | null> {
+  const data = getStore();
+  const rec = data.state.grades.find((g) => g.id === gradeRecordId);
+  if (!rec) return null;
+  const prevLen = rec.dailyGrades.length;
+  rec.dailyGrades = rec.dailyGrades.filter((dg) => dg.id !== dailyGradeId);
+  if (rec.dailyGrades.length === prevLen) return null;
+  persistStore();
+  return rec;
 }
 
 export async function dbUpdateKsqBsqRecord(params: {
