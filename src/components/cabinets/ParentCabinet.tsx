@@ -64,25 +64,6 @@ const ParentGradeRow = React.memo(function ParentGradeRow({
   return (
     <tr>
       <td className="py-3.5 px-5 font-semibold">{localizeSubject(rec.subject, lang)}</td>
-      <td className="py-3.5 px-4">
-        <div className="flex flex-wrap gap-1">
-          {rec.dailyGrades.map((d) => (
-            <span
-              key={d.id}
-              title={d.note ? `${d.date} · ${d.note}` : d.date}
-              className={`min-w-[28px] h-7 px-2 rounded-md border font-mono text-[11px] font-bold inline-flex items-center justify-center max-w-[150px] truncate ${getGradeColorClasses(
-                d.value
-              )}`}
-            >
-              {d.value !== null && d.value !== undefined
-                ? d.note
-                  ? `${d.value} · ${d.note}`
-                  : d.value
-                : d.note || '—'}
-            </span>
-          ))}
-        </div>
-      </td>
       <td className="py-3.5 px-4 text-right font-mono tabular-nums">
         {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
       </td>
@@ -193,7 +174,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
     { id: 'summary', label: t('tabParentSummary'), icon: LayoutDashboard, group: gTrack },
     { id: 'digest', label: t('tabParentDigest'), icon: Sparkles, group: gTrack },
     { id: 'diary', label: tr(lang, 'Gündəlik', 'Дневник', 'Daily diary'), icon: BookOpen, group: gTrack },
-    { id: 'grades', label: t('tabParentGrades'), icon: GraduationCap, group: gTrack },
+    { id: 'grades', label: tr(lang, 'KSQ / BSQ', 'МСО / БСО', 'KSQ / BSQ'), icon: GraduationCap, group: gTrack },
     { id: 'attendance', label: tr(lang, 'Davamiyyət tarixçəsi', 'История посещаемости', 'Attendance history'), icon: Clock, group: gTrack },
     { id: 'schedule', label: t('tabSchedule'), icon: Calendar, group: gTrack },
     {
@@ -554,23 +535,12 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        {rec.dailyGrades.slice(-3).map((d) => (
-                          <span
-                            key={d.id}
-                            title={d.note ? `${d.date} · ${d.note}` : d.date}
-                            className={`min-w-[28px] h-7 px-2 rounded-lg border font-mono text-[11px] font-bold inline-flex items-center justify-center max-w-[130px] truncate ${getGradeColorClasses(
-                              d.value
-                            )}`}
-                          >
-                            {d.value !== null && d.value !== undefined
-                              ? d.value
-                              : d.note || '—'}
-                          </span>
-                        ))}
-                        {grade5 !== null && (
-                          <span className="ml-2 font-mono tabular-nums text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {grade5 !== null ? (
+                          <span className="font-mono tabular-nums text-xs font-bold text-slate-700 dark:text-slate-200">
                             {tr(lang, 'Yarımillik', 'Полугодие', 'Term')}: {grade5} ({sem?.toFixed(1)})
                           </span>
+                        ) : (
+                          <span className="text-xs text-[#9AA3B5]">—</span>
                         )}
                       </div>
                     </div>
@@ -597,10 +567,28 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
       {activeTab === 'grades' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h1 className="font-display text-2xl font-bold">
-              {activeChild?.fullName} — {tr(lang, 'Qiymət cədvəli və imtahanlar', 'Табель оценок и экзамены', 'Gradebook & exams')}
-            </h1>
+            <div>
+              <h1 className="font-display text-2xl font-bold">
+                {activeChild?.fullName} — {tr(lang, 'KSQ / BSQ qiymətləri', 'Оценки МСО / БСО', 'KSQ / BSQ grades')}
+              </h1>
+              <p className="text-xs sm:text-sm text-[#7A8296] dark:text-slate-400 mt-0.5">
+                {tr(
+                  lang,
+                  'Gündəlik qiymətlər və müəllim rəyləri "Gündəlik" bölməsindədir.',
+                  'Текущие оценки и комментарии учителя находятся в разделе «Дневник».',
+                  'Daily grades and teacher comments are in "Daily diary".'
+                )}
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('diary')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-[#DCE1FF] dark:border-indigo-700/40 bg-[#ECEEFF]/60 dark:bg-[#222A42] text-[#4656E8] dark:text-indigo-200 text-xs font-bold hover:bg-[#ECEEFF] transition-colors shrink-0"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Gündəliyə bax', 'Открыть дневник', 'View diary')}</span>
+              </button>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -633,11 +621,10 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </div>
           </div>
           <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
-            <table className="w-full text-left text-sm min-w-[600px]">
+            <table className="w-full text-left text-sm min-w-[540px]">
               <thead>
                 <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs text-[#7A8296] bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3.5 px-5">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</th>
-                  <th className="py-3.5 px-4">{tr(lang, 'Gündəlik qiymətlər', 'Текущие оценки', 'Daily grades')}</th>
                   <th className="py-3.5 px-4 text-right">{tr(lang, 'KSQ orta', 'Ср. КСО', 'KSQ avg')}</th>
                   <th className="py-3.5 px-4 text-right">{tr(lang, 'BSQ', 'БСО', 'BSQ')}</th>
                   <th className="py-3.5 px-4 text-right">{tr(lang, 'Yarımillik bal', 'Полугодовой балл', 'Term score')}</th>

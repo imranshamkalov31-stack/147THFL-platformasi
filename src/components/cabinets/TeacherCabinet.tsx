@@ -48,7 +48,6 @@ import {
   calculateSemesterScore,
   calculateStudentGPA,
   downloadCSV,
-  getGradeColorClasses,
   scoreToFivePointGrade,
 } from '../../utils/grading';
 import { DashboardShell, SidebarItem } from '../DashboardShell';
@@ -59,89 +58,10 @@ interface TeacherCabinetProps {
   onBackHome: () => void;
 }
 
-const DAILY_GRADE_VALUES = [5, 4, 3, 2] as const;
-
-const TeacherJournalDailyRow = React.memo(function TeacherJournalDailyRow({
-  student,
-  rec,
-  onQuickAddGrade,
-}: {
-  student: SchoolUser;
-  rec: GradeRecord | undefined;
-  onQuickAddGrade: (studentId: string, val: 2 | 3 | 4 | 5) => void;
-}) {
-  const ksq = rec?.ksq || [];
-  const bsq = rec?.bsq ?? null;
-  const sem = calculateSemesterScore(ksq, bsq);
-  const final5 = sem !== null ? scoreToFivePointGrade(sem) : null;
-
-  return (
-    <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-      <td className="py-3 px-4 font-semibold text-[#1F2430] dark:text-white">
-        <div>{student.fullName}</div>
-        {sem !== null && (
-          <div className="text-[11px] font-mono text-[#7A8296] dark:text-slate-400 mt-0.5 @lg:hidden">
-            {sem.toFixed(1)} · <span className="text-[#5B6CF9] font-bold">{final5}</span>
-          </div>
-        )}
-      </td>
-      <td className="py-3 px-3">
-        <div className="flex flex-wrap gap-1">
-          {rec?.dailyGrades.map((dg) => (
-            <span
-              key={dg.id}
-              title={dg.note ? `${dg.date} · ${dg.note}` : dg.date}
-              className={`min-w-[24px] h-6 px-1.5 rounded-md border font-mono tabular-nums text-[11px] font-bold inline-flex items-center justify-center max-w-[140px] truncate ${getGradeColorClasses(
-                dg.value
-              )}`}
-            >
-              {dg.value !== null && dg.value !== undefined
-                ? dg.note
-                  ? `${dg.value}·${dg.note}`
-                  : dg.value
-                : dg.note || '—'}
-            </span>
-          ))}
-          {(!rec || rec.dailyGrades.length === 0) && (
-            <span className="text-xs text-slate-400">—</span>
-          )}
-        </div>
-      </td>
-      <td className="py-3 px-3">
-        <div className="inline-flex items-center gap-1">
-          {DAILY_GRADE_VALUES.map((val) => (
-            <button
-              key={val}
-              type="button"
-              onClick={() => onQuickAddGrade(student.id, val)}
-              className={`w-8 h-8 rounded-lg border font-mono tabular-nums text-xs font-bold transition-transform active:scale-95 ${getGradeColorClasses(
-                val
-              )} hover:brightness-95`}
-            >
-              +{val}
-            </button>
-          ))}
-        </div>
-      </td>
-      <td className="hidden @lg:table-cell py-3 px-4 text-right font-mono tabular-nums font-bold text-xs">
-        {sem !== null ? (
-          <span>
-            {sem.toFixed(1)} ·{' '}
-            <span className="text-[#5B6CF9] dark:text-indigo-300">{final5}</span>
-          </span>
-        ) : (
-          <span className="text-slate-400">—</span>
-        )}
-      </td>
-    </tr>
-  );
-});
-
 export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) => {
   const {
     state,
     currentUser,
-    addDailyGrade,
     updateKsqBsq,
     saveAttendanceBatch,
     addHomework,
@@ -174,10 +94,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
   const [selectedSubject, setSelectedSubject] = useState(
     () => currentUser?.subject || 'Riyaziyyat'
   );
-  const [gradeNote, setGradeNote] = useState('');
 
-  // Separate Journal grading mode: daily | ksq | bsq
-  const [journalMode, setJournalMode] = useState<'daily' | 'ksq' | 'bsq'>('daily');
+  // Separate KSQ / BSQ grading mode (daily grades live in Gündəlik)
+  const [journalMode, setJournalMode] = useState<'ksq' | 'bsq'>('ksq');
   const [selectedKsqSlot, setSelectedKsqSlot] = useState<number>(1);
   const [ksqDrafts, setKsqDrafts] = useState<Record<string, string>>({});
   const [bsqDrafts, setBsqDrafts] = useState<Record<string, string>>({});
@@ -237,7 +156,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     { id: 'dashboard', label: tr(lang, 'Müəllim icmalı', 'Обзор учителя', 'Teacher overview'), icon: BarChart3, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
     { id: 'risk', label: t('tabRiskRadar'), icon: AlertTriangle, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
     { id: 'diary', label: tr(lang, 'Gündəlik', 'Дневник', 'Daily diary'), icon: BookOpen, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
-    { id: 'journal', label: t('tabTeacherJournal'), icon: GraduationCap, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
+    { id: 'journal', label: tr(lang, 'KSQ / BSQ', 'МСО / БСО', 'KSQ / BSQ'), icon: GraduationCap, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'attendance', label: t('tabTeacherAtt'), icon: CheckSquare, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'mySchedule', label: tr(lang, 'Cədvəlim və əvəzetmə', 'Моё расписание и замены', 'Schedule & substitutions'), icon: Calendar, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'tasks', label: t('tabTeacherTasks'), icon: ClipboardPlus, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
@@ -420,13 +339,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     });
     return map;
   }, [state.grades, selectedSubject]);
-
-  const handleQuickAddGrade = useCallback(
-    (studentId: string, val: 2 | 3 | 4 | 5) => {
-      addDailyGrade(studentId, selectedClassId, selectedSubject, val, gradeNote);
-    },
-    [addDailyGrade, selectedClassId, selectedSubject, gradeNote]
-  );
 
   const getKsqDraftKey = useCallback(
     (studentId: string) => `${selectedClassId}:${selectedSubject}:${selectedKsqSlot}:${studentId}`,
@@ -832,39 +744,46 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
           <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-xl sm:text-2xl font-bold">
-                {tr(lang, 'Qiymət jurnalı', 'Журнал оценок', 'Grade journal')}
+                {tr(lang, 'KSQ / BSQ qiymətləri', 'Оценки МСО / БСО', 'KSQ / BSQ grades')}
               </h1>
               <p className="text-sm text-[#7A8296] dark:text-slate-300 mt-0.5">
-                {journalMode === 'daily'
-                  ? tr(lang, 'Gündəlik qiymətləri 1 kliklə əlavə edin.', 'Выставляйте текущие оценки в 1 клик.', 'Add daily grades in 1 click.')
-                  : journalMode === 'ksq'
+                {journalMode === 'ksq'
                   ? tr(lang, 'KSQ nömrəsini seçib şagirdlərin ballarını ayrı-ayrılıqda yazın.', 'Выберите номер МСО и внесите баллы отдельно.', 'Choose a KSQ slot and enter student scores separately.')
                   : tr(lang, 'BSQ ballarını daxil edin — yarımillik bal avtomatik hesablanır.', 'Введите баллы БСО — полугодовой балл считается автоматически.', 'Enter BSQ scores — semester score calculates automatically.')}
               </p>
             </div>
 
-            {/* Mode Switcher: Daily | KSQ | BSQ */}
-            <div className="grid grid-cols-3 w-full @lg:inline-flex @lg:w-auto items-center p-1 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-[#182032] shrink-0">
-              {(
-                [
-                  { id: 'daily', label: tr(lang, 'Gündəlik', 'Текущие', 'Daily') },
-                  { id: 'ksq', label: tr(lang, 'KSQ yaz', 'МСО', 'KSQ entry') },
-                  { id: 'bsq', label: tr(lang, 'BSQ yaz', 'БСО', 'BSQ entry') },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setJournalMode(tab.id)}
-                  className={`px-2 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-all text-center whitespace-nowrap ${
-                    journalMode === tab.id
-                      ? 'bg-[#5B6CF9] text-white shadow-xs'
-                      : 'text-[#636B82] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {/* Mode Switcher: KSQ | BSQ */}
+              <div className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex items-center p-1 rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-[#F7F8FC] dark:bg-[#182032]">
+                {(
+                  [
+                    { id: 'ksq', label: tr(lang, 'KSQ yaz', 'МСО', 'KSQ entry') },
+                    { id: 'bsq', label: tr(lang, 'BSQ yaz', 'БСО', 'BSQ entry') },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setJournalMode(tab.id)}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all text-center whitespace-nowrap ${
+                      journalMode === tab.id
+                        ? 'bg-[#5B6CF9] text-white shadow-xs'
+                        : 'text-[#636B82] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('diary')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-indigo-700/40 bg-[#ECEEFF]/60 dark:bg-[#222A42] text-[#4656E8] dark:text-indigo-200 text-xs font-bold hover:bg-[#ECEEFF] transition-colors whitespace-nowrap"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Gündəliyə keç', 'Открыть дневник', 'Open diary')}</span>
+              </button>
             </div>
           </div>
 
@@ -880,16 +799,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 className="pl-8 pr-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-full"
               />
             </div>
-
-            {journalMode === 'daily' && (
-              <input
-                type="text"
-                value={gradeNote}
-                onChange={(e) => setGradeNote(e.target.value)}
-                placeholder={tr(lang, 'Qeyd (məs: lövhədə həll)', 'Примечание (напр. у доски)', 'Note (e.g. board work)')}
-                className="px-3.5 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs w-full sm:w-56"
-              />
-            )}
 
             {journalMode === 'ksq' && (
               <div className="flex flex-wrap items-center gap-2">
@@ -929,40 +838,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               </button>
             )}
           </div>
-
-          {/* DAILY GRADES VIEW */}
-          {journalMode === 'daily' && (
-            <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs font-semibold text-[#7A8296]">
-                    <th className="py-3 px-4">{tr(lang, 'Şagird', 'Ученик', 'Student')}</th>
-                    <th className="py-3 px-3">{tr(lang, 'Mövcud qiymətlər', 'Текущие оценки', 'Current grades')}</th>
-                    <th className="py-3 px-3">{tr(lang, '1-klik qiymət', 'Оценка в 1 клик', '1-click')}</th>
-                    <th className="hidden @lg:table-cell py-3 px-4 text-right">{tr(lang, 'Yarımillik', 'Полугодие', 'Semester')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                  {journalFilteredStudents.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-10 text-center text-[#7A8296]">
-                        {tr(lang, 'Bu sinifdə filtrə uyğun şagird tapılmadı.', 'В этом классе ученики по фильтру не найдены.', 'No matching students found in this class.')}
-                      </td>
-                    </tr>
-                  ) : (
-                    journalFilteredStudents.map((st) => (
-                      <TeacherJournalDailyRow
-                        key={st.id}
-                        student={st}
-                        rec={gradesByStudentForSubject.get(st.id)}
-                        onQuickAddGrade={handleQuickAddGrade}
-                      />
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
 
           {/* SEPARATE KSQ ENTRY VIEW */}
           {journalMode === 'ksq' && (

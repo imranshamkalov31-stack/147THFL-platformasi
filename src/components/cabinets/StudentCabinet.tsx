@@ -72,29 +72,6 @@ const StudentJournalRow = React.memo(function StudentJournalRow({
       <td className="py-3.5 px-5 font-semibold text-[#1F2430] dark:text-white">
         {localizeSubject(rec.subject, lang)}
       </td>
-      <td className="py-3.5 px-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {rec.dailyGrades.length === 0 ? (
-            <span className="text-xs text-slate-400">—</span>
-          ) : (
-            rec.dailyGrades.map((dg) => (
-              <span
-                key={dg.id}
-                title={`${dg.date}${dg.note ? ` · ${dg.note}` : ''}`}
-                className={`min-w-[28px] h-7 px-2 rounded-lg border font-mono tabular-nums text-[11px] font-bold inline-flex items-center justify-center max-w-[160px] truncate ${getGradeColorClasses(
-                  dg.value
-                )}`}
-              >
-                {dg.value !== null && dg.value !== undefined
-                  ? dg.note
-                    ? `${dg.value} · ${dg.note}`
-                    : dg.value
-                  : dg.note || '—'}
-              </span>
-            ))
-          )}
-        </div>
-      </td>
       <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-[#7A8296] dark:text-slate-300">
         {rec.ksq.length > 0 ? rec.ksq.join(' · ') : '—'}
       </td>
@@ -180,7 +157,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
     { id: 'overview', label: t('tabOverview'), icon: LayoutDashboard, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
     { id: 'diary', label: tr(lang, 'Gündəlik', 'Дневник', 'Daily diary'), icon: BookOpen, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
     { id: 'schedule', label: t('tabSchedule'), icon: Calendar, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
-    { id: 'journal', label: t('tabJournal'), icon: GraduationCap, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
+    { id: 'journal', label: tr(lang, 'KSQ / BSQ', 'МСО / БСО', 'KSQ / BSQ'), icon: GraduationCap, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
     { id: 'attendance', label: t('tabAttendance'), icon: Clock, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
     { id: 'exams', label: t('tabExams'), icon: FileText, group: tr(lang, 'İmtahan və hazırlıq', 'Экзамены и подготовка', 'Exams & prep') },
     { id: 'quiz', label: t('tabQuiz'), icon: Sparkles, group: tr(lang, 'İmtahan və hazırlıq', 'Экзамены и подготовка', 'Exams & prep') },
@@ -663,18 +640,26 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-2xl font-bold">
-                {tr(lang, 'Elektron jurnal və qiymət hesablayıcı', 'Электронный журнал и калькулятор оценок', 'Electronic journal & grade calculator')}
+                {tr(lang, 'KSQ / BSQ qiymətləri və hesablayıcı', 'Оценки МСО / БСО и калькулятор', 'KSQ / BSQ grades & calculator')}
               </h1>
               <p className="text-sm text-[#7A8296] dark:text-slate-400">
                 {tr(
                   lang,
-                  'Rəsmi formula: Yarımillik bal = (KSQ ədədi ortası × 40%) + (BSQ × 60%)',
-                  'Официальная формула: Полугодовой балл = (среднее МСО × 40%) + (БСО × 60%)',
-                  'Official formula: Semester score = (KSQ average × 40%) + (BSQ × 60%)'
+                  'Gündəlik qiymətlər "Gündəlik" bölməsindədir. Yarımillik bal = (KSQ orta × 40%) + (BSQ × 60%)',
+                  'Текущие оценки находятся в разделе «Дневник». Полугодовой балл = (среднее МСО × 40%) + (БСО × 60%)',
+                  'Daily grades are in "Daily diary". Semester score = (KSQ avg × 40%) + (BSQ × 60%)'
                 )}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('diary')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-[#DCE1FF] dark:border-indigo-700/40 bg-[#ECEEFF]/60 dark:bg-[#222A42] text-[#4656E8] dark:text-indigo-200 text-xs font-bold hover:bg-[#ECEEFF] transition-colors shrink-0"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Gündəliyə bax', 'Открыть дневник', 'View diary')}</span>
+              </button>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -697,11 +682,10 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
           </div>
 
           <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[640px]">
+            <table className="w-full text-left border-collapse min-w-[600px]">
               <thead>
                 <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] text-xs font-semibold text-[#7A8296] dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800/40">
                   <th className="py-3.5 px-5">{tr(lang, 'Fənn', 'Предмет', 'Subject')}</th>
-                  <th className="py-3.5 px-4">{tr(lang, 'Gündəlik qiymətlər', 'Текущие оценки', 'Daily grades')}</th>
                   <th className="py-3.5 px-4">{tr(lang, 'KSQ balları', 'Баллы МСО', 'KSQ scores')}</th>
                   <th className="py-3.5 px-4 text-right">{tr(lang, 'KSQ orta', 'Сред. МСО', 'KSQ avg')}</th>
                   <th className="py-3.5 px-4 text-right">{tr(lang, 'BSQ', 'БСО', 'BSQ')}</th>
