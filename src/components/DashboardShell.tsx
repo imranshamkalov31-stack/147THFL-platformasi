@@ -250,6 +250,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     currentUser,
     theme,
     toggleTheme,
+    snowEnabled,
+    toggleSnow,
     lang,
     setLang,
     t,
@@ -1035,6 +1037,22 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   </>
                 )}
               </div>
+
+              {/* Snow Effect Toggle */}
+              <button
+                type="button"
+                onClick={toggleSnow}
+                aria-label={snowEnabled ? tr(lang, 'Qar effektini söndür', 'Выключить снег', 'Turn snow off') : tr(lang, 'Qar effektini yandır', 'Включить снег', 'Turn snow on')}
+                title={snowEnabled ? tr(lang, 'Qar effektini söndür', 'Выключить снег', 'Turn snow off') : tr(lang, 'Qar effektini yandır', 'Включить снег', 'Turn snow on')}
+                aria-pressed={snowEnabled}
+                className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl border transition-colors ${
+                  snowEnabled
+                    ? 'bg-[#ECEEFF] border-[#C7D4FF] text-[#4656E8] dark:bg-sky-950/50 dark:border-sky-700/60 dark:text-sky-300'
+                    : 'bg-[#F7F8FC] border-[#E8ECF5] text-[#9AA3B5] hover:text-[#5B6CF9] hover:border-[#D4DBFF] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-500'
+                }`}
+              >
+                <Snowflake className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" />
+              </button>
 
               {/* Theme Toggle */}
               <button

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Moon, Snowflake, Sun } from 'lucide-react';
 import { useSchool } from '../context/SchoolContext';
 import { AppLanguage } from '../i18n/translations';
 import { UserRole } from '../types/school';
@@ -11,7 +11,7 @@ interface LoginViewProps {
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
-  const { login, quickLogin, lang, setLang, theme, toggleTheme, t } = useSchool();
+  const { login, quickLogin, lang, setLang, theme, toggleTheme, snowEnabled, toggleSnow, t } = useSchool();
   const isDemoLoginEnabled = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -89,6 +89,20 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                onClick={toggleSnow}
+                aria-label={snowEnabled ? 'Qar effektini söndür' : 'Qar effektini yandır'}
+                title={snowEnabled ? 'Qar effektini söndür' : 'Qar effektini yandır'}
+                aria-pressed={snowEnabled}
+                className={`h-8 w-8 inline-flex items-center justify-center rounded-xl border transition-colors ${
+                  snowEnabled
+                    ? 'border-[#C7D4FF] bg-[#ECEEFF] text-[#4656E8] dark:border-sky-700/60 dark:bg-sky-950/50 dark:text-sky-300'
+                    : 'border-white/60 bg-white/75 text-[#9AA3B5] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-500'
+                }`}
+              >
+                <Snowflake className="size-3.5" />
+              </button>
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -188,6 +202,20 @@ export const LoginView: React.FC<LoginViewProps> = ({ onBackHome }) => {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={toggleSnow}
+              aria-label={snowEnabled ? 'Qar effektini söndür' : 'Qar effektini yandır'}
+              title={snowEnabled ? 'Qar effektini söndür' : 'Qar effektini yandır'}
+              aria-pressed={snowEnabled}
+              className={`h-9 w-9 inline-flex items-center justify-center rounded-2xl border transition-colors ${
+                snowEnabled
+                  ? 'border-[#C7D4FF] bg-[#ECEEFF] text-[#4656E8] dark:border-sky-700/60 dark:bg-sky-950/50 dark:text-sky-300'
+                  : 'border-[#E8ECF5] bg-[#F7F8FC] text-[#9AA3B5] hover:text-[#5B6CF9] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-500'
+              }`}
+            >
+              <Snowflake className="size-4" />
+            </button>
             <button
               type="button"
               onClick={toggleTheme}

@@ -7,6 +7,7 @@ import {
   Menu,
   Moon,
   ShieldCheck,
+  Snowflake,
   Sun,
   Users,
   X,
@@ -33,7 +34,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigatePage,
   onOpenPortal,
 }) => {
-  const { theme, toggleTheme, currentUser, lang, setLang, t } = useSchool();
+  const { theme, toggleTheme, snowEnabled, toggleSnow, currentUser, lang, setLang, t } = useSchool();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems: { label: string; page: PublicPage; sectionId?: string }[] = [
@@ -138,6 +139,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={toggleSnow}
+            aria-label={snowEnabled ? 'Qar effektini söndür' : 'Qar effektini yandır'}
+            title={snowEnabled ? 'Qar effektini söndür' : 'Qar effektini yandır'}
+            aria-pressed={snowEnabled}
+            className={`h-10 w-10 inline-flex items-center justify-center rounded-2xl border transition-colors ${
+              snowEnabled
+                ? 'border-[#C7D4FF] bg-[#ECEEFF] text-[#4656E8] dark:border-sky-700/60 dark:bg-sky-950/50 dark:text-sky-300'
+                : 'border-[#E8ECF5] bg-[#F7F8FC] text-[#9AA3B5] hover:text-[#5B6CF9] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-500'
+            }`}
+          >
+            <Snowflake className="size-4" />
+          </button>
 
           <button
             type="button"

@@ -76,6 +76,8 @@ import {
   dbMarkNotificationRead,
   dbMarkProctoringVideosExpired,
   dbPublishDisciplineToHonors,
+  dbUpdateHonorStudent,
+  dbDeleteHonorStudent,
   dbRecordQuizAttemptAndSync,
   dbReplaceBellSchedule,
   dbReplyParentMessage,
@@ -4564,6 +4566,120 @@ export async function createConfiguredApp() {
         res.json({ ok: true, honor });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Şərəf lövhəsinə əlavə edilmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.put(
+    '/api/school/honors/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const honorId = req.params.id;
+        if (!isValidId(honorId)) {
+          res.status(400).json({ error: 'Yanlış identifikator.' });
+          return;
+        }
+        const body = req.body as {
+          fullName?: string;
+          className?: string;
+          achievement?: string;
+          metric?: string;
+          category?: string;
+          description?: string;
+          mentorName?: string;
+          competition?: string;
+          year?: string;
+          photoUrl?: string;
+          highlights?: string[];
+        };
+        const fullNameClean = sanitizePlainText(body.fullName, { maxLength: 100 });
+        const achievementClean = sanitizePlainText(body.achievement, { maxLength: 200 });
+        if (!fullNameClean || !achievementClean) {
+          res.status(400).json({ error: 'Şagirdin adı və nailiyyəti boş ola bilməz.' });
+          return;
+        }
+        const descriptionClean = sanitizePlainText(body.description, { maxLength: 800 });
+        const mentorClean = sanitizePlainText(body.mentorName, { maxLength: 100 });
+        const competitionClean = sanitizePlainText(body.competition, { maxLength: 160 });
+        const yearClean = sanitizePlainText(body.year, { maxLength: 20 });
+        const photoUrlClean =
+          typeof body.photoUrl === 'string' &&
+          (body.photoUrl.trim().startsWith('https://') ||
+            body.photoUrl.trim().startsWith('http://') ||
+            body.photoUrl.trim().startsWith('/'))
+            ? body.photoUrl.trim().slice(0, 500)
+            : '';
+        const highlightsClean = Array.isArray(body.highlights)
+          ? body.highlights
+              .map((h) => sanitizePlainText(h, { maxLength: 140 }))
+              .filter(Boolean)
+              .slice(0, 8)
+          : [];
+        const updated = await dbUpdateHonorStudent(honorId, {
+          fullName: fullNameClean,
+          className: sanitizePlainText(body.className, { maxLength: 32 }) || '10A Az',
+          achievement: achievementClean,
+          metric: sanitizePlainText(body.metric, { maxLength: 80 }) || 'Fərqlənmə',
+          category: sanitizePlainText(body.category, { maxLength: 60 }) || 'Akademik Uğur',
+          ...(descriptionClean ? { description: descriptionClean } : {}),
+          ...(mentorClean ? { mentorName: mentorClean } : {}),
+          ...(competitionClean ? { competition: competitionClean } : {}),
+          ...(yearClean ? { year: yearClean } : {}),
+          ...(photoUrlClean ? { photoUrl: photoUrlClean } : {}),
+          ...(highlightsClean.length > 0 ? { highlights: highlightsClean } : {}),
+        });
+        if (!updated) {
+          res.status(404).json({ error: 'Şərəf lövhəsi qeydi tapılmadı.' });
+          return;
+        }
+        await dbInsertAuditLog({
+          id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: getNowDateTimeStr(),
+          actorName: req.schoolUser?.fullName || 'Direktor',
+          actorRole: 'admin',
+          actionType: 'Şərəf Lövhəsi redaktəsi',
+          targetSummary: updated.fullName,
+          details: `"${updated.achievement}" yazısı yeniləndi.`,
+        });
+        res.json({ ok: true, honor: updated });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Şərəf lövhəsi qeydi yenilənmədi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/school/honors/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthRequest, res) => {
+      try {
+        const honorId = req.params.id;
+        if (!isValidId(honorId)) {
+          res.status(400).json({ error: 'Yanlış identifikator.' });
+          return;
+        }
+        const removed = await dbDeleteHonorStudent(honorId);
+        if (!removed) {
+          res.status(404).json({ error: 'Şərəf lövhəsi qeydi tapılmadı.' });
+          return;
+        }
+        await dbInsertAuditLog({
+          id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: getNowDateTimeStr(),
+          actorName: req.schoolUser?.fullName || 'Direktor',
+          actorRole: 'admin',
+          actionType: 'Şərəf Lövhəsindən silmə',
+          targetSummary: removed.fullName,
+          details: `"${removed.achievement}" şərəf lövhəsindən silindi.`,
+        });
+        res.json({ ok: true, deletedId: honorId });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Şərəf lövhəsi qeydi silinmədi.';
         res.status(500).json({ error: message });
       }
     }

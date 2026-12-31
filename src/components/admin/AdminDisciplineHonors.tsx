@@ -1,11 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { Award, CheckCircle2, Search, ShieldAlert, Sparkles, Trophy, UserCheck, X } from 'lucide-react';
+import { Award, CheckCircle2, Pencil, Search, ShieldAlert, Sparkles, Trash2, Trophy, UserCheck, X } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
-import { DisciplinePraiseRecord, DisciplineRecordType } from '../../types/school';
+import { DisciplinePraiseRecord, DisciplineRecordType, HonorsStudent } from '../../types/school';
 import { localizeDisciplineType, localizeHonorCategory, tr } from '../../i18n/localize';
 
 export const AdminDisciplineHonors: React.FC = () => {
-  const { state, addDisciplineRecord, publishDisciplineToHonors, lang } = useSchool();
+  const {
+    state,
+    addDisciplineRecord,
+    publishDisciplineToHonors,
+    updateHonorStudent,
+    deleteHonorStudent,
+    lang,
+  } = useSchool();
   const [subTab, setSubTab] = useState<'records' | 'honors'>('records');
   const [typeFilter, setTypeFilter] = useState<'ALL' | DisciplineRecordType>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -27,6 +34,59 @@ export const AdminDisciplineHonors: React.FC = () => {
   const [honorYear, setHonorYear] = useState('2026–2027');
   const [honorDescription, setHonorDescription] = useState('');
   const [honorHighlights, setHonorHighlights] = useState('');
+
+  // Edit / Delete honor roll entry state
+  const [editingHonor, setEditingHonor] = useState<HonorsStudent | null>(null);
+  const [editFullName, setEditFullName] = useState('');
+  const [editClassName, setEditClassName] = useState('');
+  const [editAchievement, setEditAchievement] = useState('');
+  const [editMetric, setEditMetric] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editYear, setEditYear] = useState('');
+  const [editCompetition, setEditCompetition] = useState('');
+  const [editMentor, setEditMentor] = useState('');
+  const [editPhotoUrl, setEditPhotoUrl] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editHighlights, setEditHighlights] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const openEditHonorModal = (h: HonorsStudent) => {
+    setEditingHonor(h);
+    setEditFullName(h.fullName);
+    setEditClassName(h.className);
+    setEditAchievement(h.achievement);
+    setEditMetric(h.metric);
+    setEditCategory(h.category);
+    setEditYear(h.year || '');
+    setEditCompetition(h.competition || '');
+    setEditMentor(h.mentorName || '');
+    setEditPhotoUrl(h.photoUrl || '');
+    setEditDescription(h.description || '');
+    setEditHighlights((h.highlights || []).join('\n'));
+  };
+
+  const handleConfirmEditHonor = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingHonor || !editFullName.trim() || !editAchievement.trim()) return;
+    const highlights = editHighlights
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    updateHonorStudent(editingHonor.id, {
+      fullName: editFullName.trim(),
+      className: editClassName.trim() || editingHonor.className,
+      achievement: editAchievement.trim(),
+      metric: editMetric.trim() || editingHonor.metric,
+      category: editCategory.trim() || editingHonor.category,
+      year: editYear.trim() || undefined,
+      competition: editCompetition.trim() || undefined,
+      mentorName: editMentor.trim() || undefined,
+      photoUrl: editPhotoUrl.trim() || undefined,
+      description: editDescription.trim() || undefined,
+      highlights: highlights.length > 0 ? highlights : undefined,
+    });
+    setEditingHonor(null);
+  };
 
   const openPublishModal = (rec: DisciplinePraiseRecord, clsName: string) => {
     setPublishTarget({ rec, clsName });
@@ -315,8 +375,8 @@ export const AdminDisciplineHonors: React.FC = () => {
                 key={h.id}
                 className="px-5 py-4 flex flex-col gap-2"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="min-w-0">
                     <div className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                       {h.fullName} · <span className="text-[#7A8296] font-normal text-sm">{h.className}</span>
                     </div>
@@ -324,8 +384,51 @@ export const AdminDisciplineHonors: React.FC = () => {
                       {h.achievement}
                     </div>
                   </div>
-                  <div className="text-xs font-bold text-[#2563EB] dark:text-blue-400 shrink-0">
-                    {localizeHonorCategory(h.category, lang)} · {h.metric}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <span className="text-xs font-bold text-[#2563EB] dark:text-blue-400">
+                      {localizeHonorCategory(h.category, lang)} · {h.metric}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmDeleteId(null);
+                        openEditHonorModal(h);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-900 hover:border-[#5B6CF9] hover:text-[#5B6CF9] text-xs font-semibold text-[#1F2430] dark:text-slate-200 transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>{tr(lang, 'Redaktə', 'Изменить', 'Edit')}</span>
+                    </button>
+                    {confirmDeleteId === h.id ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteHonorStudent(h.id);
+                            setConfirmDeleteId(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors"
+                        >
+                          {tr(lang, 'Silinsin?', 'Удалить?', 'Confirm')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-2 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold text-[#7A8296] dark:text-slate-300"
+                        >
+                          {tr(lang, 'Ləğv et', 'Отмена', 'Cancel')}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(h.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800/50 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{tr(lang, 'Sil', 'Удалить', 'Delete')}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
                 {h.description && (
@@ -492,6 +595,195 @@ export const AdminDisciplineHonors: React.FC = () => {
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{tr(lang, 'Ana səhifədə dərc et', 'Опубликовать на главной', 'Publish')}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {editingHonor && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setEditingHonor(null)}
+        >
+          <form
+            onSubmit={handleConfirmEditHonor}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display font-bold text-lg text-[#1F2430] dark:text-white">
+                  {tr(lang, 'Şərəf lövhəsi yazısını redaktə et', 'Редактировать запись доски почёта', 'Edit honor roll entry')}
+                </h3>
+                <p className="text-xs text-[#7A8296] dark:text-slate-400 mt-0.5">
+                  {editingHonor.fullName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingHonor(null)}
+                className="p-1.5 rounded-lg text-[#7A8296] hover:bg-[#F7F8FC] dark:hover:bg-slate-800"
+                aria-label={tr(lang, 'Bağla', 'Закрыть', 'Close')}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Şagirdin adı soyadı', 'ФИО ученика', 'Student name')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Sinif', 'Класс', 'Class')}
+                </label>
+                <input
+                  type="text"
+                  value={editClassName}
+                  onChange={(e) => setEditClassName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Nailiyyət başlığı', 'Заголовок достижения', 'Achievement title')}
+              </label>
+              <input
+                type="text"
+                required
+                value={editAchievement}
+                onChange={(e) => setEditAchievement(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Nəticə / dərəcə', 'Результат / награда', 'Award / metric')}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editMetric}
+                  onChange={(e) => setEditMetric(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Tədris ili', 'Учебный год', 'Year')}
+                </label>
+                <input
+                  type="text"
+                  value={editYear}
+                  onChange={(e) => setEditYear(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Yarış / tədbir', 'Конкурс / олимпиада', 'Competition / event')}
+                </label>
+                <input
+                  type="text"
+                  value={editCompetition}
+                  onChange={(e) => setEditCompetition(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Rəhbər müəllim', 'Наставник', 'Mentor teacher')}
+                </label>
+                <input
+                  type="text"
+                  value={editMentor}
+                  onChange={(e) => setEditMentor(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Kateqoriya', 'Категория', 'Category')}
+                </label>
+                <input
+                  type="text"
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {tr(lang, 'Şəkil linki (istəyə bağlı)', 'Ссылка на фото', 'Photo URL (optional)')}
+                </label>
+                <input
+                  type="text"
+                  value={editPhotoUrl}
+                  onChange={(e) => setEditPhotoUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Ətraflı məlumat', 'Подробное описание', 'Full description')}
+              </label>
+              <textarea
+                rows={3}
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(lang, 'Əsas göstəricilər (hər sətirdə biri)', 'Ключевые показатели (по одному на строку)', 'Highlights (one per line)')}
+              </label>
+              <textarea
+                rows={2}
+                value={editHighlights}
+                onChange={(e) => setEditHighlights(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingHonor(null)}
+                className="px-4 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 text-xs font-semibold text-[#7A8296] dark:text-slate-300"
+              >
+                {tr(lang, 'Ləğv et', 'Отмена', 'Cancel')}
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-[#5B6CF9] hover:bg-[#4656E8] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Yadda saxla', 'Сохранить', 'Save changes')}</span>
               </button>
             </div>
           </form>

@@ -83,11 +83,13 @@ interface SchoolContextValue {
   currentUser: SchoolUser | null;
   isAuthChecking: boolean;
   theme: 'light' | 'dark';
+  snowEnabled: boolean;
   lang: AppLanguage;
   setLang: (lang: AppLanguage) => void;
   t: (key: TranslationKey) => string;
   toasts: ToastMessage[];
   toggleTheme: () => void;
+  toggleSnow: () => void;
   showToast: (title: string, type?: ToastMessage['type']) => void;
   dismissToast: (id: string) => void;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -307,6 +309,11 @@ interface SchoolContextValue {
       highlights?: string[];
     }
   ) => void;
+  updateHonorStudent: (
+    id: string,
+    payload: Omit<HonorsStudent, 'id'>
+  ) => void;
+  deleteHonorStudent: (id: string) => void;
   createDirectorAppointment: (payload: {
     studentId?: string;
     studentName: string;
@@ -445,6 +452,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // ignore
     }
     return 'light';
+  });
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('thfl147_snow');
+      if (saved === 'off') return false;
+      if (saved === 'on') return true;
+    } catch {
+      // ignore
+    }
+    return true;
   });
   const [lang, setLangState] = useState<AppLanguage>(() => {
     try {
@@ -885,6 +902,18 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const toggleSnow = useCallback(() => {
+    setSnowEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('thfl147_snow', next ? 'on' : 'off');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const login = useCallback(
@@ -2805,6 +2834,68 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [apiRequest, appendLocalAudit, showToast]
   );
 
+  const updateHonorStudent = useCallback(
+    (id: string, payload: Omit<HonorsStudent, 'id'>) => {
+      const updated: HonorsStudent = {
+        id,
+        fullName: payload.fullName.trim(),
+        className: payload.className.trim(),
+        achievement: payload.achievement.trim(),
+        metric: payload.metric.trim(),
+        category: payload.category.trim(),
+        ...(payload.description?.trim() ? { description: payload.description.trim() } : {}),
+        ...(payload.mentorName?.trim() ? { mentorName: payload.mentorName.trim() } : {}),
+        ...(payload.competition?.trim() ? { competition: payload.competition.trim() } : {}),
+        ...(payload.year?.trim() ? { year: payload.year.trim() } : {}),
+        ...(payload.photoUrl?.trim() ? { photoUrl: payload.photoUrl.trim() } : {}),
+        ...(payload.highlights && payload.highlights.length > 0
+          ? { highlights: payload.highlights.map((h) => h.trim()).filter(Boolean) }
+          : {}),
+      };
+      setState((prev) => ({
+        ...prev,
+        honors: prev.honors.map((h) => (h.id === id ? updated : h)),
+        auditLogs: [
+          appendLocalAudit(
+            'Şərəf lövhəsi redaktəsi',
+            updated.fullName,
+            `"${updated.achievement}" yazısı yeniləndi.`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      void apiRequest(`/api/school/honors/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: updated,
+      });
+      showToast('Şərəf lövhəsi yazısı yeniləndi', 'success');
+    },
+    [apiRequest, appendLocalAudit, showToast]
+  );
+
+  const deleteHonorStudent = useCallback(
+    (id: string) => {
+      const target = state.honors.find((h) => h.id === id);
+      setState((prev) => ({
+        ...prev,
+        honors: prev.honors.filter((h) => h.id !== id),
+        auditLogs: [
+          appendLocalAudit(
+            'Şərəf lövhəsindən silmə',
+            target?.fullName || id,
+            `"${target?.achievement || ''}" şərəf lövhəsindən silindi.`
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      void apiRequest(`/api/school/honors/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      showToast('Şərəf lövhəsi yazısı silindi', 'info');
+    },
+    [state.honors, apiRequest, appendLocalAudit, showToast]
+  );
+
   const createDirectorAppointment = useCallback(
     (payload: {
       studentId?: string;
@@ -3787,11 +3878,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       currentUser,
       isAuthChecking,
       theme,
+      snowEnabled,
       lang,
       setLang,
       t,
       toasts,
       toggleTheme,
+      toggleSnow,
       showToast,
       dismissToast,
       login,
@@ -3851,6 +3944,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       archiveStudent,
       addDisciplineRecord,
       publishDisciplineToHonors,
+      updateHonorStudent,
+      deleteHonorStudent,
       createDirectorAppointment,
       updateDirectorAppointment,
       sendUrgentBroadcast,
@@ -3876,11 +3971,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       currentUser,
       isAuthChecking,
       theme,
+      snowEnabled,
       lang,
       setLang,
       t,
       toasts,
       toggleTheme,
+      toggleSnow,
       showToast,
       dismissToast,
       login,
@@ -3940,6 +4037,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       archiveStudent,
       addDisciplineRecord,
       publishDisciplineToHonors,
+      updateHonorStudent,
+      deleteHonorStudent,
       createDirectorAppointment,
       updateDirectorAppointment,
       sendUrgentBroadcast,

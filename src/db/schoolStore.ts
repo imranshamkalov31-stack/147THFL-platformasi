@@ -2721,6 +2721,33 @@ export async function dbPublishDisciplineToHonors(
   persistStore();
 }
 
+export async function dbUpdateHonorStudent(
+  id: string,
+  updates: Omit<HonorsStudent, 'id'>
+): Promise<HonorsStudent | null> {
+  const data = getStore();
+  const idx = data.state.honors.findIndex((h) => h.id === id);
+  if (idx < 0) return null;
+  const updated: HonorsStudent = {
+    id,
+    ...updates,
+  };
+  data.state.honors[idx] = updated;
+  invalidatePublicSnapshotCache();
+  persistStore();
+  return updated;
+}
+
+export async function dbDeleteHonorStudent(id: string): Promise<HonorsStudent | null> {
+  const data = getStore();
+  const idx = data.state.honors.findIndex((h) => h.id === id);
+  if (idx < 0) return null;
+  const [removed] = data.state.honors.splice(idx, 1);
+  invalidatePublicSnapshotCache();
+  persistStore();
+  return removed;
+}
+
 export async function dbInsertDirectorAppointment(appt: DirectorAppointment): Promise<void> {
   const data = getStore();
   data.state.directorAppointments.unshift({ ...appt });
