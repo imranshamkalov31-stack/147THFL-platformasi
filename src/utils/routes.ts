@@ -107,7 +107,6 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
     tasks: 'tapsiriqlar',
     quiz: 'testler',
     library: 'kitabxana',
-    approvalsResources: 'tesdiq-sorgulari',
     homeroom: 'sinif-rehberliyi',
     chat: 'mesajlar',
     security: 'tehlukesizlik',

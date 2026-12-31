@@ -10,7 +10,6 @@ import {
   KeyRound,
   Library,
   MessageSquare,
-  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
@@ -42,11 +41,6 @@ const TeacherAnalyticsDashboard = lazyWithRetry(() =>
 const TeacherScheduleAndSubs = lazyWithRetry(() =>
   import('../teacher/TeacherScheduleAndSubs').then((m) => ({
     default: m.TeacherScheduleAndSubs,
-  }))
-);
-const TeacherApprovalsResources = lazyWithRetry(() =>
-  import('../teacher/TeacherApprovalsResources').then((m) => ({
-    default: m.TeacherApprovalsResources,
   }))
 );
 const LibraryManagementPanel = lazyWithRetry(() =>
@@ -165,25 +159,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       id: 'tasks',
       label: t('tabTeacherTasks'),
       icon: ClipboardPlus,
-      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
+      group: tr(lang, 'Tapşırıqlar və testlər', 'Задания и тесты', 'Tasks & exams'),
     },
     {
       id: 'quiz',
       label: t('tabQuiz'),
       icon: ClipboardCheck,
-      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
+      group: tr(lang, 'Tapşırıqlar və testlər', 'Задания и тесты', 'Tasks & exams'),
     },
     {
       id: 'library',
       label: tr(lang, 'Elektron kitabxana', 'Электронная библиотека', 'Digital library'),
       icon: Library,
-      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
-    },
-    {
-      id: 'approvalsResources',
-      label: tr(lang, 'Təsdiq sorğuları', 'Запросы на одобрение', 'Approval requests'),
-      icon: ShieldCheck,
-      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
+      group: tr(lang, 'Tapşırıqlar və testlər', 'Задания и тесты', 'Tasks & exams'),
     },
     {
       id: 'homeroom',
@@ -210,7 +198,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     'dashboard',
     'diary',
     'mySchedule',
-    'approvalsResources',
     'homeroom',
     'quiz',
     'chat',
@@ -330,12 +317,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       {activeTab === 'mySchedule' && (
         <Suspense fallback={<PanelLoaderFallback />}>
           <TeacherScheduleAndSubs />
-        </Suspense>
-      )}
-
-      {activeTab === 'approvalsResources' && (
-        <Suspense fallback={<PanelLoaderFallback />}>
-          <TeacherApprovalsResources />
         </Suspense>
       )}
 

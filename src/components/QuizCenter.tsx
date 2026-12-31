@@ -69,6 +69,9 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   const [proctorMicOn, setProctorMicOn] = useState(false);
   const [proctorScreenOn, setProctorScreenOn] = useState(false);
   const [proctorUploading, setProctorUploading] = useState(false);
+  const [proctorReconnecting, setProctorReconnecting] = useState(false);
+  const [proctorReconnectError, setProctorReconnectError] = useState('');
+  const [mediaEpoch, setMediaEpoch] = useState(0);
   const [teacherWarning, setTeacherWarning] = useState<{
     fromName: string;
     text: string;
@@ -76,6 +79,8 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   } | null>(null);
 
   const camPreviewRef = useRef<HTMLVideoElement | null>(null);
+  const camElRef = useRef<HTMLVideoElement | null>(null);
+  const screenElRef = useRef<HTMLVideoElement | null>(null);
   const camMicStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -90,6 +95,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
   activeQuizRef.current = activeQuiz;
   const recordDrawRafRef = useRef<number>(0);
   const recordIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [pinGateQuiz, setPinGateQuiz] = useState<OnlineQuiz | null>(null);
   const [pinInput, setPinInput] = useState('');
@@ -199,6 +205,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       }
       recorderRef.current = null;
       recordedChunksRef.current = [];
+      recCanvasRef.current = null;
 
       camMicStreamRef.current?.getTracks().forEach((trck) => trck.stop());
       screenStreamRef.current?.getTracks().forEach((trck) => trck.stop());
@@ -371,17 +378,40 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     camStream.getAudioTracks().forEach((trck) => trck.addEventListener('ended', onMicEnded));
     screenStream.getVideoTracks().forEach((trck) => trck.addEventListener('ended', onScreenEnded));
 
-    const camEl = document.createElement('video');
+    // Fast 1s watchdog so revoked/disconnected camera or screen halts the exam immediately
+    const watchdogTimer = setInterval(() => {
+      const curCam = camMicStreamRef.current;
+      const curScr = screenStreamRef.current;
+      const camLive = Boolean(curCam?.getVideoTracks().some((trck) => trck.readyState === 'live'));
+      const micLive = Boolean(curCam?.getAudioTracks().some((trck) => trck.readyState === 'live'));
+      const scrLive = Boolean(curScr?.getVideoTracks().some((trck) => trck.readyState === 'live'));
+      setProctorCamOn((prev) => {
+        if (prev && !camLive) reportProctorViolation('camera_stopped');
+        return camLive;
+      });
+      setProctorMicOn((prev) => {
+        if (prev && !micLive) reportProctorViolation('mic_stopped');
+        return micLive;
+      });
+      setProctorScreenOn((prev) => {
+        if (prev && !scrLive) reportProctorViolation('screen_stopped');
+        return scrLive;
+      });
+    }, 1000);
+
+    const camEl = camElRef.current || document.createElement('video');
     camEl.muted = true;
     camEl.playsInline = true;
     camEl.srcObject = camStream;
     camEl.play().catch(() => {});
+    camElRef.current = camEl;
 
-    const screenEl = document.createElement('video');
+    const screenEl = screenElRef.current || document.createElement('video');
     screenEl.muted = true;
     screenEl.playsInline = true;
     screenEl.srcObject = screenStream;
     screenEl.play().catch(() => {});
+    screenElRef.current = screenEl;
 
     let audioCtx: AudioContext | null = null;
     let analyser: AnalyserNode | null = null;
@@ -400,19 +430,25 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       // ignore if blocked
     }
 
-    const recCanvas = document.createElement('canvas');
-    recCanvas.width = 1280;
-    recCanvas.height = 720;
+    let recCanvas = recCanvasRef.current;
+    if (!recCanvas) {
+      recCanvas = document.createElement('canvas');
+      recCanvas.width = 1280;
+      recCanvas.height = 720;
+      recCanvasRef.current = recCanvas;
+    }
     const recCtx = recCanvas.getContext('2d');
 
     const drawComposite = () => {
-      if (!recCtx) return;
+      if (!recCtx || !recCanvas) return;
+      const curScrLive = screenStream.getVideoTracks().some((trck) => trck.readyState === 'live');
+      const curCamLive = camStream.getVideoTracks().some((trck) => trck.readyState === 'live');
       recCtx.fillStyle = '#1F2430';
       recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
-      if (screenEl.readyState >= 2) {
+      if (curScrLive && screenEl.readyState >= 2) {
         recCtx.drawImage(screenEl, 0, 0, recCanvas.width, recCanvas.height);
       }
-      if (camEl.readyState >= 2) {
+      if (curCamLive && camEl.readyState >= 2) {
         const pipW = 264;
         const pipH = 148;
         const pipX = recCanvas.width - pipW - 18;
@@ -425,41 +461,42 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     drawComposite();
     recordIntervalRef.current = setInterval(drawComposite, 125);
 
-    try {
-      const canvasStream = recCanvas.captureStream(8);
-      const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
-      camStream.getAudioTracks().forEach((trck) => tracks.push(trck));
-      const combined = new MediaStream(tracks);
-      const preferredCandidates = [
-        'video/webm;codecs=vp8,opus',
-        'video/webm;codecs=vp9,opus',
-        'video/webm',
-        'video/mp4;codecs=avc1,mp4a.40.2',
-        'video/mp4',
-      ];
-      const preferredMime =
-        typeof MediaRecorder.isTypeSupported === 'function'
-          ? preferredCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || ''
-          : '';
-      recorderMimeRef.current = preferredMime || 'video/webm';
-      const recorderOptions: MediaRecorderOptions = preferredMime
-        ? { mimeType: preferredMime, videoBitsPerSecond: 280_000, audioBitsPerSecond: 32_000 }
-        : { videoBitsPerSecond: 280_000, audioBitsPerSecond: 32_000 };
-      let recorder: MediaRecorder;
+    if (!recorderRef.current || recorderRef.current.state === 'inactive') {
       try {
-        recorder = new MediaRecorder(combined, recorderOptions);
+        const canvasStream = recCanvas.captureStream(8);
+        const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
+        camStream.getAudioTracks().forEach((trck) => tracks.push(trck));
+        const combined = new MediaStream(tracks);
+        const preferredCandidates = [
+          'video/webm;codecs=vp8,opus',
+          'video/webm;codecs=vp9,opus',
+          'video/webm',
+          'video/mp4;codecs=avc1,mp4a.40.2',
+          'video/mp4',
+        ];
+        const preferredMime =
+          typeof MediaRecorder.isTypeSupported === 'function'
+            ? preferredCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || ''
+            : '';
+        recorderMimeRef.current = preferredMime || 'video/webm';
+        const recorderOptions: MediaRecorderOptions = preferredMime
+          ? { mimeType: preferredMime, videoBitsPerSecond: 280_000, audioBitsPerSecond: 32_000 }
+          : { videoBitsPerSecond: 280_000, audioBitsPerSecond: 32_000 };
+        let recorder: MediaRecorder;
+        try {
+          recorder = new MediaRecorder(combined, recorderOptions);
+        } catch {
+          recorder = new MediaRecorder(combined);
+        }
+        recorderMimeRef.current = recorder.mimeType || preferredMime || 'video/webm';
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recordedChunksRef.current.push(ev.data);
+        };
+        recorder.start(5000);
+        recorderRef.current = recorder;
       } catch {
-        recorder = new MediaRecorder(combined);
+        // Recording unavailable in browser
       }
-      recorderMimeRef.current = recorder.mimeType || preferredMime || 'video/webm';
-      recordedChunksRef.current = [];
-      recorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) recordedChunksRef.current.push(ev.data);
-      };
-      recorder.start(5000);
-      recorderRef.current = recorder;
-    } catch {
-      // Recording unavailable in browser
     }
 
     const camThumb = document.createElement('canvas');
@@ -603,6 +640,7 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
     return () => {
       clearTimeout(firstFrameTimer);
       clearInterval(frameInterval);
+      clearInterval(watchdogTimer);
       if (recordIntervalRef.current) {
         clearInterval(recordIntervalRef.current);
         recordIntervalRef.current = null;
@@ -613,10 +651,72 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
       screenStream.getVideoTracks().forEach((trck) => trck.removeEventListener('ended', onScreenEnded));
       if (audioCtx) audioCtx.close().catch(() => {});
     };
-  }, [activeQuiz, isProctoringActive, reportProctorViolation, sendWsMessage, subscribeProctoringWs]);
+  }, [activeQuiz, isProctoringActive, mediaEpoch, reportProctorViolation, sendWsMessage, subscribeProctoringWs]);
+
+  const handleReconnectProctorMedia = useCallback(async () => {
+    setProctorReconnecting(true);
+    setProctorReconnectError('');
+    try {
+      const curCamLive = Boolean(
+        camMicStreamRef.current?.getVideoTracks().some((trck) => trck.readyState === 'live')
+      );
+      const curScrLive = Boolean(
+        screenStreamRef.current?.getVideoTracks().some((trck) => trck.readyState === 'live')
+      );
+
+      if (!curCamLive) {
+        const newCamMic = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
+          audio: true,
+        });
+        camMicStreamRef.current?.getTracks().forEach((trck) => trck.stop());
+        camMicStreamRef.current = newCamMic;
+        if (camElRef.current) {
+          camElRef.current.srcObject = newCamMic;
+          camElRef.current.play().catch(() => {});
+        }
+        if (camPreviewRef.current) {
+          camPreviewRef.current.srcObject = newCamMic;
+        }
+        setProctorCamOn(newCamMic.getVideoTracks().some((trck) => trck.readyState === 'live'));
+        setProctorMicOn(newCamMic.getAudioTracks().some((trck) => trck.readyState === 'live'));
+      }
+
+      if (!curScrLive) {
+        const newScreen = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: false,
+        });
+        screenStreamRef.current?.getTracks().forEach((trck) => trck.stop());
+        screenStreamRef.current = newScreen;
+        if (screenElRef.current) {
+          screenElRef.current.srcObject = newScreen;
+          screenElRef.current.play().catch(() => {});
+        }
+        setProctorScreenOn(newScreen.getVideoTracks().some((trck) => trck.readyState === 'live'));
+      }
+
+      setMediaEpoch((e) => e + 1);
+    } catch {
+      setProctorReconnectError(
+        tr(
+          lang,
+          'İcazə verilmədi. Zəhmət olmasa kamera və ekran paylaşımını təsdiqləyin.',
+          'Доступ не предоставлен. Подтвердите доступ к камере и экрану.',
+          'Permission denied. Please allow camera and screen sharing to resume.'
+        )
+      );
+    } finally {
+      setProctorReconnecting(false);
+    }
+  }, [lang]);
 
   const launchExamSession = (quiz: OnlineQuiz, media?: ProctoringMediaBundle) => {
     const useKiosk = isQuizKiosk(quiz);
+    recordedChunksRef.current = [];
+    recCanvasRef.current = null;
+    setProctorReconnectError('');
+    setProctorReconnecting(false);
     if (media) {
       camMicStreamRef.current = media.camMicStream;
       screenStreamRef.current = media.screenStream;
@@ -701,6 +801,9 @@ export const QuizCenter: React.FC<QuizCenterProps> = ({ mode }) => {
         proctorCamOn={proctorCamOn}
         proctorMicOn={proctorMicOn}
         proctorScreenOn={proctorScreenOn}
+        proctorReconnecting={proctorReconnecting}
+        proctorReconnectError={proctorReconnectError}
+        onReconnectProctor={() => void handleReconnectProctorMedia()}
         camPreviewRef={camPreviewRef}
         teacherWarning={teacherWarning}
         setTeacherWarning={setTeacherWarning}
