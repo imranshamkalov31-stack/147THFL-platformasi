@@ -38,13 +38,13 @@ export function PanelLoaderFallback() {
   return React.createElement(
     'div',
     {
-      className:
-        'rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 flex items-center justify-center',
+      className: 'min-h-[55vh] w-full flex items-center justify-center p-8',
     },
     React.createElement('div', {
       role: 'status',
       'aria-label': 'Loading',
-      className: 'w-7 h-7 rounded-full border-2 border-[#ECEEFF] dark:border-[#28324A] border-t-[#5B6CF9] animate-spin',
+      className:
+        'w-9 h-9 rounded-full border-[3px] border-[#DCE1FF] dark:border-[#28324A] border-t-[#5B6CF9] animate-spin',
     })
   );
 }

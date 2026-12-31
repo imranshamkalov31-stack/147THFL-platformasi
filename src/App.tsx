@@ -114,11 +114,11 @@ const AdminCabinet = lazyWithRetry(() =>
 
 const CabinetLoadingFallback: React.FC = () => {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center p-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#EBF0FA] dark:bg-[#0F172A]">
       <div
         role="status"
         aria-label="Loading"
-        className="w-10 h-10 border-3 border-[#ECEEFF] dark:border-[#28324A] border-t-[#5B6CF9] rounded-full animate-spin"
+        className="w-11 h-11 border-[3.5px] border-[#DCE1FF] dark:border-[#28324A] border-t-[#5B6CF9] rounded-full animate-spin"
       />
     </div>
   );

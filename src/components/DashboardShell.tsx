@@ -269,7 +269,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [now, setNow] = useState<Date>(() => new Date());
   const [calOffset, setCalOffset] = useState(0);
   const [selectedDateStr, setSelectedDateStr] = useState<string>(() => formatDateKey(new Date()));
-  const centerScrollRef = useRef<HTMLDivElement | null>(null);
+  const centerScrollRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -688,11 +688,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const primaryNavItem = navItems[0];
 
   return (
-    <div className="academy-shell min-h-screen lg:h-screen lg:overflow-hidden print:h-auto print:overflow-visible bg-[#EBF0FA] text-[#1F2430] dark:bg-[#0F172A] dark:text-[#F8FAFC] p-0 lg:p-3">
-      <div className="mx-auto max-w-[1640px] bg-white dark:bg-[#182032] lg:rounded-[28px] lg:shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] border border-[#EEF0F6]/80 dark:border-[#28324A] flex min-h-screen lg:min-h-0 lg:h-[calc(100vh-1.5rem)] lg:overflow-hidden print:h-auto print:overflow-visible">
+    <div className="academy-shell h-[100dvh] overflow-hidden print:h-auto print:overflow-visible bg-[#EBF0FA] text-[#1F2430] dark:bg-[#0F172A] dark:text-[#F8FAFC] p-0 lg:p-3">
+      <div className="mx-auto max-w-[1640px] bg-white dark:bg-[#182032] lg:rounded-[28px] lg:shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] border border-[#EEF0F6]/80 dark:border-[#28324A] flex h-full overflow-hidden print:h-auto print:overflow-visible">
         {/* LEFT SOFT WHITE SIDEBAR (Always stays visible on desktop) */}
         <aside
-          className={`no-print hidden lg:flex flex-col h-full shrink-0 border-r border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] lg:rounded-l-[28px] transition-all duration-300 ${
+          className={`no-print hidden lg:flex flex-col h-full min-h-0 shrink-0 overflow-hidden border-r border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] lg:rounded-l-[28px] transition-all duration-300 ${
             collapsed ? 'w-[76px]' : 'w-[228px]'
           }`}
         >
@@ -730,7 +730,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </div>
 
           {/* Nav Items */}
-          <nav className="flex-1 min-h-0 px-3 py-3 overflow-y-auto custom-scrollbar space-y-0.5">
+          <nav className="flex-1 min-h-0 px-3 py-3 overflow-y-auto overscroll-contain custom-scrollbar space-y-0.5">
             {navItems.map((item, idx) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -856,13 +856,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </div>
         </aside>
 
-        {/* CENTER WORKSPACE COLUMN (Independently scrollable on desktop) */}
-        <div
-          ref={centerScrollRef}
-          className="flex-1 min-w-0 flex flex-col lg:h-full lg:overflow-y-auto custom-scrollbar print:h-auto print:overflow-visible"
-        >
+        {/* CENTER WORKSPACE COLUMN (Header pinned, only main content scrolls) */}
+        <div className="flex-1 min-w-0 h-full min-h-0 flex flex-col overflow-hidden print:h-auto print:overflow-visible">
           {/* Top Airy Header */}
-          <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-3 sm:py-4 bg-white/95 dark:bg-[#182032]/95 backdrop-blur-sm border-b border-[#EEF0F6] lg:border-b-0 dark:border-[#28324A] shrink-0">
+          <header className="no-print z-30 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-3 sm:py-4 bg-white dark:bg-[#182032] border-b border-[#EEF0F6] lg:border-b-0 dark:border-[#28324A] shrink-0">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 type="button"
@@ -1051,8 +1048,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             </div>
           </header>
 
-          {/* Main Workspace Canvas */}
-          <main className="@container flex-1 min-w-0 px-3 sm:px-6 pb-24 lg:pb-8 pt-2">
+          {/* Main Workspace Canvas (Independently scrollable section pane) */}
+          <main
+            ref={centerScrollRef}
+            className="@container flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain custom-scrollbar px-3 sm:px-6 pb-24 lg:pb-8 pt-2 print:h-auto print:overflow-visible"
+          >
             {/* Compact Mobile/Tablet Live Bell & Seasonal Calendar Quick Strip */}
             <button
               type="button"
@@ -1090,7 +1090,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </div>
 
         {/* RIGHT PROFILE, CALENDAR & PROGRESS-RING RAIL */}
-        <aside className="no-print hidden xl:flex flex-col w-[292px] shrink-0 lg:h-full lg:overflow-y-auto custom-scrollbar border-l border-[#EEF0F6] dark:border-[#28324A] p-4 gap-5 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
+        <aside className="no-print hidden xl:flex flex-col w-[292px] shrink-0 h-full min-h-0 overflow-y-auto overscroll-contain custom-scrollbar border-l border-[#EEF0F6] dark:border-[#28324A] p-4 gap-5 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
           {/* Profile Block */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
