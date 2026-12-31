@@ -135,7 +135,6 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
     teachers: 'muellim-yuku',
     transfers: 'kocurme-arxiv',
     users: 'istifadeciler',
-    discipline: 'seref-lovhesi',
     appeals: 'muraciet-elanlar',
     feedbacks: 'geri-bildirimler',
     cms: 'xeberler-cms',
@@ -151,6 +150,9 @@ export function resolveCabinetTab(role: UserRole, tabParam?: string): string {
   if (!tabParam) return defaultTab;
 
   const clean = tabParam.trim().toLowerCase();
+  if (role === 'admin' && (clean === 'discipline' || clean === 'seref-lovhesi')) {
+    return 'cms';
+  }
   const mapping = ROLE_TAB_SLUGS[role];
 
   // Match by raw tabId (case-insensitive)

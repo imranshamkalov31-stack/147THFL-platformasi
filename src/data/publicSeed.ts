@@ -1,9 +1,9 @@
 import { SchoolRoom, SchoolState } from '../types/school';
 
-export const SCHOOL_EMBLEM_URL = '/src/assets/images/school_emblem_symmetric.svg';
-export const STEM_LAB_IMAGE = '/src/assets/images/stem_robotics_lab_1796849847393.jpg';
-export const OLYMPIAD_IMAGE = '/src/assets/images/olympiad_awards_ceremony_1796849847982.jpg';
-export const LIBRARY_IMAGE = '/src/assets/images/academic_library_study_1796849847914.jpg';
+export const SCHOOL_EMBLEM_URL = '/school_emblem_symmetric.svg';
+export const STEM_LAB_IMAGE = '/src/assets/images/stem_robotics_lab_1796849847393.webp';
+export const OLYMPIAD_IMAGE = '/src/assets/images/olympiad_awards_ceremony_1796849847982.webp';
+export const LIBRARY_IMAGE = '/src/assets/images/academic_library_study_1796849847914.webp';
 
 export const DEFAULT_SCHOOL_ROOMS: SchoolRoom[] = [];
 

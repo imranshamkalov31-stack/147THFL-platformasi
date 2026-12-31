@@ -270,7 +270,7 @@ export const AZ_TRANSLATIONS = {
   tabParentRequests: 'İcazə ərizələri',
   tabAdminUsers: 'İstifadəçilər',
   tabAdminSchedule: 'Sinif, dərs və zəng cədvəli',
-  tabAdminCms: 'Xəbərlər və fəxrlərimiz',
+  tabAdminCms: 'Məzmun idarəetməsi',
   tabAdminChat: 'Mesajlaşma',
 
   // Transcript / PDF Tabel
