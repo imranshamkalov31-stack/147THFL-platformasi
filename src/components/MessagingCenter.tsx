@@ -209,7 +209,7 @@ export const MessagingCenter: React.FC = () => {
                       )}
                     </div>
                     {item.unread > 0 && (
-                      <span className="min-w-[20px] h-5 px-1.5 rounded-md bg-[#2563EB] text-white font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-md bg-[#2563EB] text-white tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                         {item.unread}
                       </span>
                     )}
@@ -274,7 +274,7 @@ export const MessagingCenter: React.FC = () => {
                           )}
                           <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
                         </div>
-                        <div className="flex items-center gap-1 mt-1 text-xs font-mono tabular-nums text-[#7A8296] dark:text-slate-400">
+                        <div className="flex items-center gap-1 mt-1 text-xs tabular-nums text-[#7A8296] dark:text-slate-400">
                           <span>{m.createdAt}</span>
                           {isMine &&
                             (m.readByRecipient ? (

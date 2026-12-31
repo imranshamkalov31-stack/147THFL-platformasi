@@ -37,7 +37,6 @@ const DailyDiaryPanel = lazyWithRetry(() => import('../DailyDiaryPanel').then((m
 import {
   calculateKsqAverage,
   calculateSemesterScore,
-  calculateStudentGPA,
   DAYS_OF_WEEK,
   getBakuBellStatus,
   getGradeColorClasses,
@@ -64,19 +63,19 @@ const ParentGradeRow = React.memo(function ParentGradeRow({
   return (
     <tr>
       <td className="py-3.5 px-5 font-semibold">{localizeSubject(rec.subject, lang)}</td>
-      <td className="py-3.5 px-4 text-right font-mono tabular-nums">
+      <td className="py-3.5 px-4 text-right tabular-nums">
         {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
       </td>
-      <td className="py-3.5 px-4 text-right font-mono tabular-nums">
+      <td className="py-3.5 px-4 text-right tabular-nums">
         {rec.bsq ?? '—'}
       </td>
-      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
+      <td className="py-3.5 px-4 text-right tabular-nums font-bold">
         {sem !== null ? sem.toFixed(1) : '—'}
       </td>
       <td className="py-3.5 px-4 text-center">
         {final5 !== null ? (
           <span
-            className={`w-8 h-8 rounded-lg border font-mono text-sm font-bold inline-flex items-center justify-center ${getGradeColorClasses(
+            className={`w-8 h-8 rounded-lg border text-sm font-bold inline-flex items-center justify-center ${getGradeColorClasses(
               final5
             )}`}
           >
@@ -336,10 +335,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
     });
   }, [myMessages, msgStatusFilter, msgSearch]);
 
-  const childSubstitutions = useMemo(
-    () => state.substitutions.filter((s) => s.classId === activeChild?.classId),
-    [state.substitutions, activeChild]
-  );
+
 
   const handleSubmitMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -364,9 +360,16 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
     setMsgBody('');
   };
 
-  const gpa = calculateStudentGPA(childGrades);
   const unexcused = childAttendance.filter((a) => a.status === 'absent').length;
   const excused = childAttendance.filter((a) => a.status === 'excused').length;
+  const attendancePct =
+    childAttendance.length > 0
+      ? Math.round(
+          (childAttendance.filter((a) => a.status === 'present' || a.status === 'excused').length /
+            childAttendance.length) *
+            100
+        )
+      : 100;
 
   return (
     <DashboardShell
@@ -448,9 +451,9 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             </div>
 
             <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
-              <div className="text-xs text-[#7A8296]">{tr(lang, 'Orta bal (GPA)', 'Средний балл (GPA)', 'Average GPA')}</div>
-              <div className="font-mono tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1">
-                {gpa.toFixed(2)}
+              <div className="text-xs text-[#7A8296]">{tr(lang, 'Davamiyyət faizi', 'Посещаемость', 'Attendance rate')}</div>
+              <div className="tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1">
+                {attendancePct}%
               </div>
               <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
                 {tr(lang, `${childGrades.length} fənn üzrə`, `по ${childGrades.length} предм.`, `across ${childGrades.length} subjects`)}
@@ -459,7 +462,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
             <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
               <div className="text-xs text-[#7A8296]">{tr(lang, 'Aylıq qayıb', 'Пропуски за месяц', 'Monthly absences')}</div>
-              <div className="font-mono tabular-nums text-2xl font-bold mt-1">
+              <div className="tabular-nums text-2xl font-bold mt-1">
                 {unexcused + excused}
               </div>
               <div className="text-xs text-[#7A8296] mt-1">
@@ -469,7 +472,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
 
             <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
               <div className="text-xs text-[#7A8296]">{tr(lang, 'Qarşıdakı imtahanlar', 'Предстоящие экзамены', 'Upcoming exams')}</div>
-              <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
+              <div className="tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
                 {childExams.length}
               </div>
               <div className="text-xs text-[#7A8296] mt-1 truncate">
@@ -491,7 +494,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     className="px-5 py-3 flex items-center justify-between text-sm"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] font-mono tabular-nums text-xs font-bold flex items-center justify-center">
+                      <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] tabular-nums text-xs font-bold flex items-center justify-center">
                         {l.period}
                       </span>
                       <div>
@@ -499,7 +502,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                         <div className="text-xs text-[#7A8296]">{l.teacherName}</div>
                       </div>
                     </div>
-                    <span className="font-mono text-xs text-[#7A8296]">{tr(lang, 'Otaq', 'Каб.', 'Room')} {l.room}</span>
+                    <span className="text-xs text-[#7A8296]">{tr(lang, 'Otaq', 'Каб.', 'Room')} {l.room}</span>
                   </div>
                 ))}
               </div>
@@ -530,13 +533,13 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     >
                       <div>
                         <div className="font-semibold">{localizeSubject(rec.subject, lang)}</div>
-                        <div className="text-xs text-[#7A8296] font-mono tabular-nums mt-0.5">
+                        <div className="text-xs text-[#7A8296] tabular-nums mt-0.5">
                           {tr(lang, 'KSQ', 'КСО', 'KSQ')}: {rec.ksq.join(', ') || '—'} · {tr(lang, 'BSQ', 'БСО', 'BSQ')}: {rec.bsq ?? '—'}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         {grade5 !== null ? (
-                          <span className="font-mono tabular-nums text-xs font-bold text-slate-700 dark:text-slate-200">
+                          <span className="tabular-nums text-xs font-bold text-slate-700 dark:text-slate-200">
                             {tr(lang, 'Yarımillik', 'Полугодие', 'Term')}: {grade5} ({sem?.toFixed(1)})
                           </span>
                         ) : (
@@ -654,7 +657,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     {ex.type} · {localizeSubject(ex.subject, lang)}
                   </div>
                   <div className="font-bold mt-0.5">{ex.title}</div>
-                  <div className="text-xs text-[#7A8296] font-mono mt-1">
+                  <div className="text-xs text-[#7A8296] mt-1">
                     {ex.date} · {ex.time} · {tr(lang, 'Otaq', 'Каб.', 'Room')} {ex.room}
                   </div>
                 </div>
@@ -693,28 +696,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
             {childClass?.name} — {tr(lang, 'Həftəlik dərs cədvəli', 'Недельное расписание уроков', 'Weekly class schedule')}
           </h1>
 
-          {childSubstitutions.length > 0 && (
-            <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-4 space-y-2">
-              <div className="font-display font-bold text-sm text-amber-900 dark:text-amber-200">
-                {tr(lang, 'Övladınızın sinfində müəllim əvəzetmələri', 'Замены учителей в классе вашего ребёнка', "Teacher substitutions in your child's class")}
-              </div>
-              <div className="divide-y divide-amber-200/70 dark:divide-amber-800/60 text-xs">
-                {childSubstitutions.map((sub) => (
-                  <div key={sub.id} className="py-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      <strong className="font-mono">{sub.date}</strong> · {tr(lang, `${sub.period}-ci dərs`, `${sub.period}-й урок`, `Period ${sub.period}`)} ({localizeSubject(sub.subject, lang)})
-                    </span>
-                    <span>
-                      {sub.absentTeacherName} →{' '}
-                      <strong className="text-emerald-700 dark:text-emerald-300">
-                        {sub.substituteTeacherName}
-                      </strong>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+
 
           <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-3 gap-4">
             {DAYS_OF_WEEK.map((day) => {
@@ -741,7 +723,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                           </div>
                           <div className="text-xs text-[#7A8296]">{s.teacherName}</div>
                         </div>
-                        <span className="font-mono text-xs text-[#7A8296]">{tr(lang, 'Otaq', 'Каб.', 'Room')} {s.room}</span>
+                        <span className="text-xs text-[#7A8296]">{tr(lang, 'Otaq', 'Каб.', 'Room')} {s.room}</span>
                       </div>
                     ))}
                   </div>
@@ -818,7 +800,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   type="date"
                   value={absenceDate}
                   onChange={(e) => setAbsenceDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                 />
               </div>
             )}
@@ -900,7 +882,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       <span className="font-bold">
                         {m.studentName} → {m.recipientName}
                       </span>
-                      <span className="font-mono text-[#7A8296]">
+                      <span className="text-[#7A8296]">
                         {m.createdAt} · {localizeStatus(m.status, lang)}
                       </span>
                     </div>
@@ -954,7 +936,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   required
                   value={dirDate}
                   onChange={(e) => setDirDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                 />
               </div>
               <div>
@@ -964,7 +946,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   required
                   value={dirTime}
                   onChange={(e) => setDirTime(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                 />
               </div>
             </div>
@@ -1091,7 +1073,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                   <h2 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                     {tr(lang, 'Valideynin öz şifrəsini dəyişməsi', 'Смена личного пароля родителя', 'Change parent password')}
                   </h2>
-                  <p className="text-xs text-[#7A8296] dark:text-slate-400 font-mono truncate">
+                  <p className="text-xs text-[#7A8296] dark:text-slate-400 truncate">
                     {currentUser?.fullName} · {currentUser?.email}
                   </p>
                 </div>
@@ -1142,7 +1124,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       value={ownNewPwd}
                       onChange={(e) => setOwnNewPwd(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                     />
                   </div>
                 </div>
@@ -1156,7 +1138,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     value={ownConfirmPwd}
                     onChange={(e) => setOwnConfirmPwd(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </div>
@@ -1230,7 +1212,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
                         {activeChild?.fullName}
                       </div>
-                      <div className="text-xs text-[#7A8296] font-mono">
+                      <div className="text-xs text-[#7A8296]">
                         {activeChild?.email} · {childClass?.name || tr(lang, 'Sinif təyin edilməyib', 'Класс не назначен', 'No class assigned')}
                       </div>
                     </div>
@@ -1252,7 +1234,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                       value={childNewPwd}
                       onChange={(e) => setChildNewPwd(e.target.value)}
                       placeholder={tr(lang, 'Məs: Sagird2026!', 'Напр.: Uchenik2026!', 'e.g., Student2026!')}
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                     />
                     <button
                       type="button"
@@ -1274,7 +1256,7 @@ export const ParentCabinet: React.FC<ParentCabinetProps> = ({ onBackHome }) => {
                     value={childConfirmPwd}
                     onChange={(e) => setChildConfirmPwd(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </div>

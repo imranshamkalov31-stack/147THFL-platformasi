@@ -30,7 +30,6 @@ import { lazyWithRetry, PanelLoaderFallback } from '../../utils/lazyWithRetry';
 
 const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
 const QuizCenter = lazyWithRetry(() => import('../QuizCenter').then((m) => ({ default: m.QuizCenter })));
-const DimScoreSimulator = lazyWithRetry(() => import('../DimScoreSimulator').then((m) => ({ default: m.DimScoreSimulator })));
 const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m) => ({ default: m.TranscriptModal })));
 const StudentPortfolioPanel = lazyWithRetry(() => import('../student/StudentPortfolioPanel').then((m) => ({ default: m.StudentPortfolioPanel })));
 const StudentStudyPlanner = lazyWithRetry(() => import('../student/StudentStudyPlanner').then((m) => ({ default: m.StudentStudyPlanner })));
@@ -39,7 +38,6 @@ import {
   calculateKsqAverage,
   calculateRequiredBsq,
   calculateSemesterScore,
-  calculateStudentGPA,
   DAYS_OF_WEEK,
   getBakuBellStatus,
   getDaysRemaining,
@@ -72,22 +70,22 @@ const StudentJournalRow = React.memo(function StudentJournalRow({
       <td className="py-3.5 px-5 font-semibold text-[#1F2430] dark:text-white">
         {localizeSubject(rec.subject, lang)}
       </td>
-      <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-[#7A8296] dark:text-slate-300">
+      <td className="py-3.5 px-4 tabular-nums text-xs text-[#7A8296] dark:text-slate-300">
         {rec.ksq.length > 0 ? rec.ksq.join(' · ') : '—'}
       </td>
-      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium">
+      <td className="py-3.5 px-4 text-right tabular-nums font-medium">
         {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
       </td>
-      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium">
+      <td className="py-3.5 px-4 text-right tabular-nums font-medium">
         {rec.bsq !== null ? rec.bsq : tr(lang, 'Gözlənilir', 'Ожидается', 'Pending')}
       </td>
-      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
+      <td className="py-3.5 px-4 text-right tabular-nums font-bold">
         {semScore !== null ? semScore.toFixed(1) : '—'}
       </td>
       <td className="py-3.5 px-4 text-center">
         {final5 !== null ? (
           <span
-            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border font-mono tabular-nums text-sm font-bold ${getGradeColorClasses(
+            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border tabular-nums text-sm font-bold ${getGradeColorClasses(
               final5
             )}`}
           >
@@ -161,7 +159,6 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
     { id: 'attendance', label: t('tabAttendance'), icon: Clock, group: tr(lang, 'Tədris və akademik', 'Учёба и успеваемость', 'Academics & learning') },
     { id: 'exams', label: t('tabExams'), icon: FileText, group: tr(lang, 'İmtahan və hazırlıq', 'Экзамены и подготовка', 'Exams & prep') },
     { id: 'quiz', label: t('tabQuiz'), icon: Sparkles, group: tr(lang, 'İmtahan və hazırlıq', 'Экзамены и подготовка', 'Exams & prep') },
-    { id: 'dimSimulator', label: t('tabDimSimulator'), icon: Target, group: tr(lang, 'İmtahan və hazırlıq', 'Экзамены и подготовка', 'Exams & prep') },
     { id: 'studyPlanner', label: tr(lang, 'Dərs planlayıcı', 'Планировщик уроков', 'Study planner'), icon: Timer, group: tr(lang, 'İmtahan və hazırlıq', 'Экзамены и подготовка', 'Exams & prep') },
     {
       id: 'homework',
@@ -199,7 +196,11 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
     [state.exams, classId]
   );
 
-  const gpa = useMemo(() => calculateStudentGPA(studentGrades), [studentGrades]);
+  const avgAttendanceRate = useMemo(() => {
+    if (studentAttendance.length === 0) return 100;
+    const ok = studentAttendance.filter((a) => a.status === 'present' || a.status === 'excused').length;
+    return Math.round((ok / studentAttendance.length) * 100);
+  }, [studentAttendance]);
 
   const absencesCount = useMemo(
     () => studentAttendance.filter((a) => a.status !== 'present').length,
@@ -324,10 +325,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
     });
   }, [classHomeworks, hwStatusFilter, hwSearch, studentId, lang]);
 
-  const classSubstitutions = useMemo(
-    () => state.substitutions.filter((s) => s.classId === classId),
-    [state.substitutions, classId]
-  );
+
 
   return (
     <DashboardShell
@@ -378,13 +376,13 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
               <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
-                {tr(lang, 'Ümumi orta bal (GPA)', 'Средний балл (GPA)', 'Overall GPA')}
+                {tr(lang, 'Davamiyyət faizi', 'Посещаемость', 'Attendance rate')}
               </div>
-              <div className="font-mono tabular-nums text-3xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1.5">
-                {gpa > 0 ? gpa.toFixed(2) : '—'}
+              <div className="tabular-nums text-3xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1.5">
+                {avgAttendanceRate}%
               </div>
               <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-medium">
-                {tr(lang, '5 ballıq şkala üzrə', 'По 5-балльной шкале', 'On a 5-point scale')}
+                {studentGrades.length} {tr(lang, 'fənn üzrə aktiv jurnal', 'активных предметов', 'active subjects')}
               </div>
             </div>
 
@@ -392,7 +390,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
                 {tr(lang, 'Bu aykı qayıb sayı', 'Пропуски за месяц', 'Absences this month')}
               </div>
-              <div className="font-mono tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-1.5">
+              <div className="tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-1.5">
                 {absencesCount}
               </div>
               <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
@@ -405,7 +403,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400">
                 {tr(lang, 'Ən yaxın KSQ / BSQ imtahanı', 'Ближайший экзамен МСО / БСО', 'Nearest KSQ / BSQ exam')}
               </div>
-              <div className="font-mono tabular-nums text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1.5">
+              <div className="tabular-nums text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1.5">
                 {nearestExamDays !== null
                   ? `${nearestExamDays} ${tr(lang, 'gün', 'дн.', 'days')}`
                   : tr(lang, 'Yoxdur', 'Нет', 'None')}
@@ -446,7 +444,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span
-                          className={`w-7 h-7 rounded-lg font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0 ${
+                          className={`w-7 h-7 rounded-lg tabular-nums text-xs font-bold flex items-center justify-center shrink-0 ${
                             isCurrent
                               ? 'bg-[#2563EB] text-white'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -468,7 +466,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           </div>
                         </div>
                       </div>
-                      <div className="text-right font-mono tabular-nums text-xs text-[#7A8296] dark:text-slate-400 shrink-0">
+                      <div className="text-right tabular-nums text-xs text-[#7A8296] dark:text-slate-400 shrink-0">
                         <div>{bell ? `${bell.start}` : ''}</div>
                         <div>{tr(lang, 'Otaq', 'Каб.', 'Room')} {lesson.room}</div>
                       </div>
@@ -521,7 +519,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                         <span className="font-medium text-[#1F2430] dark:text-slate-200">
                           {localizeSubject(rec.subject, lang)}
                         </span>
-                        <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
+                        <span className="tabular-nums font-semibold text-slate-700 dark:text-slate-300">
                           {sem.toFixed(1)} {tr(lang, 'bal', 'б.', 'pts')} · {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {grade5}
                         </span>
                       </div>
@@ -563,27 +561,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
             </p>
           </div>
 
-          {classSubstitutions.length > 0 && (
-            <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-4 space-y-2">
-              <div className="font-display font-bold text-sm text-amber-900 dark:text-amber-200">
-                {tr(lang, 'Sinifiniz üzrə müəllim əvəzetmələri', 'Замены учителей в вашем классе', 'Teacher substitutions for your class')}
-              </div>
-              <div className="divide-y divide-amber-200/70 dark:divide-amber-800/60 text-xs">
-                {classSubstitutions.map((sub) => (
-                  <div key={sub.id} className="py-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      <strong className="font-mono">{sub.date}</strong> · {sub.period}
-                      {tr(lang, '-ci dərs', '-й урок', 'th period')} ({localizeSubject(sub.subject, lang)})
-                    </span>
-                    <span>
-                      {sub.absentTeacherName} →{' '}
-                      <strong className="text-emerald-700 dark:text-emerald-300">{sub.substituteTeacherName}</strong>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+
 
           <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-3 gap-4">
             {DAYS_OF_WEEK.map((day) => {
@@ -607,7 +585,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                           className="px-5 py-3 flex items-center justify-between gap-3"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
+                            <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                               {slot.period}
                             </span>
                             <div className="min-w-0">
@@ -619,7 +597,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                               </div>
                             </div>
                           </div>
-                          <div className="text-right font-mono tabular-nums text-xs text-[#7A8296] shrink-0">
+                          <div className="text-right tabular-nums text-xs text-[#7A8296] shrink-0">
                             <div>{tr(lang, 'Otaq', 'Каб.', 'Room')} {slot.room}</div>
                             <div>{bell ? `${bell.start}–${bell.end}` : ''}</div>
                           </div>
@@ -747,7 +725,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       value={inp.val}
                       onChange={(e) => inp.set(e.target.value)}
                       placeholder="0–100"
-                      className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
                   </div>
                 ))}
@@ -758,7 +736,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                   <span className="text-[#7A8296] dark:text-slate-300">
                     {tr(lang, 'Hesablanan yarımillik bal:', 'Расчётный полугодовой балл:', 'Calculated semester score:')}
                   </span>
-                  <span className="font-mono tabular-nums font-bold text-lg text-[#1F2430] dark:text-white">
+                  <span className="tabular-nums font-bold text-lg text-[#1F2430] dark:text-white">
                     {calcSemester !== null ? `${calcSemester.toFixed(1)} / 100` : '—'}
                     {calcFinalGrade !== null && ` (${tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} ${calcFinalGrade})`}
                   </span>
@@ -770,7 +748,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       5 (81+ {tr(lang, 'bal', 'б.', 'pts')})
                     </strong>{' '}
                     {tr(lang, 'üçün lazım olan min. BSQ:', '— мин. балл БСО:', 'min. BSQ needed:')}{' '}
-                    <span className="font-mono tabular-nums font-bold">
+                    <span className="tabular-nums font-bold">
                       {neededFor5 === null
                         ? '—'
                         : neededFor5 > 100
@@ -786,7 +764,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       4 (61+ {tr(lang, 'bal', 'б.', 'pts')})
                     </strong>{' '}
                     {tr(lang, 'üçün lazım olan min. BSQ:', '— мин. балл БСО:', 'min. BSQ needed:')}{' '}
-                    <span className="font-mono tabular-nums font-bold">
+                    <span className="tabular-nums font-bold">
                       {neededFor4 === null
                         ? '—'
                         : neededFor4 > 100
@@ -825,7 +803,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <div className="text-xs text-[#7A8296]">
                 {tr(lang, 'İştirak edilib', 'Присутствовал', 'Present')}
               </div>
-              <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+              <div className="tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                 {presentCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
               </div>
             </div>
@@ -833,7 +811,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <div className="text-xs text-[#7A8296]">
                 {tr(lang, 'Üzrsüz qayıb', 'Неуваж. пропуск', 'Unexcused absence')}
               </div>
-              <div className="font-mono tabular-nums text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
+              <div className="tabular-nums text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
                 {unexcusedCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
               </div>
             </div>
@@ -841,7 +819,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
               <div className="text-xs text-[#7A8296]">
                 {tr(lang, 'Üzrlü qayıb', 'Уваж. пропуск', 'Excused absence')}
               </div>
-              <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
+              <div className="tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
                 {excusedCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
               </div>
             </div>
@@ -905,7 +883,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                         <div className="font-semibold text-sm">
                           {localizeSubject(att.subject, lang)} · {att.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                         </div>
-                        <div className="text-xs text-[#7A8296] font-mono tabular-nums mt-0.5">
+                        <div className="text-xs text-[#7A8296] tabular-nums mt-0.5">
                           {att.date}
                           {att.reason ? ` · ${tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} ${att.reason}` : ''}
                         </div>
@@ -979,7 +957,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       <span className="font-semibold text-[#2563EB] dark:text-blue-400">
                         {ex.type} · {localizeSubject(ex.subject, lang)}
                       </span>
-                      <span className="font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
+                      <span className="tabular-nums font-bold text-amber-600 dark:text-amber-400">
                         {daysLeft} {tr(lang, 'gün qalıb', 'дн. осталось', 'days left')}
                       </span>
                     </div>
@@ -990,7 +968,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                       {tr(lang, 'Mövzular:', 'Темы:', 'Topics:')} {ex.topics}
                     </p>
                   </div>
-                  <div className="pt-3 border-t border-slate-100 dark:border-[#28324A] flex items-center justify-between text-xs font-mono tabular-nums text-[#7A8296]">
+                  <div className="pt-3 border-t border-slate-100 dark:border-[#28324A] flex items-center justify-between text-xs tabular-nums text-[#7A8296]">
                     <span>
                       {ex.date} · {ex.time}
                     </span>
@@ -1064,7 +1042,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                         <span aria-hidden="true">·</span>
                         <span>{hw.teacherName}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">
+                        <span className="tabular-nums">
                           {tr(lang, 'Son təhvil:', 'Сдать до:', 'Due:')} {hw.dueDate}
                         </span>
                         {hw.requiresFileSubmission && (
@@ -1144,7 +1122,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                               >
                                 <Download className="w-3.5 h-3.5" />
                                 <span className="truncate max-w-[200px]">{submission.fileName}</span>
-                                <span className="text-xs font-mono text-[#7A8296] dark:text-slate-400">
+                                <span className="text-xs text-[#7A8296] dark:text-slate-400">
                                   (
                                   {submission.sizeBytes >= 1024 * 1024
                                     ? `${(submission.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
@@ -1152,14 +1130,14 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                                   )
                                 </span>
                               </button>
-                              <span className="text-xs font-mono text-[#7A8296] dark:text-slate-400">
+                              <span className="text-xs text-[#7A8296] dark:text-slate-400">
                                 {submission.submittedAt}
                               </span>
                             </div>
 
                             <div className="flex items-center gap-2">
                               {submission.grade !== null && submission.grade !== undefined && (
-                                <span className="px-2.5 py-1 rounded-lg bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300 font-mono font-bold text-xs">
+                                <span className="px-2.5 py-1 rounded-lg bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300 font-bold text-xs">
                                   {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {submission.grade}/100
                                 </span>
                               )}
@@ -1327,7 +1305,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                     <span aria-hidden="true">·</span>
                     <span>{localizeLibraryType(item.type, lang)}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">{item.pagesOrDuration}</span>
+                    <span className="tabular-nums">{item.pagesOrDuration}</span>
                   </div>
                   <h3 className="font-display font-bold text-lg">{item.title}</h3>
                   <p className="text-sm text-[#7A8296] dark:text-slate-400 mt-1.5">
@@ -1421,7 +1399,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
                 <h3 className="font-display text-xl font-bold">
                   {selectedLibraryItem.title}
                 </h3>
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 p-4 text-sm whitespace-pre-line leading-relaxed font-mono text-slate-700 dark:text-slate-200">
+                <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 p-4 text-sm whitespace-pre-line leading-relaxed text-slate-700 dark:text-slate-200">
                   {selectedLibraryItem.contentPreview}
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#28324A]">
@@ -1482,8 +1460,7 @@ export const StudentCabinet: React.FC<StudentCabinetProps> = ({ onBackHome }) =>
       )}
 
       <Suspense fallback={<PanelLoaderFallback />}>
-        {/* DİM BAL SİMULYATORU */}
-        {activeTab === 'dimSimulator' && <DimScoreSimulator />}
+
 
         {/* ŞƏXSİ DƏRS PLANLAYICI */}
         {activeTab === 'studyPlanner' && <StudentStudyPlanner />}

@@ -119,13 +119,13 @@ export const AdminFeedbackPanel: React.FC = () => {
 
         <div className="flex items-center gap-2 text-xs font-semibold">
           <div className="px-3 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] text-slate-700 dark:text-slate-200">
-            {t('feedbackTotalLabel')}: <span className="font-mono">{feedbacks.length}</span>
+            {t('feedbackTotalLabel')}: <span className="">{feedbacks.length}</span>
           </div>
           <div className="px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
-            {t('feedbackStatusNew')}: <span className="font-mono">{newCount}</span>
+            {t('feedbackStatusNew')}: <span className="">{newCount}</span>
           </div>
           <div className="px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
-            {t('feedbackStatusReviewed')}: <span className="font-mono">{reviewedCount}</span>
+            {t('feedbackStatusReviewed')}: <span className="">{reviewedCount}</span>
           </div>
         </div>
       </div>
@@ -205,7 +205,7 @@ export const AdminFeedbackPanel: React.FC = () => {
                       >
                         {isNew ? t('feedbackStatusNew') : t('feedbackStatusReviewed')}
                       </span>
-                      <span className="text-xs font-mono text-[#7A8296] dark:text-slate-400">
+                      <span className="text-xs text-[#7A8296] dark:text-slate-400">
                         {item.createdAt}
                       </span>
                     </div>
@@ -218,7 +218,7 @@ export const AdminFeedbackPanel: React.FC = () => {
                         {getRoleLabel(item.senderRole)}
                       </span>
                       {item.senderClass && (
-                        <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[#5B6CF9] dark:text-blue-300 text-xs font-mono">
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[#5B6CF9] dark:text-blue-300 text-xs">
                           {item.senderClass}
                         </span>
                       )}

@@ -79,25 +79,25 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
       <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-4">
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'İştirak edilib', 'Присутствовал', 'Attended')}</div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {presentCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
           </div>
         </div>
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Üzrlü qayıb', 'По уважит. причине', 'Excused absence')}</div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {excusedCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
           </div>
         </div>
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Üzrsüz qayıb', 'Без уважит. причины', 'Unexcused absence')}</div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
             {absentCount} {tr(lang, 'dərs', 'ур.', 'lessons')}
           </div>
         </div>
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Ümumi davamiyyət', 'Общая посещаемость', 'Overall attendance')}</div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1">
             {ratePct}%
           </div>
         </div>
@@ -151,7 +151,7 @@ export const ParentAttendanceDetail: React.FC<ParentAttendanceDetailProps> = ({
                     <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
                       {localizeSubject(att.subject, lang)} · {att.period}{tr(lang, '-ci dərs', '-й урок', 'th period')}
                     </div>
-                    <div className="text-xs text-[#7A8296] dark:text-slate-400 font-mono tabular-nums mt-0.5">
+                    <div className="text-xs text-[#7A8296] dark:text-slate-400 tabular-nums mt-0.5">
                       {att.date}
                       {att.reason ? ` · ${tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} ${att.reason}` : ''}
                     </div>

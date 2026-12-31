@@ -227,7 +227,7 @@ const ProgressRing: React.FC<{
         />
       </svg>
       <span
-        className={`absolute text-[10px] font-bold font-mono tabular-nums ${
+        className={`absolute text-[10px] font-bold tabular-nums ${
           inverted ? 'text-white' : 'text-[#1F2430] dark:text-white'
         }`}
       >
@@ -477,18 +477,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         }
       });
     }
-    if (currentUser?.role === 'admin' || currentUser?.role === 'teacher') {
-      state.substitutions.forEach((s) => {
-        if (
-          currentUser.role === 'admin' ||
-          s.absentTeacherId === currentUser.id ||
-          s.substituteTeacherId === currentUser.id ||
-          inClass(s.classId)
-        ) {
-          mark(s.date, 'activity');
-        }
-      });
-    }
+
 
     return dots;
   }, [state, currentUser, userScope, userNotifications]);
@@ -619,17 +608,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           )
         : [];
 
-    const substitutions =
-      currentUser?.role === 'admin' || currentUser?.role === 'teacher'
-        ? state.substitutions.filter(
-            (s) =>
-              s.date === selectedDateStr &&
-              (currentUser.role === 'admin' ||
-                s.absentTeacherId === currentUser.id ||
-                s.substituteTeacherId === currentUser.id ||
-                inClass(s.classId))
-          )
-        : [];
+
 
     const news = state.news.filter((n) => n.date === selectedDateStr);
     const notifications = userNotifications.filter((n) => n.date === selectedDateStr);
@@ -654,7 +633,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       attendance.length +
       discipline.length +
       appointments.length +
-      substitutions.length +
       news.length +
       notifications.length;
 
@@ -669,7 +647,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       attendance,
       discipline,
       appointments,
-      substitutions,
       news,
       notifications,
       lessons,
@@ -1046,7 +1023,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                                 <span className="text-sm font-semibold text-[#1F2430] dark:text-white">
                                   {n.title}
                                 </span>
-                                <span className="text-[11px] text-[#7A8296] dark:text-slate-400 font-mono shrink-0">
+                                <span className="text-[11px] text-[#7A8296] dark:text-slate-400 shrink-0">
                                   {n.date}
                                 </span>
                               </div>
@@ -1088,14 +1065,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 </span>
                 <div className="min-w-0">
                   <div className="text-xs font-bold truncate">{bellStatus.headline}</div>
-                  <div className="text-[11px] text-white/85 font-mono tabular-nums truncate">
+                  <div className="text-[11px] text-white/85 tabular-nums truncate">
                     {bellStatus.bakuTimeFormatted} · {selectedDayDetails.dateFormatted} · {selectedDayDetails.season.label}
                   </div>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1 rounded-xl bg-white/20 px-2.5 py-1.5 text-[11px] font-bold shrink-0">
                 {selectedDayDetails.totalEvents > 0 && (
-                  <span className="font-mono">{selectedDayDetails.totalEvents}</span>
+                  <span className="">{selectedDayDetails.totalEvents}</span>
                 )}
                 <ChevronRight className="w-3.5 h-3.5" />
               </span>
@@ -1344,7 +1321,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                         <FileText className="w-3 h-3 shrink-0" />
                         {ex.type}: {localizeSubject(ex.subject, lang)}
                       </span>
-                      <span className="font-mono text-[10px] shrink-0">{ex.time}</span>
+                      <span className="text-[10px] shrink-0">{ex.time}</span>
                     </div>
                     <div className="text-[#636B82] dark:text-slate-300 truncate mt-0.5">
                       {ex.title} {classNameMap.get(ex.classId) ? `· ${classNameMap.get(ex.classId)}` : ''} · {ex.room}
@@ -1450,7 +1427,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   >
                     <div className="flex items-center justify-between gap-1 font-bold text-[#1F2430] dark:text-white">
                       <span className="truncate">{tr(lang, 'Görüş', 'Встреча', 'Meeting')}: {ap.topic}</span>
-                      <span className="font-mono text-[10px] text-[#5B6CF9] shrink-0">{ap.preferredTime}</span>
+                      <span className="text-[10px] text-[#5B6CF9] shrink-0">{ap.preferredTime}</span>
                     </div>
                     <div className="text-[10px] text-[#7A8296] dark:text-slate-400 truncate">
                       {ap.parentName} · {ap.status}
@@ -1458,20 +1435,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   </div>
                 ))}
 
-                {/* Substitutions */}
-                {selectedDayDetails.substitutions.map((s) => (
-                  <div
-                    key={s.id}
-                    className="rounded-xl border border-amber-200/80 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-950/20 px-2.5 py-1.5 text-[11px]"
-                  >
-                    <div className="font-bold text-amber-800 dark:text-amber-300 truncate">
-                      {tr(lang, 'Əvəzləmə', 'Замена', 'Sub')}: {localizeSubject(s.subject, lang)} ({s.period}. {tr(lang, 'dərs', 'урок', 'per.')})
-                    </div>
-                    <div className="text-[10px] text-[#636B82] dark:text-slate-300 truncate">
-                      {s.substituteTeacherName} · {classNameMap.get(s.classId) || ''}
-                    </div>
-                  </div>
-                ))}
+
 
                 {/* News & Notifications */}
                 {selectedDayDetails.news.map((n) => (
@@ -1509,7 +1473,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                         className="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg bg-white/80 dark:bg-[#182032]/80"
                       >
                         <span className="truncate font-medium text-[#1F2430] dark:text-slate-200">
-                          <span className="font-mono text-[#5B6CF9] mr-1">{slot.period}.</span>
+                          <span className="text-[#5B6CF9] mr-1">{slot.period}.</span>
                           {localizeSubject(slot.subject, lang)}
                         </span>
                         <span className="text-[10px] text-[#7A8296] dark:text-slate-400 shrink-0">
@@ -1545,7 +1509,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 <div className="text-[13px] font-bold truncate">
                   {bellStatus.headline}
                 </div>
-                <div className="text-[11px] text-white/80 font-mono tabular-nums mt-0.5 truncate">
+                <div className="text-[11px] text-white/80 tabular-nums mt-0.5 truncate">
                   {bellStatus.bakuTimeFormatted} · {bellStatus.remainingFormatted}
                 </div>
               </div>
@@ -1788,7 +1752,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 <ProgressRing percent={bellStatus.progressPercent} inverted />
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] font-bold truncate">{bellStatus.headline}</div>
-                  <div className="text-[11px] text-white/85 font-mono tabular-nums mt-0.5 truncate">
+                  <div className="text-[11px] text-white/85 tabular-nums mt-0.5 truncate">
                     {bellStatus.bakuTimeFormatted} · {bellStatus.remainingFormatted}
                   </div>
                 </div>
@@ -1964,7 +1928,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     >
                       <div className="flex items-center justify-between gap-1 font-bold text-rose-700 dark:text-rose-300">
                         <span className="truncate">{ex.type}: {localizeSubject(ex.subject, lang)}</span>
-                        <span className="font-mono text-[10px] shrink-0">{ex.time}</span>
+                        <span className="text-[10px] shrink-0">{ex.time}</span>
                       </div>
                       <div className="text-[#636B82] dark:text-slate-300 truncate mt-0.5">
                         {ex.title} {classNameMap.get(ex.classId) ? `· ${classNameMap.get(ex.classId)}` : ''} · {ex.room}
@@ -2053,26 +2017,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     >
                       <div className="flex items-center justify-between gap-1 font-bold text-[#1F2430] dark:text-white">
                         <span className="truncate">{tr(lang, 'Görüş', 'Встреча', 'Meeting')}: {ap.topic}</span>
-                        <span className="font-mono text-[10px] text-[#5B6CF9] shrink-0">{ap.preferredTime}</span>
+                        <span className="text-[10px] text-[#5B6CF9] shrink-0">{ap.preferredTime}</span>
                       </div>
                       <div className="text-[10px] text-[#7A8296] dark:text-slate-400 truncate">
                         {ap.parentName} · {ap.status}
                       </div>
                     </div>
                   ))}
-                  {selectedDayDetails.substitutions.map((s) => (
-                    <div
-                      key={s.id}
-                      className="rounded-xl border border-amber-200/80 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-950/20 px-2.5 py-1.5 text-[11px]"
-                    >
-                      <div className="font-bold text-amber-800 dark:text-amber-300 truncate">
-                        {tr(lang, 'Əvəzləmə', 'Замена', 'Sub')}: {localizeSubject(s.subject, lang)} ({s.period}.)
-                      </div>
-                      <div className="text-[10px] text-[#636B82] dark:text-slate-300 truncate">
-                        {s.substituteTeacherName} · {classNameMap.get(s.classId) || ''}
-                      </div>
-                    </div>
-                  ))}
+
                   {selectedDayDetails.news.map((n) => (
                     <div
                       key={n.id}
@@ -2094,7 +2046,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                           className="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg bg-white/80 dark:bg-[#182032]/80"
                         >
                           <span className="truncate font-medium text-[#1F2430] dark:text-slate-200">
-                            <span className="font-mono text-[#5B6CF9] mr-1">{slot.period}.</span>
+                            <span className="text-[#5B6CF9] mr-1">{slot.period}.</span>
                             {localizeSubject(slot.subject, lang)}
                           </span>
                           <span className="text-[10px] text-[#7A8296] dark:text-slate-400 shrink-0">

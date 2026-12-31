@@ -101,7 +101,7 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
 
           {/* Top overlay status */}
           <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-xs font-mono font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-xs font-bold">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   s.recordingActive ? 'bg-rose-500 animate-pulse' : 'bg-emerald-400'
@@ -132,7 +132,7 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
                 {s.className} · {localizeSubject(s.subject, lang)} · {s.assessmentType}
               </div>
             </div>
-            <div className="text-xs font-mono tabular-nums font-bold text-[#2563EB] shrink-0">
+            <div className="text-xs tabular-nums font-bold text-[#2563EB] shrink-0">
               {Math.min(s.totalQuestions, s.questionIndex + 1)}/{s.totalQuestions}
             </div>
           </div>
@@ -156,7 +156,7 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
                 style={{ width: `${s.micOn ? s.audioLevel : 0}%` }}
               />
             </div>
-            <span className="text-xs font-mono tabular-nums text-[#7A8296] dark:text-slate-300 w-9 text-right">
+            <span className="text-xs tabular-nums text-[#7A8296] dark:text-slate-300 w-9 text-right">
               {s.micOn ? s.audioLevel : 0}%
             </span>
           </div>
@@ -174,7 +174,7 @@ const ProctorStudentCard = React.memo<ProctorStudentCardProps>(
                 <MonitorOff className="w-3.5 h-3.5 text-rose-600" />
               )}
               <span
-                className={`font-mono tabular-nums font-bold ${
+                className={`tabular-nums font-bold ${
                   s.tabSwitchCount > 0 || s.violations.length > 0
                     ? 'text-rose-600 dark:text-rose-400'
                     : 'text-[#7A8296]'
@@ -386,14 +386,14 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono tabular-nums font-bold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs tabular-nums font-bold">
             <Users className="w-3.5 h-3.5 text-[#2563EB]" />
             <span>
               {allSessions.length} {tr(lang, 'aktiv', 'актив.', 'active')}
             </span>
           </div>
           {flaggedCount > 0 && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-mono tabular-nums font-bold">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs tabular-nums font-bold">
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>
                 {flaggedCount} {tr(lang, 'diqqət', 'риск', 'flagged')}
@@ -480,7 +480,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
               >
                 <span className="font-bold">{a.studentName}:</span>{' '}
                 {violationLabel(a.event.type, lang)}{' '}
-                <span className="font-mono text-[#7A8296] dark:text-slate-400">({a.event.timestamp.slice(11)})</span>
+                <span className="text-[#7A8296] dark:text-slate-400">({a.event.timestamp.slice(11)})</span>
               </div>
             ))}
           </div>
@@ -662,7 +662,7 @@ export const ProctoringLiveMonitor: React.FC<ProctoringLiveMonitorProps> = ({
                         {violationLabel(v.type, lang)}
                         {v.detail ? ` — ${v.detail}` : ''}
                       </span>
-                      <span className="font-mono text-xs text-[#7A8296] dark:text-slate-300 shrink-0">
+                      <span className="text-xs text-[#7A8296] dark:text-slate-300 shrink-0">
                         {v.timestamp}
                       </span>
                     </div>

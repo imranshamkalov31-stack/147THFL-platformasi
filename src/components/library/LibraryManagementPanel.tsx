@@ -349,7 +349,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
+          <div className="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">
             {tr(lang, 'Cəmi material', 'Всего материалов', 'Total items')}:{' '}
             <span className="text-[#2563EB]">{state.library.length}</span>
           </div>
@@ -398,7 +398,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 <span className="font-semibold text-[#1F2430] dark:text-white">
                   {localizeSubject(currentUser?.subject || 'Təyin edilməyib', lang)}
                 </span>
-                <span className="text-xs font-mono text-[#7A8296] dark:text-slate-300 bg-white dark:bg-[#1E273B] px-2 py-0.5 rounded border border-[#E8ECF5] dark:border-slate-700">
+                <span className="text-xs text-[#7A8296] dark:text-slate-300 bg-white dark:bg-[#1E273B] px-2 py-0.5 rounded border border-[#E8ECF5] dark:border-slate-700">
                   {tr(lang, 'Öz fənniniz', 'Ваш предмет', 'Your subject')}
                 </span>
               </div>
@@ -490,7 +490,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                     <div className="font-semibold text-[#1F2430] dark:text-white truncate">
                       {attachedFile.fileName}
                     </div>
-                    <div className="text-xs font-mono text-[#7A8296] dark:text-slate-300">
+                    <div className="text-xs text-[#7A8296] dark:text-slate-300">
                       {attachedFile.sizeBytes >= 1024 * 1024
                         ? `${(attachedFile.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
                         : `${Math.max(1, Math.round(attachedFile.sizeBytes / 1024))} KB`}{' '}
@@ -554,7 +554,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 value={externalUrl}
                 onChange={(e) => setExternalUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
           </div>
@@ -593,7 +593,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
                 'Формулы, правила или важные пункты для чтения на экране...',
                 'Formulas, key rules or study notes displayed on screen...'
               )}
-              className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
@@ -701,7 +701,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
 
                       <div className="flex items-center gap-1.5">
                         {item.pagesOrDuration && (
-                          <span className="font-mono tabular-nums text-xs text-slate-400 bg-white dark:bg-[#1E273B] px-2 py-0.5 rounded border border-[#E8ECF5] dark:border-[#28324A]">
+                          <span className="tabular-nums text-xs text-slate-400 bg-white dark:bg-[#1E273B] px-2 py-0.5 rounded border border-[#E8ECF5] dark:border-[#28324A]">
                             {item.pagesOrDuration}
                           </span>
                         )}
@@ -836,7 +836,7 @@ export const LibraryManagementPanel: React.FC<LibraryManagementPanelProps> = ({ 
               </div>
             )}
 
-            <div className="rounded-lg bg-slate-100 dark:bg-slate-800/80 p-4 text-sm font-mono whitespace-pre-line leading-relaxed text-slate-800 dark:text-slate-200 max-h-60 overflow-y-auto">
+            <div className="rounded-lg bg-slate-100 dark:bg-slate-800/80 p-4 text-sm whitespace-pre-line leading-relaxed text-slate-800 dark:text-slate-200 max-h-60 overflow-y-auto">
               {previewItem.contentPreview || previewItem.summary || tr(lang, 'Ətraflı mətn qeyd edilməyib.', 'Подробный текст не указан.', 'No detailed text provided.')}
             </div>
 

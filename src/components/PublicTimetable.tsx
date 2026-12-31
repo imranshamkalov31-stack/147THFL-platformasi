@@ -234,7 +234,7 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
                 <h3 className="font-display font-semibold text-sm text-gray-900 dark:text-white uppercase tracking-wide">
                   {dayLabelMap[day]}
                 </h3>
-                <span className="px-2 py-0.5 rounded-2xl bg-gray-200 dark:bg-gray-600 font-mono tabular-nums text-xs font-medium text-gray-700 dark:text-gray-200">
+                <span className="px-2 py-0.5 rounded-2xl bg-gray-200 dark:bg-gray-600 tabular-nums text-xs font-medium text-gray-700 dark:text-gray-200">
                   {dayLessons.length} {t('lessonsCountWord')}
                 </span>
               </div>
@@ -253,7 +253,7 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
                         className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-7 h-7 rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                             {lesson.period}
                           </span>
                           <div className="min-w-0">
@@ -266,11 +266,11 @@ export const PublicTimetable: React.FC<PublicTimetableProps> = ({ onBackHome }) 
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono tabular-nums text-xs font-semibold text-gray-700 dark:text-gray-300">
+                          <div className="tabular-nums text-xs font-semibold text-gray-700 dark:text-gray-300">
                             {t('roomLabel')} {lesson.room}
                           </div>
                           {bell && (
-                            <div className="font-mono tabular-nums text-xs text-gray-500 dark:text-gray-400 flex items-center justify-end gap-1">
+                            <div className="tabular-nums text-xs text-gray-500 dark:text-gray-400 flex items-center justify-end gap-1">
                               <Clock className="w-3 h-3" />
                               {bell.start}
                             </div>

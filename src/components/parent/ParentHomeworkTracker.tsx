@@ -120,19 +120,19 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Ümumi tapşırıq', 'Всего заданий', 'Total assignments')}</div>
-          <div className="font-mono tabular-nums text-2xl font-bold mt-1">
+          <div className="tabular-nums text-2xl font-bold mt-1">
             {classHomeworks.length}
           </div>
         </div>
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Tamamlanıb', 'Выполнено', 'Completed')}</div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {completedCount}
           </div>
         </div>
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">{tr(lang, 'Gözləmədə', 'В ожидании', 'Pending')}</div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {pendingCount}
           </div>
         </div>
@@ -164,7 +164,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
                       <span aria-hidden="true">·</span>
                       <span>{hw.teacherName}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">
+                      <span className="tabular-nums">
                         {tr(lang, 'Son təhvil:', 'Срок сдачи:', 'Due:')} {hw.dueDate}
                       </span>
                     </div>
@@ -178,7 +178,7 @@ export const ParentHomeworkTracker: React.FC<ParentHomeworkTrackerProps> = ({
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {sub?.grade !== null && sub?.grade !== undefined && (
-                      <span className="px-2.5 py-1.5 rounded-lg bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300 font-mono font-bold text-xs">
+                      <span className="px-2.5 py-1.5 rounded-lg bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300 font-bold text-xs">
                         {tr(lang, 'Bal:', 'Балл:', 'Score:')} {sub.grade}/100
                       </span>
                     )}

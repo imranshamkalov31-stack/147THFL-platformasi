@@ -222,7 +222,7 @@ export const StudentStudyPlanner: React.FC = () => {
               <Timer className="w-5 h-5 text-[#2563EB]" />
               <span>{tr(lang, 'Fokus taymeri', 'Фокус-таймер', 'Focus timer')}</span>
             </div>
-            <span className="font-mono tabular-nums text-xs text-[#7A8296]">
+            <span className="tabular-nums text-xs text-[#7A8296]">
               {tr(lang, 'Tamamlanmış sessiya:', 'Завершено сессий:', 'Completed sessions:')}{' '}
               <strong className="text-[#2563EB]">{sessionsCompleted}</strong>
             </span>
@@ -259,7 +259,7 @@ export const StudentStudyPlanner: React.FC = () => {
                 ? `${tr(lang, 'Hazırlıq fənni:', 'Предмет подготовки:', 'Study subject:')} ${localizeSubject(focusSubject, lang)}`
                 : tr(lang, 'İstirahət vaxtı', 'Время отдыха', 'Break time')}
             </div>
-            <div className="font-mono tabular-nums text-5xl font-bold text-[#5B6CF9] dark:text-blue-400">
+            <div className="tabular-nums text-5xl font-bold text-[#5B6CF9] dark:text-blue-400">
               {formattedTime}
             </div>
           </div>
@@ -390,7 +390,7 @@ export const StudentStudyPlanner: React.FC = () => {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="sm:col-span-2 px-2 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs"
+              className="sm:col-span-2 px-2 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs"
             />
             <button
               type="submit"
@@ -436,7 +436,7 @@ export const StudentStudyPlanner: React.FC = () => {
                       >
                         {goal.title}
                       </div>
-                      <div className="text-xs text-[#7A8296] font-mono tabular-nums">
+                      <div className="text-xs text-[#7A8296] tabular-nums">
                         {localizeSubject(goal.subject, lang)} · {goal.dueDate}
                       </div>
                     </div>
@@ -483,10 +483,10 @@ export const StudentStudyPlanner: React.FC = () => {
                 return (
                   <tr key={rec.id}>
                     <td className="py-3 px-5 font-semibold">{localizeSubject(rec.subject, lang)}</td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold">
+                    <td className="py-3 px-4 text-right tabular-nums font-bold">
                       {current > 0 ? current.toFixed(1) : '—'}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums">
+                    <td className="py-3 px-4 text-right tabular-nums">
                       {current5 ?? '—'}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -499,10 +499,10 @@ export const StudentStudyPlanner: React.FC = () => {
                           const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
                           setTargets((p) => ({ ...p, [rec.subject]: val }));
                         }}
-                        className="w-20 px-2.5 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs text-right"
+                        className="w-20 px-2.5 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs text-right"
                       />
                     </td>
-                    <td className="py-3 px-5 text-right font-mono tabular-nums text-xs font-semibold">
+                    <td className="py-3 px-5 text-right tabular-nums text-xs font-semibold">
                       {diff <= 0 ? (
                         <span className="text-emerald-600 dark:text-emerald-400">
                           {tr(lang, 'Hədəfə çatılıb', 'Цель достигнута', 'Target reached')}

@@ -2222,6 +2222,12 @@ export async function dbAddDailyGradeAndNotify(params: {
   return { gradeRecord: updatedRecord, notifications: createdNotifs };
 }
 
+export async function dbGetGradeRecordById(id: string): Promise<GradeRecord | null> {
+  const data = getStore();
+  const rec = data.state.grades.find((g) => g.id === id);
+  return rec ? { ...rec, dailyGrades: rec.dailyGrades.slice(), ksq: rec.ksq.slice() } : null;
+}
+
 export async function dbUpdateDailyGrade(params: {
   gradeRecordId: string;
   dailyGradeId: string;

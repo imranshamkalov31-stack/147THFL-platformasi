@@ -113,13 +113,13 @@ const AdminCabinet = lazyWithRetry(() =>
 );
 
 const CabinetLoadingFallback: React.FC = () => {
-  const { t } = useSchool();
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-center space-y-3">
-      <div className="w-9 h-9 border-3 border-[#ECEEFF] dark:border-[#28324A] border-t-[#5B6CF9] rounded-full animate-spin" />
-      <span className="text-xs font-semibold text-[#7A8296] dark:text-slate-400 font-mono tracking-wider">
-        {t('loadingText')}
-      </span>
+    <div className="min-h-[60vh] flex items-center justify-center p-8">
+      <div
+        role="status"
+        aria-label="Loading"
+        className="w-10 h-10 border-3 border-[#ECEEFF] dark:border-[#28324A] border-t-[#5B6CF9] rounded-full animate-spin"
+      />
     </div>
   );
 };

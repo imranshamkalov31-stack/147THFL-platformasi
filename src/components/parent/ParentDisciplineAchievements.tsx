@@ -66,9 +66,9 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
           <p className="text-sm text-[#7A8296] dark:text-slate-300 mt-0.5">
             {tr(
               lang,
-              'Təşəkkürnamələr, intizam qeydləri və onlayn test nəticələri.',
-              'Благодарности, дисциплинарные записи и результаты онлайн-тестов.',
-              'Commendations, discipline notes, and online quiz scores.'
+              'Təşəkkürnamələr, intizam qeydləri və imtahan nəticələri.',
+              'Благодарности, дисциплинарные записи и результаты экзаменов.',
+              'Commendations, discipline notes, and exam scores.'
             )}
           </p>
         </div>
@@ -102,7 +102,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'Tərif qeydləri', 'Поощрения', 'Praise records')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {praiseCount}
           </div>
         </div>
@@ -110,15 +110,15 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'İntizam xəbərdarlıqları', 'Дисциплинарные замечания', 'Discipline warnings')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {warningCount}
           </div>
         </div>
         <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
-            {tr(lang, 'Tamamlanmış onlayn testlər', 'Пройденные онлайн-тесты', 'Completed online quizzes')}
+            {tr(lang, 'Tamamlanmış imtahanlar', 'Пройденные экзамены', 'Completed exams')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-indigo-300 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-indigo-300 mt-1">
             {quizAttempts.length}
           </div>
         </div>
@@ -155,7 +155,7 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                       <span>{localizeDisciplineType(rec.type, lang)}</span>
                     </span>
                     <span className="text-slate-400">·</span>
-                    <span className="font-mono text-[#7A8296]">{rec.date}</span>
+                    <span className="text-[#7A8296]">{rec.date}</span>
                     <span className="text-slate-400">·</span>
                     <span className="text-[#7A8296]">{rec.issuedBy}</span>
                   </div>
@@ -171,12 +171,12 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
       {/* Online Quiz Results */}
       <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold">
-          {tr(lang, 'Onlayn test nəticələri', 'Результаты онлайн-тестов', 'Online quiz results')} ({quizAttempts.length})
+          {tr(lang, 'İmtahan nəticələri', 'Результаты экзаменов', 'Exam results')} ({quizAttempts.length})
         </div>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {quizAttempts.length === 0 ? (
             <div className="p-6 text-center text-xs text-[#7A8296]">
-              {tr(lang, 'Hələlik onlayn test tamamlanmayıb.', 'Онлайн-тесты пока не пройдены.', 'No online quizzes completed yet.')}
+              {tr(lang, 'Hələlik imtahan tamamlanmayıb.', 'Экзамены пока не пройдены.', 'No exams completed yet.')}
             </div>
           ) : (
             quizAttempts.map((at) => {
@@ -185,13 +185,13 @@ export const ParentDisciplineAchievements: React.FC<ParentDisciplineAchievements
                 <div key={at.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-semibold text-sm truncate">
-                      {quiz?.title || tr(lang, 'Onlayn test', 'Онлайн-тест', 'Online quiz')}
+                      {quiz?.title || tr(lang, 'İmtahan', 'Экзамен', 'Exam')}
                     </div>
-                    <div className="text-xs text-[#7A8296] font-mono">
+                    <div className="text-xs text-[#7A8296]">
                       {at.completedAt} · {tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {at.grade5}
                     </div>
                   </div>
-                  <span className="font-mono tabular-nums text-sm font-bold text-[#5B6CF9] dark:text-indigo-300 shrink-0">
+                  <span className="tabular-nums text-sm font-bold text-[#5B6CF9] dark:text-indigo-300 shrink-0">
                     {at.percentage}% ({at.score}/{at.maxScore})
                   </span>
                 </div>

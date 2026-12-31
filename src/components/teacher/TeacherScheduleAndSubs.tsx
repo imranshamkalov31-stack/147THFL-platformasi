@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRightLeft, Calendar, Search } from 'lucide-react';
+import { Calendar, Search } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
 import { DAYS_OF_WEEK } from '../../utils/grading';
 import { localizeDay, localizeSubject, tr } from '../../i18n/localize';
@@ -18,27 +18,6 @@ export const TeacherScheduleAndSubs: React.FC = () => {
     );
   }, [state.timetables, currentUser]);
 
-  const mySubstitutions = useMemo(() => {
-    if (!currentUser) return [];
-    const q = searchQuery.trim().toLowerCase();
-    return state.substitutions.filter((sub) => {
-      const relevant =
-        sub.substituteTeacherId === currentUser.id ||
-        sub.absentTeacherId === currentUser.id;
-      if (!relevant) return false;
-      if (
-        q &&
-        !sub.subject.toLowerCase().includes(q) &&
-        !localizeSubject(sub.subject, lang).toLowerCase().includes(q) &&
-        !sub.absentTeacherName.toLowerCase().includes(q) &&
-        !sub.substituteTeacherName.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [state.substitutions, currentUser, searchQuery, lang]);
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -46,15 +25,15 @@ export const TeacherScheduleAndSubs: React.FC = () => {
           <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white flex items-center gap-2">
             <Calendar className="w-6 h-6 text-[#2563EB]" />
             <span>
-              {tr(lang, 'Şəxsi dərs cədvəlim və əvəzetmələr', 'Моё расписание и замены', 'My timetable & substitutions')}
+              {tr(lang, 'Şəxsi dərs cədvəlim', 'Моё расписание', 'My timetable')}
             </span>
           </h1>
           <p className="text-sm text-[#7A8296] dark:text-slate-300">
             {tr(
               lang,
-              `Həftəlik dərs saatlarınız (${mySlots.length} saat) və əvəzetmələr.`,
-              `Ваши учебные часы (${mySlots.length} ч./нед.) и замены.`,
-              `Your weekly lessons (${mySlots.length} hrs) and substitutions.`
+              `Həftəlik dərs saatlarınız (${mySlots.length} saat).`,
+              `Ваши учебные часы (${mySlots.length} ч./нед.).`,
+              `Your weekly lessons (${mySlots.length} hrs).`
             )}
           </p>
         </div>
@@ -68,56 +47,6 @@ export const TeacherScheduleAndSubs: React.FC = () => {
             placeholder={tr(lang, 'Sinif və ya fənn axtar...', 'Поиск класса или предмета...', 'Search class or subject...')}
             className="pl-8 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-48"
           />
-        </div>
-      </div>
-
-      {/* Substitutions Involving Current Teacher */}
-      <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] flex items-center gap-2 font-display font-bold text-base">
-          <ArrowRightLeft className="w-4 h-4 text-[#2563EB]" />
-          <span>
-            {tr(lang, 'Mənə aid əvəzetmələr', 'Мои замены', 'My substitutions')} ({mySubstitutions.length})
-          </span>
-        </div>
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          {mySubstitutions.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#7A8296]">
-              {tr(lang, 'Hazırda sizə aid əvəzetmə qeydi yoxdur.', 'На данный момент для вас замен нет.', 'No substitutions assigned to you right now.')}
-            </div>
-          ) : (
-            mySubstitutions.map((sub) => {
-              const clsName = state.classes.find((c) => c.id === sub.classId)?.name || sub.classId;
-              const isReplacing = sub.substituteTeacherId === currentUser?.id;
-              return (
-                <div
-                  key={sub.id}
-                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div>
-                    <div className="text-sm font-semibold">
-                      {isReplacing ? (
-                        <span className="text-emerald-600 dark:text-emerald-400">
-                          {tr(lang, 'Əvəz edirsiniz:', 'Вы заменяете:', 'You are covering:')} {sub.absentTeacherName}
-                        </span>
-                      ) : (
-                        <span className="text-amber-600 dark:text-amber-400">
-                          {tr(lang, 'Sizi əvəz edir:', 'Вас заменяет:', 'Covering for you:')} {sub.substituteTeacherName}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-[#7A8296] font-mono tabular-nums mt-0.5">
-                      {sub.date} · {sub.period}{tr(lang, '-ci dərs', '-й урок', 'th period')} · {clsName} · {localizeSubject(sub.subject, lang)}
-                    </div>
-                    {sub.note && (
-                      <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-0.5">
-                        {tr(lang, 'Qeyd:', 'Примечание:', 'Note:')} {sub.note}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
         </div>
       </div>
 
@@ -148,7 +77,7 @@ export const TeacherScheduleAndSubs: React.FC = () => {
             >
               <div className="px-5 py-3.5 border-b border-slate-100 dark:border-[#28324A] bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between">
                 <span className="font-display font-bold">{localizeDay(day, lang)}</span>
-                <span className="font-mono text-xs text-[#7A8296]">
+                <span className="text-xs text-[#7A8296]">
                   {daySlots.length} {tr(lang, 'dərs', 'ур.', 'lessons')}
                 </span>
               </div>
@@ -168,19 +97,19 @@ export const TeacherScheduleAndSubs: React.FC = () => {
                         className="px-5 py-3 flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-[#2563EB] dark:text-blue-400 tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                             {slot.period}
                           </span>
                           <div className="min-w-0">
                             <div className="font-semibold text-sm truncate">
                               {clsName} · {localizeSubject(slot.subject, lang)}
                             </div>
-                            <div className="text-xs text-[#7A8296] font-mono">
+                            <div className="text-xs text-[#7A8296]">
                               {tr(lang, 'Otaq', 'Каб.', 'Room')} {slot.room}
                             </div>
                           </div>
                         </div>
-                        <span className="font-mono tabular-nums text-xs text-[#7A8296] shrink-0">
+                        <span className="tabular-nums text-xs text-[#7A8296] shrink-0">
                           {bell ? `${bell.start}–${bell.end}` : ''}
                         </span>
                       </div>

@@ -164,7 +164,7 @@ export const AdminResourcesPanel: React.FC = () => {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] font-mono text-xs"
+              className="px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs"
             />
           </div>
         )}
@@ -177,7 +177,7 @@ export const AdminResourcesPanel: React.FC = () => {
               <tr className="border-b border-slate-100 dark:border-[#28324A] text-[#7A8296]">
                 <th className="py-3 px-4 font-semibold">{tr(lang, 'Kabinet / resurs', 'Кабинет / ресурс', 'Room / resource')}</th>
                 {[1, 2, 3, 4, 5, 6, 7].map((p) => (
-                  <th key={p} className="py-3 px-2 text-center font-mono">
+                  <th key={p} className="py-3 px-2 text-center">
                     {p}
                   </th>
                 ))}
@@ -285,7 +285,7 @@ export const AdminResourcesPanel: React.FC = () => {
                   required
                   value={newRoomCapacity}
                   onChange={(e) => setNewRoomCapacity(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                 />
               </div>
             </div>

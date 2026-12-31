@@ -5,7 +5,6 @@ import { SchoolUser } from '../types/school';
 import {
   calculateKsqAverage,
   calculateSemesterScore,
-  calculateStudentGPA,
   downloadCSV,
   getGradeColorClasses,
   scoreToFivePointGrade,
@@ -37,7 +36,6 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
     [state.attendance, student.id]
   );
 
-  const gpa = useMemo(() => calculateStudentGPA(grades), [grades]);
   const presentCount = attendance.filter((a) => a.status === 'present').length;
   const excusedCount = attendance.filter((a) => a.status === 'excused').length;
   const absentCount = attendance.filter((a) => a.status === 'absent').length;
@@ -169,7 +167,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
                 </div>
               </div>
 
-              <div className="text-left sm:text-right font-mono tabular-nums text-xs text-slate-600 space-y-0.5 shrink-0">
+              <div className="text-left sm:text-right tabular-nums text-xs text-slate-600 space-y-0.5 shrink-0">
                 <div>
                   {t('transcriptDocNo')}:{' '}
                   <span className="font-bold text-[#101412]">{docNumber}</span>
@@ -194,14 +192,14 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
                 </div>
               </div>
               <div>
-                <div className="text-slate-500">{t('previewGpa')}</div>
-                <div className="font-mono tabular-nums font-bold text-base text-[#0F3D2E] mt-0.5">
-                  {gpa.toFixed(2)} / 5.00
+                <div className="text-slate-500">{tr(lang, 'Fənn sayı', 'Предметов', 'Subjects')}</div>
+                <div className="tabular-nums font-bold text-base text-[#0F3D2E] mt-0.5">
+                  {grades.length}
                 </div>
               </div>
               <div>
                 <div className="text-slate-500">{t('transcriptAttendanceRate')}</div>
-                <div className="font-mono tabular-nums font-bold text-base text-emerald-700 mt-0.5">
+                <div className="tabular-nums font-bold text-base text-emerald-700 mt-0.5">
                   {attendancePct}%
                 </div>
               </div>
@@ -249,7 +247,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
                           <td className="py-2.5 px-4 font-semibold text-[#101412]">
                             {localizeSubject(rec.subject, lang)}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-slate-600">
+                          <td className="py-2.5 px-3 tabular-nums text-xs text-slate-600">
                             {rec.dailyGrades.length > 0
                               ? rec.dailyGrades
                                   .map((d) =>
@@ -263,22 +261,22 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
                                   .join(', ')
                               : '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-slate-700">
+                          <td className="py-2.5 px-3 tabular-nums text-xs text-slate-700">
                             {rec.ksq.length > 0 ? rec.ksq.join(' · ') : '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-right">
+                          <td className="py-2.5 px-3 tabular-nums text-right">
                             {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-right">
+                          <td className="py-2.5 px-3 tabular-nums text-right">
                             {rec.bsq !== null ? rec.bsq : '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-right font-bold text-[#101412]">
+                          <td className="py-2.5 px-3 tabular-nums text-right font-bold text-[#101412]">
                             {sem !== null ? sem.toFixed(1) : '—'}
                           </td>
                           <td className="py-2.5 px-4 text-center">
                             {final5 !== null ? (
                               <span
-                                className={`inline-flex items-center justify-center w-7 h-7 rounded-md border font-mono tabular-nums text-xs font-bold ${getGradeColorClasses(
+                                className={`inline-flex items-center justify-center w-7 h-7 rounded-md border tabular-nums text-xs font-bold ${getGradeColorClasses(
                                   final5
                                 )}`}
                               >
@@ -298,7 +296,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
 
             {/* Attendance Detail + Official Formula Note */}
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 pt-1">
-              <div className="font-mono tabular-nums">
+              <div className="tabular-nums">
                 {t('transcriptPresent')}: {presentCount} · {t('transcriptExcused')}:{' '}
                 {excusedCount} · {t('transcriptAbsent')}: {absentCount}
               </div>
@@ -335,7 +333,7 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ student, onClo
                   <div className="text-[8px] font-semibold leading-tight">
                     {t('transcriptSeal')}
                   </div>
-                  <div className="font-mono text-[8px] mt-0.5 text-slate-600">
+                  <div className="text-[8px] mt-0.5 text-slate-600">
                     {docNumber}
                   </div>
                 </div>

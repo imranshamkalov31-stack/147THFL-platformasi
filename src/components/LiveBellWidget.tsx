@@ -56,7 +56,7 @@ export const LiveBellWidget: React.FC = () => {
                 className="transition-all duration-500"
               />
             </svg>
-            <span className="absolute text-xs font-extrabold font-mono tabular-nums">
+            <span className="absolute text-xs font-extrabold tabular-nums">
               {clamped}%
             </span>
           </div>
@@ -74,7 +74,7 @@ export const LiveBellWidget: React.FC = () => {
                   : t('offHoursWord')}
               </span>
               {status.periodTimeRange && (
-                <span className="font-mono opacity-80">· {status.periodTimeRange}</span>
+                <span className="opacity-80">· {status.periodTimeRange}</span>
               )}
             </div>
             <div className="font-display text-base font-extrabold leading-snug truncate">
@@ -87,12 +87,12 @@ export const LiveBellWidget: React.FC = () => {
         <div className="mt-4 pt-3.5 border-t border-white/20 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs">
             <Clock className="w-4 h-4 text-white/85" />
-            <span className="font-mono font-bold tabular-nums">{status.bakuTimeFormatted}</span>
+            <span className="font-bold tabular-nums">{status.bakuTimeFormatted}</span>
             <span className="text-white/75 hidden sm:inline">· {status.bakuDateFormatted}</span>
           </div>
           <div className="text-right">
             <span className="text-[11px] text-white/75 mr-1.5">{t('remainingTime')}</span>
-            <span className="font-mono text-sm font-extrabold tabular-nums">
+            <span className="text-sm font-extrabold tabular-nums">
               {status.remainingFormatted}
             </span>
           </div>
@@ -130,7 +130,7 @@ export const LiveBellWidget: React.FC = () => {
                   <div className="text-[10px] font-bold opacity-75">
                     {formatPeriodBadge(slot.period)}
                   </div>
-                  <div className="font-mono tabular-nums text-xs font-bold mt-0.5">
+                  <div className="tabular-nums text-xs font-bold mt-0.5">
                     {slot.start} – {slot.end}
                   </div>
                 </div>

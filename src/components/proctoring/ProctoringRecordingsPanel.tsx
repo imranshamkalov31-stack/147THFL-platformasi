@@ -279,14 +279,14 @@ export const ProctoringRecordingsPanel: React.FC = () => {
             <Video className="w-3.5 h-3.5 text-[#2563EB]" />
             <span>{tr(lang, 'Ümumi qeydlər', 'Всего записей', 'Total recordings')}</span>
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold mt-1">{recordings.length}</div>
+          <div className="tabular-nums text-2xl font-bold mt-1">{recordings.length}</div>
         </div>
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
           <div className="text-xs text-[#7A8296] flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
             <span>{tr(lang, 'Pozuntu qeyd olunan', 'С нарушениями', 'With violations')}</span>
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold mt-1 text-rose-600 dark:text-rose-400">
+          <div className="tabular-nums text-2xl font-bold mt-1 text-rose-600 dark:text-rose-400">
             {flaggedTotal}
           </div>
         </div>
@@ -295,7 +295,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
             <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
             <span>{tr(lang, 'İstifadə olunan yaddaş', 'Объём хранилища', 'Storage used')}</span>
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold mt-1">
+          <div className="tabular-nums text-2xl font-bold mt-1">
             {formatSize(totalSizeBytes)}
           </div>
         </div>
@@ -304,7 +304,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
             <Clock className="w-3.5 h-3.5 text-amber-500" />
             <span>{tr(lang, 'Unikal şagirdlər', 'Уникальных учеников', 'Unique students')}</span>
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold mt-1">
+          <div className="tabular-nums text-2xl font-bold mt-1">
             {new Set(recordings.map((r) => r.studentId)).size}
           </div>
         </div>
@@ -400,7 +400,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold max-w-[240px] truncate">{rec.quizTitle}</div>
-                      <div className="text-xs text-[#2563EB] dark:text-blue-400 font-mono">
+                      <div className="text-xs text-[#2563EB] dark:text-blue-400">
                         {rec.assessmentType} · {localizeSubject(rec.subject, lang)}
                       </div>
                     </td>
@@ -411,11 +411,11 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                         <Monitor className={`w-3.5 h-3.5 ${rec.screenEnabled ? 'text-emerald-600' : 'text-slate-300'}`} />
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono tabular-nums whitespace-nowrap">
+                    <td className="py-3 px-4 tabular-nums whitespace-nowrap">
                       <div>{formatDuration(rec.durationSec)}</div>
                       <div className="text-xs text-[#7A8296] dark:text-slate-400">{formatSize(rec.sizeBytes)}</div>
                     </td>
-                    <td className="py-3 px-4 font-mono tabular-nums">
+                    <td className="py-3 px-4 tabular-nums">
                       <span
                         className={`font-bold ${
                           isFlagged ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
@@ -424,7 +424,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                         {rec.violations.length} ({tr(lang, 'çıxış', 'вкладки', 'tabs')}: {rec.tabSwitchCount})
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-xs text-[#7A8296] dark:text-slate-400 whitespace-nowrap">
+                    <td className="py-3 px-4 tabular-nums text-xs text-[#7A8296] dark:text-slate-400 whitespace-nowrap">
                       {rec.startedAt}
                     </td>
                     <td className="py-3 px-4">
@@ -547,9 +547,9 @@ export const ProctoringRecordingsPanel: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-[#7A8296] dark:text-slate-300">
                 {tr(lang, 'Vərəq dəyişmə sayı:', 'Смен вкладок:', 'Tab switches:')}{' '}
-                <strong className="font-mono">{activeRec.tabSwitchCount}</strong> ·{' '}
+                <strong className="">{activeRec.tabSwitchCount}</strong> ·{' '}
                 {tr(lang, 'Qeydə alınan hallar:', 'Событий:', 'Events:')}{' '}
-                <strong className="font-mono">{activeRec.violations.length}</strong>
+                <strong className="">{activeRec.violations.length}</strong>
               </div>
               <button
                 type="button"
@@ -576,7 +576,7 @@ export const ProctoringRecordingsPanel: React.FC = () => {
                         {violationLabel(v.type, lang)}
                         {v.detail ? ` — ${v.detail}` : ''}
                       </span>
-                      <span className="font-mono text-xs text-[#7A8296] dark:text-slate-300 shrink-0">
+                      <span className="text-xs text-[#7A8296] dark:text-slate-300 shrink-0">
                         {v.timestamp}
                       </span>
                     </div>

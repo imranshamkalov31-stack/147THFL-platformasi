@@ -122,9 +122,14 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
       ''
   );
   const activeClassId = mode === 'teacher' ? (propClassId || internalClassId) : (propClassId || '');
+  const teacherLockedSubject =
+    mode === 'teacher' && currentUser?.role === 'teacher'
+      ? (currentUser.subject || '').trim()
+      : '';
   const [selectedSubject, setSelectedSubject] = useState<string>(
-    () => initialSubject || currentUser?.subject || 'Riyaziyyat'
+    () => teacherLockedSubject || initialSubject || currentUser?.subject || 'Riyaziyyat'
   );
+  const activeSubject = teacherLockedSubject || selectedSubject;
   const [selectedPeriod, setSelectedPeriod] = useState<number | undefined>(undefined);
   const [studentSearch, setStudentSearch] = useState('');
 
@@ -170,6 +175,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
   }, [state.bellSchedule]);
 
   const allSubjects = useMemo(() => {
+    if (teacherLockedSubject) return [teacherLockedSubject];
     const set = new Set<string>();
     if (currentUser?.subject) set.add(currentUser.subject);
     state.timetables.forEach((t) => {
@@ -178,9 +184,9 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
     state.grades.forEach((g) => {
       if (!activeClassId || g.classId === activeClassId) set.add(g.subject);
     });
-    if (selectedSubject) set.add(selectedSubject);
+    if (activeSubject) set.add(activeSubject);
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'az'));
-  }, [currentUser?.subject, state.timetables, state.grades, activeClassId, selectedSubject]);
+  }, [teacherLockedSubject, currentUser?.subject, state.timetables, state.grades, activeClassId, activeSubject]);
 
   const classStudents = useMemo(() => {
     if (mode !== 'teacher') return [];
@@ -284,7 +290,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
       return;
     }
 
-    addDailyGrade(stId, activeClassId, selectedSubject, parsedNum, noteClean || undefined, {
+    addDailyGrade(stId, activeClassId, activeSubject, parsedNum, noteClean || undefined, {
       date: activeDay.dateStr,
       period: selectedPeriod,
     });
@@ -336,7 +342,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <span className="px-2 text-xs font-bold text-[#1F2430] dark:text-white whitespace-nowrap font-mono tabular-nums">
+        <span className="px-2 text-xs font-bold text-[#1F2430] dark:text-white whitespace-nowrap tabular-nums">
           {weekRangeLabel}
         </span>
         <button
@@ -467,7 +473,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="font-mono text-sm font-bold mt-0.5">{day.shortDate}</div>
+                <div className="text-sm font-bold mt-0.5">{day.shortDate}</div>
                 <div
                   className={`text-[10px] mt-0.5 ${
                     isSelected && studentView === 'day'
@@ -519,7 +525,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                     <span className="font-display font-bold text-sm text-[#1F2430] dark:text-white truncate">
                       {localizeDay(day.dayName, lang)}
                     </span>
-                    <span className="text-xs font-mono text-[#7A8296] dark:text-slate-400 shrink-0">
+                    <span className="text-xs text-[#7A8296] dark:text-slate-400 shrink-0">
                       {day.shortDate}
                     </span>
                   </div>
@@ -565,7 +571,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                         <div key={slot.id} className="px-4 py-3 space-y-2 hover:bg-[#FAFBFD] dark:hover:bg-[#222A42]/40 transition-colors">
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-start gap-2.5 min-w-0">
-                              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#ECEEFF] dark:bg-[#222A42] text-[#4656E8] dark:text-indigo-200 font-mono text-xs font-bold shrink-0 mt-0.5">
+                              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#ECEEFF] dark:bg-[#222A42] text-[#4656E8] dark:text-indigo-200 text-xs font-bold shrink-0 mt-0.5">
                                 {slot.period}
                               </span>
                               <div className="min-w-0">
@@ -574,7 +580,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#7A8296] dark:text-slate-400">
                                   {bellTimeMap.get(slot.period) && (
-                                    <span className="inline-flex items-center gap-0.5 font-mono">
+                                    <span className="inline-flex items-center gap-0.5">
                                       <Clock className="w-3 h-3" />
                                       {bellTimeMap.get(slot.period)}
                                     </span>
@@ -615,7 +621,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                                   )}`}
                                 >
                                   {dg.value !== null && dg.value !== undefined && (
-                                    <span className="font-mono tabular-nums">{dg.value}</span>
+                                    <span className="tabular-nums">{dg.value}</span>
                                   )}
                                   {dg.note && (
                                     <span className="font-semibold inline-flex items-center gap-1">
@@ -664,7 +670,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                             >
                               <span className="opacity-80">{localizeSubject(dg.subject, lang)}:</span>
                               {dg.value !== null && dg.value !== undefined && (
-                                <span className="font-mono">{dg.value}</span>
+                                <span className="">{dg.value}</span>
                               )}
                               {dg.note && <span className="font-semibold">{dg.note}</span>}
                             </span>
@@ -756,20 +762,26 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
           <label className="block text-[11px] font-bold text-[#7A8296] dark:text-slate-400 mb-1">
             {tr(lang, 'Fənn', 'Предмет', 'Subject')}
           </label>
-          <select
-            value={selectedSubject}
-            onChange={(e) => {
-              setSelectedSubject(e.target.value);
-              setSelectedPeriod(undefined);
-            }}
-            className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
-          >
-            {allSubjects.map((s) => (
-              <option key={s} value={s}>
-                {localizeSubject(s, lang)}
-              </option>
-            ))}
-          </select>
+          {teacherLockedSubject ? (
+            <div className="w-full px-3 py-2 rounded-xl border border-[#DCE1FF] dark:border-indigo-800/50 bg-[#ECEEFF] dark:bg-[#222A42] text-sm font-bold text-[#4656E8] dark:text-indigo-200">
+              {localizeSubject(teacherLockedSubject, lang)}
+            </div>
+          ) : (
+            <select
+              value={activeSubject}
+              onChange={(e) => {
+                setSelectedSubject(e.target.value);
+                setSelectedPeriod(undefined);
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
+            >
+              {allSubjects.map((s) => (
+                <option key={s} value={s}>
+                  {localizeSubject(s, lang)}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <div className="relative flex-1 min-w-[170px] sm:max-w-xs ml-auto">
@@ -834,7 +846,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                   </span>
                 )}
               </div>
-              <div className="font-mono text-sm font-bold mt-0.5">{day.shortDate}</div>
+              <div className="text-sm font-bold mt-0.5">{day.shortDate}</div>
               <div
                 className={`text-[10px] mt-0.5 ${
                   isSelected && teacherView === 'day'
@@ -865,7 +877,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                 </span>
               </div>
               <span className="text-xs font-semibold text-[#5B6CF9] dark:text-indigo-300">
-                {tr(lang, 'Seçilmiş:', 'Выбрано:', 'Selected:')} {localizeSubject(selectedSubject, lang)}
+                {tr(lang, 'Seçilmiş:', 'Выбрано:', 'Selected:')} {localizeSubject(activeSubject, lang)}
                 {selectedPeriod ? ` (${selectedPeriod}. ${tr(lang, 'dərs', 'ур.', 'per.')})` : ''}
               </span>
             </div>
@@ -882,8 +894,11 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 @3xl:grid-cols-3 gap-2">
                 {activeDayLessons.map((slot) => {
+                  const isOwnSubjectSlot =
+                    !teacherLockedSubject ||
+                    slot.subject.toLowerCase() === teacherLockedSubject.toLowerCase();
                   const isActiveSlot =
-                    selectedSubject.toLowerCase() === slot.subject.toLowerCase() &&
+                    activeSubject.toLowerCase() === slot.subject.toLowerCase() &&
                     (selectedPeriod === undefined || selectedPeriod === slot.period);
                   const slotCount = scopedEntriesForWeek.filter(
                     (e) =>
@@ -896,19 +911,25 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                     <button
                       key={slot.id}
                       type="button"
+                      disabled={!isOwnSubjectSlot}
                       onClick={() => {
-                        setSelectedSubject(slot.subject);
+                        if (!isOwnSubjectSlot) return;
+                        if (!teacherLockedSubject) {
+                          setSelectedSubject(slot.subject);
+                        }
                         setSelectedPeriod(slot.period);
                       }}
                       className={`text-left rounded-xl border p-2.5 transition-all flex items-center justify-between gap-2 ${
                         isActiveSlot
                           ? 'bg-[#ECEEFF] border-[#5B6CF9] text-[#1F2430] dark:bg-[#5B6CF9]/25 dark:border-[#5B6CF9] dark:text-white'
-                          : 'bg-[#FAFBFD] border-[#E8ECF5] hover:border-[#C7D2FE] dark:bg-[#151C2C] dark:border-[#28324A]'
+                          : isOwnSubjectSlot
+                          ? 'bg-[#FAFBFD] border-[#E8ECF5] hover:border-[#C7D2FE] dark:bg-[#151C2C] dark:border-[#28324A]'
+                          : 'bg-[#FAFBFD]/60 border-[#E8ECF5]/70 opacity-50 cursor-not-allowed dark:bg-[#151C2C]/40 dark:border-[#28324A]/60'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg font-mono text-xs font-bold shrink-0 ${
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold shrink-0 ${
                             isActiveSlot
                               ? 'bg-[#5B6CF9] text-white'
                               : 'bg-white dark:bg-[#1E273B] text-[#5B6CF9] border border-[#E8ECF5] dark:border-[#28324A]'
@@ -920,7 +941,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                           <div className="text-xs font-bold truncate">
                             {localizeSubject(slot.subject, lang)}
                           </div>
-                          <div className="text-[10px] text-[#7A8296] dark:text-slate-400 font-mono truncate">
+                          <div className="text-[10px] text-[#7A8296] dark:text-slate-400 truncate">
                             {bellTimeMap.get(slot.period) || ''} · {slot.room}
                           </div>
                         </div>
@@ -949,7 +970,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                   (e) =>
                     e.studentId === st.id &&
                     e.date === activeDay.dateStr &&
-                    e.subject.toLowerCase() === selectedSubject.toLowerCase()
+                    e.subject.toLowerCase() === activeSubject.toLowerCase()
                 );
                 const draft = getDraft(st.id);
                 const canSave = draft.num.trim() !== '' || draft.note.trim() !== '';
@@ -1023,7 +1044,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                               onClick={() =>
                                 setDraftField(st.id, { num: active ? '' : String(g) })
                               }
-                              className={`w-9 h-9 rounded-xl border font-mono text-xs font-bold transition-all ${
+                              className={`w-9 h-9 rounded-xl border text-xs font-bold transition-all ${
                                 active
                                   ? 'bg-[#5B6CF9] text-white border-[#5B6CF9] scale-105 shadow-xs'
                                   : getGradeColorClasses(g)
@@ -1042,7 +1063,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                           onChange={(e) => setDraftField(st.id, { num: e.target.value })}
                           placeholder="0–100"
                           aria-label={tr(lang, 'Rəqəmli qiymət', 'Числовая оценка', 'Numeric grade')}
-                          className="w-[72px] h-9 px-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-xs font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
+                          className="w-[72px] h-9 px-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-xs font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
                         />
                       </div>
 
@@ -1114,7 +1135,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
             <thead>
               <tr className="border-b border-[#E8ECF5] dark:border-[#28324A] bg-[#F8FAFD] dark:bg-[#182032] text-xs font-semibold text-[#7A8296] dark:text-slate-400">
                 <th className="py-3 px-4 sticky left-0 bg-[#F8FAFD] dark:bg-[#182032]">
-                  {tr(lang, 'Şagird', 'Ученик', 'Student')} · {localizeSubject(selectedSubject, lang)}
+                  {tr(lang, 'Şagird', 'Ученик', 'Student')} · {localizeSubject(activeSubject, lang)}
                 </th>
                 {weekDays.map((day) => (
                   <th key={day.dateStr} className="py-3 px-2.5 text-center">
@@ -1127,7 +1148,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                       className="hover:text-[#5B6CF9] transition-colors"
                     >
                       <div className="text-[11px] font-bold uppercase">{day.shortLabel}</div>
-                      <div className="font-mono text-[10px] font-normal">{day.shortDate}</div>
+                      <div className="text-[10px] font-normal">{day.shortDate}</div>
                     </button>
                   </th>
                 ))}
@@ -1151,7 +1172,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                         (e) =>
                           e.studentId === st.id &&
                           e.date === day.dateStr &&
-                          e.subject.toLowerCase() === selectedSubject.toLowerCase()
+                          e.subject.toLowerCase() === activeSubject.toLowerCase()
                       );
                       return (
                         <td key={day.dateStr} className="py-2 px-1.5 text-center align-top">
@@ -1230,7 +1251,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                             prev ? { ...prev, num: active ? '' : String(g) } : null
                           )
                         }
-                        className={`w-10 h-10 rounded-xl border font-mono text-xs font-bold ${
+                        className={`w-10 h-10 rounded-xl border text-xs font-bold ${
                           active
                             ? 'bg-[#5B6CF9] text-white border-[#5B6CF9]'
                             : getGradeColorClasses(g)
@@ -1250,7 +1271,7 @@ export const DailyDiaryPanel: React.FC<DailyDiaryPanelProps> = ({
                       setEditingEntry((prev) => (prev ? { ...prev, num: e.target.value } : null))
                     }
                     placeholder="0–100"
-                    className="flex-1 h-10 px-3 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center"
+                    className="flex-1 h-10 px-3 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-bold text-center"
                   />
                 </div>
               </div>

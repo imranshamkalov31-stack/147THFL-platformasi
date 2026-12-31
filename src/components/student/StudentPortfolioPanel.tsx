@@ -78,7 +78,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'Tərif qeydləri', 'Поощрения', 'Praise records')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {
               state.disciplineRecords.filter(
                 (r) => r.studentId === studentId && r.type !== 'İntizam'
@@ -94,9 +94,9 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
 
         <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4">
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
-            {tr(lang, 'Tamamlanmış onlayn testlər', 'Пройденные онлайн-тесты', 'Completed online quizzes')}
+            {tr(lang, 'Tamamlanmış imtahanlar', 'Пройденные экзамены', 'Completed exams')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-indigo-300 mt-1">
+          <div className="tabular-nums text-2xl font-bold text-[#5B6CF9] dark:text-indigo-300 mt-1">
             {myQuizAttempts.length}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
@@ -113,7 +113,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
           <div className="text-xs text-[#7A8296] dark:text-slate-300">
             {tr(lang, 'İntizam xəbərdarlıqları', 'Дисциплинарные замечания', 'Discipline warnings')}
           </div>
-          <div className="font-mono tabular-nums text-2xl font-bold text-[#1F2430] dark:text-white mt-1">
+          <div className="tabular-nums text-2xl font-bold text-[#1F2430] dark:text-white mt-1">
             {
               state.disciplineRecords.filter(
                 (r) => r.studentId === studentId && r.type === 'İntizam'
@@ -187,7 +187,7 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
                     )}
                     <span>{localizeDisciplineType(rec.type, lang)}</span>
                   </span>
-                  <span className="font-mono text-[#7A8296]">
+                  <span className="text-[#7A8296]">
                     {rec.date} · {rec.issuedBy}
                   </span>
                 </div>
@@ -202,12 +202,12 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
       {/* Online Quiz Results */}
       <div className="rounded-2xl border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-[#28324A] font-display font-bold text-base">
-          {tr(lang, 'Onlayn test nəticələrim', 'Мои результаты онлайн-тестов', 'My online quiz results')} ({myQuizAttempts.length})
+          {tr(lang, 'İmtahan nəticələrim', 'Мои результаты экзаменов', 'My exam results')} ({myQuizAttempts.length})
         </div>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {myQuizAttempts.length === 0 ? (
             <div className="p-6 text-center text-xs text-[#7A8296]">
-              {tr(lang, 'Hələlik onlayn test cəhdiniz yoxdur.', 'Попыток прохождения онлайн-тестов пока нет.', 'No online quiz attempts yet.')}
+              {tr(lang, 'Hələlik imtahan cəhdiniz yoxdur.', 'Попыток прохождения экзаменов пока нет.', 'No exam attempts yet.')}
             </div>
           ) : (
             myQuizAttempts.slice(0, 10).map((att) => {
@@ -216,13 +216,13 @@ export const StudentPortfolioPanel: React.FC<StudentPortfolioPanelProps> = ({
                 <div key={att.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-semibold text-sm truncate">
-                      {quiz?.title || tr(lang, 'Onlayn test', 'Онлайн-тест', 'Online quiz')}
+                      {quiz?.title || tr(lang, 'İmtahan', 'Экзамен', 'Exam')}
                     </div>
-                    <div className="text-xs text-[#7A8296] dark:text-slate-400 font-mono">
+                    <div className="text-xs text-[#7A8296] dark:text-slate-400">
                       {quiz?.subject ? localizeSubject(quiz.subject, lang) : ''} · {att.completedAt}
                     </div>
                   </div>
-                  <div className="text-right font-mono tabular-nums text-xs shrink-0">
+                  <div className="text-right tabular-nums text-xs shrink-0">
                     <div className="font-bold text-[#5B6CF9] dark:text-indigo-300">
                       {att.percentage}% ({tr(lang, 'Qiymət:', 'Оценка:', 'Grade:')} {att.grade5})
                     </div>

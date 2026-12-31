@@ -9,7 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
-import { calculateSemesterScore, calculateStudentGPA } from '../../utils/grading';
+import { calculateSemesterScore } from '../../utils/grading';
 import { localizeSubject, tr } from '../../i18n/localize';
 
 interface TeacherAnalyticsDashboardProps {
@@ -21,8 +21,9 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
 }) => {
   const { state, currentUser, lang } = useSchool();
   const [searchQuery, setSearchQuery] = useState('');
+  const assignedSubject = currentUser?.role === 'teacher' ? (currentUser.subject || '').trim() : '';
   const [subjectFilter, setSubjectFilter] = useState(
-    currentUser?.subject || 'ALL'
+    assignedSubject || 'ALL'
   );
 
   const teachingClasses = useMemo(() => {
@@ -95,14 +96,6 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
             ? Math.round((scores.filter((s) => s >= 50).length / scores.length) * 100)
             : 0;
 
-        const gpas = students
-          .map((st) => calculateStudentGPA(state.grades.filter((g) => g.studentId === st.id)))
-          .filter((v) => v > 0);
-        const avgGpa =
-          gpas.length > 0
-            ? Math.round((gpas.reduce((a, b) => a + b, 0) / gpas.length) * 100) / 100
-            : 0;
-
         const atts = state.attendance.filter((a) => studentIds.has(a.studentId));
         const attPct =
           atts.length > 0
@@ -118,7 +111,6 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
           studentCount: students.length,
           avgScore,
           passRate,
-          avgGpa,
           attPct,
         };
       });
@@ -161,29 +153,35 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
             />
           </div>
 
-          <select
-            value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
-          >
-            <option value="ALL">
-              {tr(lang, 'Bütün fənlər', 'Все предметы', 'All subjects')}
-            </option>
-            {[
-              'Riyaziyyat',
-              'Fizika',
-              'İnformatika',
-              'Azərbaycan dili',
-              'Kimya',
-              'Biologiya',
-              'İngilis dili',
-              'Tarix',
-            ].map((sub) => (
-              <option key={sub} value={sub}>
-                {localizeSubject(sub, lang)}
+          {assignedSubject ? (
+            <div className="px-3 py-2 rounded-lg border border-[#DCE1FF] dark:border-indigo-800/50 bg-[#ECEEFF] dark:bg-[#222A42] text-xs font-bold text-[#4656E8] dark:text-indigo-200">
+              {localizeSubject(assignedSubject, lang)}
+            </div>
+          ) : (
+            <select
+              value={subjectFilter}
+              onChange={(e) => setSubjectFilter(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs font-semibold"
+            >
+              <option value="ALL">
+                {tr(lang, 'Bütün fənlər', 'Все предметы', 'All subjects')}
               </option>
-            ))}
-          </select>
+              {[
+                'Riyaziyyat',
+                'Fizika',
+                'İnformatika',
+                'Azərbaycan dili',
+                'Kimya',
+                'Biologiya',
+                'İngilis dili',
+                'Tarix',
+              ].map((sub) => (
+                <option key={sub} value={sub}>
+                  {localizeSubject(sub, lang)}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
@@ -194,7 +192,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
             <span>{tr(lang, 'Dərs dediyim siniflər', 'Мои классы', 'Classes I teach')}</span>
             <Users className="w-4 h-4 text-[#2563EB]" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold mt-2">
+          <div className="tabular-nums text-3xl font-bold mt-2">
             {teachingClasses.length}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
@@ -207,7 +205,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
             <span>{tr(lang, 'Həftəlik dərs saatım', 'Недельная нагрузка', 'Weekly teaching load')}</span>
             <Clock className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">
+          <div className="tabular-nums text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">
             {weeklyHours} {tr(lang, 'saat', 'ч.', 'hrs')}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
@@ -217,14 +215,14 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
 
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="flex items-center justify-between text-xs text-[#7A8296] dark:text-slate-300">
-            <span>{tr(lang, 'Hazırladığım testlər', 'Созданные тесты', 'Quizzes created')}</span>
+            <span>{tr(lang, 'Hazırladığım imtahanlar', 'Созданные экзамены', 'Exams created')}</span>
             <ClipboardCheck className="w-4 h-4 text-[#2563EB]" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-2">
+          <div className="tabular-nums text-3xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-2">
             {myQuizzesCount}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
-            {tr(lang, 'Onlayn KSQ/BSQ və məşq', 'Онлайн МСО/БСО и тренажёры', 'Online KSQ/BSQ & practice')}
+            {tr(lang, 'KSQ/BSQ və sınaq imtahanları', 'МСО/БСО и пробные экзамены', 'KSQ/BSQ & practice exams')}
           </div>
         </div>
 
@@ -233,7 +231,7 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
             <span>{tr(lang, 'Cavab gözləyən müraciət', 'Ожидающие обращения', 'Pending inquiries')}</span>
             <CheckCircle2 className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-amber-600 dark:text-amber-400 mt-2">
+          <div className="tabular-nums text-3xl font-bold text-amber-600 dark:text-amber-400 mt-2">
             {pendingParentMessages}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
@@ -283,10 +281,10 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
                       {row.cls.name}
                     </div>
                     <div className="text-xs text-[#7A8296] dark:text-slate-400">
-                      {tr(lang, 'Otaq', 'Каб.', 'Room')} {row.cls.room} · GPA {row.avgGpa > 0 ? row.avgGpa.toFixed(2) : '—'}
+                      {tr(lang, 'Otaq', 'Каб.', 'Room')} {row.cls.room}
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums">
+                  <td className="py-3.5 px-4 text-right tabular-nums">
                     {row.studentCount}
                   </td>
                   <td className="py-3.5 px-4">
@@ -297,15 +295,15 @@ export const TeacherAnalyticsDashboard: React.FC<TeacherAnalyticsDashboardProps>
                           style={{ width: `${Math.min(100, row.avgScore)}%` }}
                         />
                       </div>
-                      <span className="font-mono tabular-nums text-xs font-bold">
+                      <span className="tabular-nums text-xs font-bold">
                         {row.avgScore > 0 ? row.avgScore : '—'}
                       </span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <td className="py-3.5 px-4 text-right tabular-nums text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                     {row.avgScore > 0 ? `${row.passRate}%` : '—'}
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-xs">
+                  <td className="py-3.5 px-4 text-right tabular-nums text-xs">
                     {row.attPct}%
                   </td>
                   <td className="py-3.5 px-5 text-right">

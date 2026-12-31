@@ -454,7 +454,7 @@ export const DimScoreSimulator: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <span className="font-mono tabular-nums text-base font-bold text-[#5B6CF9] dark:text-blue-400">
+              <span className="tabular-nums text-base font-bold text-[#5B6CF9] dark:text-blue-400">
                 {graduationTotal} / 300
               </span>
             </div>
@@ -480,9 +480,9 @@ export const DimScoreSimulator: React.FC = () => {
                       onChange={(e) =>
                         setGradAze(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
-                    <span className="text-xs text-slate-400 font-mono">/ 100</span>
+                    <span className="text-xs text-slate-400">/ 100</span>
                   </div>
                 </div>
                 <input
@@ -511,9 +511,9 @@ export const DimScoreSimulator: React.FC = () => {
                       onChange={(e) =>
                         setGradMath(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
-                    <span className="text-xs text-slate-400 font-mono">/ 100</span>
+                    <span className="text-xs text-slate-400">/ 100</span>
                   </div>
                 </div>
                 <input
@@ -547,9 +547,9 @@ export const DimScoreSimulator: React.FC = () => {
                       onChange={(e) =>
                         setGradForeign(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
-                    <span className="text-xs text-slate-400 font-mono">/ 100</span>
+                    <span className="text-xs text-slate-400">/ 100</span>
                   </div>
                 </div>
                 <input
@@ -591,7 +591,7 @@ export const DimScoreSimulator: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <span className="font-mono tabular-nums text-base font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="tabular-nums text-base font-bold text-emerald-600 dark:text-emerald-400">
                 {blockTotal} / 400
               </span>
             </div>
@@ -614,9 +614,9 @@ export const DimScoreSimulator: React.FC = () => {
                           Math.min(blockConfig.max1, Math.max(0, Number(e.target.value) || 0))
                         )
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
-                    <span className="text-xs text-slate-400 font-mono">/ {blockConfig.max1}</span>
+                    <span className="text-xs text-slate-400">/ {blockConfig.max1}</span>
                   </div>
                 </div>
                 <input
@@ -647,9 +647,9 @@ export const DimScoreSimulator: React.FC = () => {
                           Math.min(blockConfig.max2, Math.max(0, Number(e.target.value) || 0))
                         )
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
-                    <span className="text-xs text-slate-400 font-mono">/ {blockConfig.max2}</span>
+                    <span className="text-xs text-slate-400">/ {blockConfig.max2}</span>
                   </div>
                 </div>
                 <input
@@ -680,9 +680,9 @@ export const DimScoreSimulator: React.FC = () => {
                           Math.min(blockConfig.max3, Math.max(0, Number(e.target.value) || 0))
                         )
                       }
-                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right font-mono tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-16 px-2 py-1 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-right tabular-nums text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
-                    <span className="text-xs text-slate-400 font-mono">/ {blockConfig.max3}</span>
+                    <span className="text-xs text-slate-400">/ {blockConfig.max3}</span>
                   </div>
                 </div>
                 <input
@@ -707,12 +707,12 @@ export const DimScoreSimulator: React.FC = () => {
                 {tr(lang, 'Toplanan yekun bal', 'Итоговый набранный балл', 'Projected total score')}
               </div>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="font-mono tabular-nums text-4xl sm:text-5xl font-black text-[#5B6CF9] dark:text-blue-400">
+                <span className="tabular-nums text-4xl sm:text-5xl font-black text-[#5B6CF9] dark:text-blue-400">
                   {totalScore}
                 </span>
-                <span className="font-mono text-lg font-bold text-slate-400">/ 700</span>
+                <span className="text-lg font-bold text-slate-400">/ 700</span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-[#7A8296] dark:text-slate-400 mt-2 font-mono">
+              <div className="flex items-center gap-3 text-xs text-[#7A8296] dark:text-slate-400 mt-2">
                 <span>
                   {tr(lang, 'Buraxılış', 'Выпускной', 'Graduation')}: {graduationTotal} {ptsWord}
                 </span>
@@ -776,7 +776,7 @@ export const DimScoreSimulator: React.FC = () => {
                       max={700}
                       value={customMajorCutoff}
                       onChange={(e) => setCustomMajorCutoff(Number(e.target.value))}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono font-bold"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
                     />
                   </div>
                 </div>
@@ -788,7 +788,7 @@ export const DimScoreSimulator: React.FC = () => {
                 <span className="text-[#7A8296] dark:text-slate-400 truncate max-w-[200px]">
                   {currentTarget.name}
                 </span>
-                <span className="font-mono tabular-nums text-slate-900 dark:text-white">
+                <span className="tabular-nums text-slate-900 dark:text-white">
                   {tr(lang, 'Keçid balı', 'Проходной', 'Cutoff')}: <strong>{currentTarget.cutoff}</strong>
                 </span>
               </div>
@@ -823,14 +823,14 @@ export const DimScoreSimulator: React.FC = () => {
                         'Вы набрали проходной балл по выбранной специальности.',
                         'You meet the target cutoff score for this major.'
                       )}{' '}
-                      <strong className="font-mono tabular-nums">
+                      <strong className="tabular-nums">
                         (+{scoreDifference} {ptsWord})
                       </strong>
                     </span>
                   ) : (
                     <span>
                       {tr(lang, 'Hədəfə çatmaq üçün', 'До цели не хватает', 'Needed to reach target:')}{' '}
-                      <strong className="font-mono tabular-nums text-amber-900 dark:text-amber-100 font-bold">
+                      <strong className="tabular-nums text-amber-900 dark:text-amber-100 font-bold">
                         +{Math.abs(scoreDifference)} {ptsWord}
                       </strong>
                     </span>
@@ -906,28 +906,28 @@ export const DimScoreSimulator: React.FC = () => {
                   <th className="py-3 px-4 text-right">{tr(lang, 'Sil', 'Удалить', 'Delete')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono tabular-nums text-xs sm:text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums text-xs sm:text-sm">
                 {history.map((row) => (
                   <tr
                     key={row.id}
                     className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors font-sans"
                   >
-                    <td className="py-3.5 px-5 text-[#7A8296] font-mono text-xs whitespace-nowrap">
+                    <td className="py-3.5 px-5 text-[#7A8296] text-xs whitespace-nowrap">
                       {row.date}
                     </td>
                     <td className="py-3.5 px-4 font-bold text-[#5B6CF9] dark:text-blue-400">
                       {row.group} {groupWord}
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-medium">{row.graduationScore}</td>
-                    <td className="py-3.5 px-4 font-mono font-medium">{row.blockScore}</td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-base text-[#1F2430] dark:text-white">
+                    <td className="py-3.5 px-4 font-medium">{row.graduationScore}</td>
+                    <td className="py-3.5 px-4 font-medium">{row.blockScore}</td>
+                    <td className="py-3.5 px-4 font-bold text-base text-[#1F2430] dark:text-white">
                       {row.totalScore}
                     </td>
                     <td className="py-3.5 px-4 font-sans text-xs">
                       <div className="font-semibold text-slate-800 dark:text-slate-200">
                         {row.targetMajor}
                       </div>
-                      <div className="text-[#7A8296] font-mono">
+                      <div className="text-[#7A8296]">
                         {tr(lang, 'Keçid', 'Порог', 'Cutoff')}: {row.targetCutoff} {ptsWord}
                       </div>
                     </td>

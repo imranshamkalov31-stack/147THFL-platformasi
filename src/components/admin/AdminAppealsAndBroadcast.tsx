@@ -141,7 +141,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                       <div className="text-xs text-[#7A8296]">
                         <strong className="text-[#1F2430] dark:text-white">{app.parentName}</strong> ·{' '}
                         {tr(lang, 'Şagird:', 'Ученик:', 'Student:')} {app.studentName} ·{' '}
-                        <span className="font-mono">
+                        <span className="">
                           {app.preferredDate} {app.preferredTime}
                         </span>
                       </div>
@@ -317,7 +317,7 @@ export const AdminAppealsAndBroadcast: React.FC = () => {
                       <span className="font-bold text-[#1F2430] dark:text-white">
                         {n.title}
                       </span>
-                      <span className="font-mono text-[#7A8296] dark:text-slate-400 shrink-0">{n.date}</span>
+                      <span className="text-[#7A8296] dark:text-slate-400 shrink-0">{n.date}</span>
                     </div>
                     <p className="text-xs text-[#7A8296] dark:text-slate-400">{n.message}</p>
                   </div>

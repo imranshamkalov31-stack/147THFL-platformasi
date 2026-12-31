@@ -13,7 +13,6 @@ import { SchoolUser } from '../types/school';
 import {
   calculateKsqAverage,
   calculateSemesterScore,
-  calculateStudentGPA,
   getDaysRemaining,
   scoreToFivePointGrade,
 } from '../utils/grading';
@@ -43,7 +42,6 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
       (hw) => hw.classId === child.classId && !hw.completedByStudentIds.includes(child.id)
     );
 
-    const gpa = calculateStudentGPA(grades);
     const presentCount = attendance.filter((a) => a.status === 'present').length;
     const excusedCount = attendance.filter((a) => a.status === 'excused').length;
     const unexcusedCount = attendance.filter((a) => a.status === 'absent').length;
@@ -147,7 +145,6 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
     }
 
     return {
-      gpa,
       attendanceRate,
       unexcusedCount,
       strongest,
@@ -203,12 +200,13 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
       {/* 4 Weekly Insight KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
-          <div className="text-xs font-medium text-[#7A8296] dark:text-slate-300">{t('previewGpa')}</div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1.5">
-            {analysis.gpa > 0 ? analysis.gpa.toFixed(2) : '—'}
+          <div className="text-xs font-medium text-[#7A8296] dark:text-slate-300">{t('previewAttendance')}</div>
+          <div className="tabular-nums text-3xl font-bold text-[#5B6CF9] dark:text-blue-400 mt-1.5">
+            {analysis.attendanceRate}%
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
-            {t('previewAttendance')}: <strong className="font-mono">{analysis.attendanceRate}%</strong>
+            {tr(lang, 'Üzrsüz qayıb:', 'Неуваж. пропусков:', 'Unexcused:')}{' '}
+            <strong>{analysis.unexcusedCount}</strong>
           </div>
         </div>
 
@@ -220,7 +218,7 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
           <div className="font-display font-bold text-lg text-[#1F2430] dark:text-white mt-1.5 truncate">
             {analysis.strongest ? localizeSubject(analysis.strongest.subject, lang) : '—'}
           </div>
-          <div className="font-mono tabular-nums text-xs text-emerald-700 dark:text-emerald-300 mt-1 font-semibold">
+          <div className="tabular-nums text-xs text-emerald-700 dark:text-emerald-300 mt-1 font-semibold">
             {analysis.strongest ? `${analysis.strongest.score.toFixed(1)} / 100` : '—'}
           </div>
         </div>
@@ -232,14 +230,14 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
           <div className="font-display font-bold text-lg text-[#1F2430] dark:text-white mt-1.5 truncate">
             {analysis.focusSubject ? localizeSubject(analysis.focusSubject.subject, lang) : '—'}
           </div>
-          <div className="font-mono tabular-nums text-xs text-amber-700 dark:text-amber-300 mt-1 font-semibold">
+          <div className="tabular-nums text-xs text-amber-700 dark:text-amber-300 mt-1 font-semibold">
             {analysis.focusSubject ? `${analysis.focusSubject.score.toFixed(1)} / 100` : '—'}
           </div>
         </div>
 
         <div className="rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-5">
           <div className="text-xs font-medium text-[#7A8296] dark:text-slate-300">{t('digestPendingHw')}</div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-1.5">
+          <div className="tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-1.5">
             {analysis.pendingHomeworks.length}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1 truncate">
@@ -282,7 +280,7 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
                   <span className="truncate font-medium">
                     {localizeSubject(hw.subject, lang)} — {hw.title}
                   </span>
-                  <span className="font-mono text-[#7A8296] shrink-0">{hw.dueDate}</span>
+                  <span className="text-[#7A8296] shrink-0">{hw.dueDate}</span>
                 </div>
               ))}
             </div>
@@ -315,11 +313,11 @@ export const ParentSmartDigest: React.FC<ParentSmartDigestProps> = ({
                       <div className="font-semibold text-sm text-[#1F2430] dark:text-white truncate mt-0.5">
                         {ex.title}
                       </div>
-                      <div className="text-xs text-[#7A8296] font-mono mt-0.5">
+                      <div className="text-xs text-[#7A8296] mt-0.5">
                         {ex.date} · {ex.time} · {t('roomLabel')} {ex.room}
                       </div>
                     </div>
-                    <span className="font-mono tabular-nums text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0">
+                    <span className="tabular-nums text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0">
                       {days} {tr(lang, 'g', 'д', 'd')}
                     </span>
                   </div>

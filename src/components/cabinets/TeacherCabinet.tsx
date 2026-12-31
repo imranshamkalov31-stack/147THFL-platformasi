@@ -36,7 +36,6 @@ import { lazyWithRetry, PanelLoaderFallback } from '../../utils/lazyWithRetry';
 
 const MessagingCenter = lazyWithRetry(() => import('../MessagingCenter').then((m) => ({ default: m.MessagingCenter })));
 const QuizCenter = lazyWithRetry(() => import('../QuizCenter').then((m) => ({ default: m.QuizCenter })));
-const RiskRadarPanel = lazyWithRetry(() => import('../RiskRadarPanel').then((m) => ({ default: m.RiskRadarPanel })));
 const TranscriptModal = lazyWithRetry(() => import('../TranscriptModal').then((m) => ({ default: m.TranscriptModal })));
 const TeacherAnalyticsDashboard = lazyWithRetry(() => import('../teacher/TeacherAnalyticsDashboard').then((m) => ({ default: m.TeacherAnalyticsDashboard })));
 const TeacherScheduleAndSubs = lazyWithRetry(() => import('../teacher/TeacherScheduleAndSubs').then((m) => ({ default: m.TeacherScheduleAndSubs })));
@@ -46,7 +45,6 @@ const DailyDiaryPanel = lazyWithRetry(() => import('../DailyDiaryPanel').then((m
 import {
   calculateKsqAverage,
   calculateSemesterScore,
-  calculateStudentGPA,
   downloadCSV,
   scoreToFivePointGrade,
 } from '../../utils/grading';
@@ -91,9 +89,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
   const [selectedClassId, setSelectedClassId] = useState(
     () => teachingClasses[0]?.id || state.classes[0]?.id || ''
   );
-  const [selectedSubject, setSelectedSubject] = useState(
-    () => currentUser?.subject || 'Riyaziyyat'
+  const teacherLockedSubject =
+    currentUser?.role === 'teacher' ? (currentUser.subject || '').trim() : '';
+  const [selectedSubjectState, setSelectedSubject] = useState(
+    () => teacherLockedSubject || currentUser?.subject || 'Riyaziyyat'
   );
+  const selectedSubject = teacherLockedSubject || selectedSubjectState;
 
   // Separate KSQ / BSQ grading mode (daily grades live in Gündəlik)
   const [journalMode, setJournalMode] = useState<'ksq' | 'bsq'>('ksq');
@@ -154,13 +155,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
 
   const navItems: SidebarItem[] = [
     { id: 'dashboard', label: tr(lang, 'Müəllim icmalı', 'Обзор учителя', 'Teacher overview'), icon: BarChart3, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
-    { id: 'risk', label: t('tabRiskRadar'), icon: AlertTriangle, group: tr(lang, 'Analitika və nəzarət', 'Аналитика и контроль', 'Analytics & oversight') },
     { id: 'diary', label: tr(lang, 'Gündəlik', 'Дневник', 'Daily diary'), icon: BookOpen, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'journal', label: tr(lang, 'KSQ / BSQ', 'МСО / БСО', 'KSQ / BSQ'), icon: GraduationCap, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'attendance', label: t('tabTeacherAtt'), icon: CheckSquare, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
-    { id: 'mySchedule', label: tr(lang, 'Cədvəlim və əvəzetmə', 'Моё расписание и замены', 'Schedule & substitutions'), icon: Calendar, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
+    { id: 'mySchedule', label: tr(lang, 'Şəxsi cədvəlim', 'Моё расписание', 'My timetable'), icon: Calendar, group: tr(lang, 'Dərs və qiymətləndirmə', 'Уроки и оценивание', 'Teaching & grading') },
     { id: 'tasks', label: t('tabTeacherTasks'), icon: ClipboardPlus, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
-    { id: 'quiz', label: t('tabTeacherQuiz'), icon: ClipboardCheck, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
+    { id: 'quiz', label: t('tabQuiz'), icon: ClipboardCheck, group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals') },
     {
       id: 'library',
       label: tr(lang, 'Elektron kitabxana', 'Электронная библиотека', 'Digital library'),
@@ -319,16 +319,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       .sort((a, b) => a.date.localeCompare(b.date));
   }, [state.exams, selectedClassId, taskSearch, lang]);
 
-  const subjectOptions = [
-    'Riyaziyyat',
-    'Fizika',
-    'İnformatika',
-    'Azərbaycan dili',
-    'Kimya',
-    'Biologiya',
-    'İngilis dili',
-    'Tarix',
-  ];
+  const assignedSubject = currentUser?.role === 'teacher' ? (currentUser.subject || '').trim() : '';
+  const subjectOptions = assignedSubject
+    ? [assignedSubject]
+    : [
+        'Riyaziyyat',
+        'Fizika',
+        'İnformatika',
+        'Azərbaycan dili',
+        'Kimya',
+        'Biologiya',
+        'İngilis dili',
+        'Tarix',
+      ];
 
   const gradesByStudentForSubject = useMemo(() => {
     const map = new Map<string, GradeRecord>();
@@ -593,15 +596,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
   );
   const homeroomStatsMap = useMemo(() => {
     const studentIdSet = new Set(homeroomStudents.map((s) => s.id));
-    const gradesByStudent = new Map<string, GradeRecord[]>();
     const attStatsByStudent = new Map<string, { abs: number; exc: number }>();
-
-    state.grades.forEach((g) => {
-      if (!studentIdSet.has(g.studentId)) return;
-      const list = gradesByStudent.get(g.studentId);
-      if (list) list.push(g);
-      else gradesByStudent.set(g.studentId, [g]);
-    });
 
     state.attendance.forEach((a) => {
       if (!studentIdSet.has(a.studentId)) return;
@@ -611,29 +606,25 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       attStatsByStudent.set(a.studentId, stat);
     });
 
-    const result = new Map<string, { gpa: number; abs: number; exc: number }>();
+    const result = new Map<string, { abs: number; exc: number }>();
     homeroomStudents.forEach((st) => {
-      const gpa = calculateStudentGPA(gradesByStudent.get(st.id) || []);
       const att = attStatsByStudent.get(st.id) || { abs: 0, exc: 0 };
-      result.set(st.id, { gpa, abs: att.abs, exc: att.exc });
+      result.set(st.id, { abs: att.abs, exc: att.exc });
     });
     return result;
-  }, [homeroomStudents, state.grades, state.attendance]);
+  }, [homeroomStudents, state.attendance]);
 
   const handleExportHomeroomCSV = () => {
     const rows: string[][] = [
       [
         tr(lang, 'Sinif', 'Класс', 'Class'),
         tr(lang, 'Şagirdin adı soyadı', 'ФИО ученика', 'Student full name'),
-        tr(lang, 'Ümumi orta bal (GPA)', 'Средний балл (GPA)', 'Overall GPA'),
         tr(lang, 'İştirak', 'Присутствие', 'Present'),
         tr(lang, 'Üzrsüz qayıb', 'Неуваж. пропуски', 'Unexcused'),
         tr(lang, 'Üzrlü qayıb', 'Уваж. пропуски', 'Excused'),
       ],
     ];
     homeroomStudents.forEach((st) => {
-      const grades = state.grades.filter((g) => g.studentId === st.id);
-      const gpa = calculateStudentGPA(grades);
       const atts = state.attendance.filter((a) => a.studentId === st.id);
       const pres = atts.filter((a) => a.status === 'present').length;
       const abs = atts.filter((a) => a.status === 'absent').length;
@@ -641,7 +632,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       rows.push([
         homeroomClass?.name || '',
         st.fullName,
-        gpa.toFixed(2),
         String(pres),
         String(abs),
         String(exc),
@@ -682,7 +672,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 onChange={(e) => setSelectedClassId(e.target.value)}
                 className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
               >
-                {state.classes.map((c) => (
+                {teachingClasses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} ({c.section === 'Az' ? tr(lang, 'Azərbaycan', 'Азерб.', 'Azerbaijani') : tr(lang, 'Rus', 'Русский', 'Russian')})
                   </option>
@@ -694,21 +684,27 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
               <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
                 {tr(lang, 'Fənn', 'Предмет', 'Subject')}
               </label>
-              <select
-                value={selectedSubject}
-                onChange={(e) => setSelectedSubject(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
-              >
-                {subjectOptions.map((sub) => (
-                  <option key={sub} value={sub}>
-                    {localizeSubject(sub, lang)}
-                  </option>
-                ))}
-              </select>
+              {assignedSubject ? (
+                <div className="px-3.5 py-2 rounded-lg border border-[#DCE1FF] dark:border-indigo-800/50 bg-[#ECEEFF] dark:bg-[#222A42] text-sm font-bold text-[#4656E8] dark:text-indigo-200">
+                  {localizeSubject(assignedSubject, lang)}
+                </div>
+              ) : (
+                <select
+                  value={selectedSubject}
+                  onChange={(e) => setSelectedSubject(e.target.value)}
+                  className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
+                >
+                  {subjectOptions.map((sub) => (
+                    <option key={sub} value={sub}>
+                      {localizeSubject(sub, lang)}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 
-          <div className="text-xs text-[#7A8296] dark:text-slate-400 font-mono tabular-nums">
+          <div className="text-xs text-[#7A8296] dark:text-slate-400 tabular-nums">
             {tr(lang, 'Sinifdəki şagird sayı:', 'Учеников в классе:', 'Students in class:')}{' '}
             <strong className="text-[#1F2430] dark:text-white">{classStudents.length}</strong>
           </div>
@@ -877,7 +873,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                             <div className="font-semibold text-sm text-[#1F2430] dark:text-white truncate">
                               {st.fullName}
                             </div>
-                            <div className="text-[11px] font-mono text-[#7A8296] dark:text-slate-400 mt-0.5">
+                            <div className="text-[11px] text-[#7A8296] dark:text-slate-400 mt-0.5">
                               {tr(lang, 'KSQ orta:', 'Сред. МСО:', 'KSQ avg:')}{' '}
                               <strong className="text-[#1F2430] dark:text-white">
                                 {ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}
@@ -904,7 +900,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                 }
                               }}
                               placeholder="0–100"
-                              className="w-20 flex-1 sm:flex-none px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
+                              className="w-20 flex-1 sm:flex-none px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
                             />
                             <button
                               type="button"
@@ -929,7 +925,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                             ksqList.map((score, idx) => (
                               <span
                                 key={idx}
-                                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-xs font-bold ${
+                                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-bold ${
                                   idx === selectedKsqSlot - 1
                                     ? 'bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/25 dark:text-indigo-200'
                                     : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
@@ -1000,7 +996,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                             <div className="font-semibold text-sm text-[#1F2430] dark:text-white truncate">
                               {st.fullName}
                             </div>
-                            <div className="text-[11px] font-mono text-[#7A8296] dark:text-slate-400 mt-0.5">
+                            <div className="text-[11px] text-[#7A8296] dark:text-slate-400 mt-0.5">
                               {tr(lang, 'KSQ orta:', 'Сред. МСО:', 'KSQ avg:')}{' '}
                               <strong>{ksqAvg !== null ? ksqAvg.toFixed(1) : '—'}</strong>
                             </div>
@@ -1022,7 +1018,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                 }
                               }}
                               placeholder="BSQ"
-                              className="w-20 flex-1 sm:flex-none px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
+                              className="w-20 flex-1 sm:flex-none px-2.5 py-2 rounded-xl border border-[#DCE1FF] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-bold text-center focus:outline-none focus:border-[#5B6CF9]"
                             />
                             <button
                               type="button"
@@ -1039,7 +1035,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                             {tr(lang, 'Yarımillik (0.4×KSQ + 0.6×BSQ):', 'Полугодие:', 'Semester preview:')}
                           </span>
                           {semPreview !== null ? (
-                            <span className="font-mono font-bold text-[#1F2430] dark:text-white">
+                            <span className="font-bold text-[#1F2430] dark:text-white">
                               {semPreview.toFixed(1)} ·{' '}
                               <span className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/25 dark:text-indigo-200 ml-1">
                                 {final5}
@@ -1081,7 +1077,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 type="date"
                 value={attDate}
                 onChange={(e) => setAttDate(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] font-mono text-xs"
+                className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs"
               />
               <select
                 value={attPeriod}
@@ -1122,7 +1118,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 className="pl-8 pr-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs w-52"
               />
             </div>
-            <span className="text-xs text-[#7A8296] font-mono tabular-nums">
+            <span className="text-xs text-[#7A8296] tabular-nums">
               {tr(lang, 'Göstərilən:', 'Показано:', 'Showing:')} {attFilteredStudents.length} / {classStudents.length}
             </span>
           </div>
@@ -1213,7 +1209,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   required
                   value={hwDue}
                   onChange={(e) => setHwDue(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                 />
               </div>
               <div>
@@ -1332,7 +1328,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     type="text"
                     value={exRoom}
                     onChange={(e) => setExRoom(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </div>
@@ -1359,7 +1355,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     required
                     value={exDate}
                     onChange={(e) => setExDate(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                   />
                 </div>
                 <div>
@@ -1371,7 +1367,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     required
                     value={exTime}
                     onChange={(e) => setExTime(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 font-mono text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </div>
@@ -1448,7 +1444,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                 </span>
                               )}
                             </div>
-                            <span className="font-mono tabular-nums">
+                            <span className="tabular-nums">
                               {tr(lang, 'Son tarix:', 'Срок:', 'Due:')} {hw.dueDate}
                             </span>
                           </div>
@@ -1459,7 +1455,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                             <div className="flex flex-wrap items-center gap-3 text-xs text-[#7A8296]">
                               <span>
                                 {tr(lang, 'Tamamlayıb:', 'Выполнили:', 'Completed by:')}{' '}
-                                <span className="font-mono font-semibold">{hw.completedByStudentIds.length}</span>{' '}
+                                <span className="font-semibold">{hw.completedByStudentIds.length}</span>{' '}
                                 {tr(lang, 'şagird', 'уч.', 'students')}
                               </span>
                               {hw.attachmentFileId && (
@@ -1537,13 +1533,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                           <div className="font-semibold text-xs text-[#1F2430] dark:text-white">
                                             {sub.studentName}
                                           </div>
-                                          <div className="text-xs font-mono text-[#7A8296] dark:text-slate-400">
+                                          <div className="text-xs text-[#7A8296] dark:text-slate-400">
                                             {sub.submittedAt}
                                           </div>
                                         </div>
                                         <div className="flex items-center gap-2">
                                           {sub.grade !== null && sub.grade !== undefined && (
-                                            <span className="px-2 py-0.5 rounded-md bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300 font-mono font-bold text-xs">
+                                            <span className="px-2 py-0.5 rounded-md bg-blue-500/12 text-[#5B6CF9] dark:text-blue-300 font-bold text-xs">
                                               {sub.grade}/100
                                             </span>
                                           )}
@@ -1569,7 +1565,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                         >
                                           <Download className="w-3.5 h-3.5" />
                                           <span className="truncate max-w-[200px]">{sub.fileName}</span>
-                                          <span className="text-xs text-[#7A8296] dark:text-slate-400 font-mono">
+                                          <span className="text-xs text-[#7A8296] dark:text-slate-400">
                                             (
                                             {sub.sizeBytes >= 1024 * 1024
                                               ? `${(sub.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
@@ -1605,7 +1601,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                                               }))
                                             }
                                             placeholder={tr(lang, 'Bal (0-100)', 'Балл (0-100)', 'Score (0-100)')}
-                                            className="w-full px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] font-mono text-xs"
+                                            className="w-full px-2.5 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] text-xs"
                                           />
                                         </div>
                                         <div className="sm:col-span-9">
@@ -1689,7 +1685,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                             {ex.type} · {localizeSubject(ex.subject, lang)}
                           </div>
                           <div className="font-semibold text-sm">{ex.title}</div>
-                          <div className="text-xs text-[#7A8296] font-mono tabular-nums">
+                          <div className="text-xs text-[#7A8296] tabular-nums">
                             {ex.date} · {ex.time} · {tr(lang, 'Otaq', 'Каб.', 'Room')} {ex.room}
                           </div>
                         </div>
@@ -1762,21 +1758,17 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                 <thead>
                   <tr className="border-b border-slate-100 dark:border-[#28324A] text-xs text-[#7A8296]">
                     <th className="py-3 px-5">{tr(lang, 'Şagird', 'Ученик', 'Student')}</th>
-                    <th className="py-3 px-4 text-right">GPA</th>
                     <th className="py-3 px-4 text-right">{tr(lang, 'Qayıb (üzrsüz/üzrlü)', 'Пропуски (неув./ув.)', 'Absences (unexc./exc.)')}</th>
                     <th className="py-3 px-4 text-right">{tr(lang, 'Tabel', 'Табель', 'Transcript')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {homeroomStudents.map((st) => {
-                    const stats = homeroomStatsMap.get(st.id) || { gpa: 0, abs: 0, exc: 0 };
+                    const stats = homeroomStatsMap.get(st.id) || { abs: 0, exc: 0 };
                     return (
                       <tr key={st.id}>
                         <td className="py-3 px-5 font-semibold">{st.fullName}</td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#2563EB] dark:text-blue-400">
-                          {stats.gpa.toFixed(2)}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums text-xs">
+                        <td className="py-3 px-4 text-right tabular-nums text-xs">
                           {stats.abs} / {stats.exc}
                         </td>
                         <td className="py-3 px-4 text-right">
@@ -1850,7 +1842,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                       <span className="font-bold text-[#1F2430] dark:text-white">
                         {msg.parentName} ({tr(lang, 'Şagird:', 'Ученик:', 'Student:')} {msg.studentName}) · {localizeMessageType(msg.type, lang)}
                       </span>
-                      <span className="font-mono text-[#7A8296]">
+                      <span className="text-[#7A8296]">
                         {msg.createdAt} · {tr(lang, 'Status:', 'Статус:', 'Status:')} {localizeStatus(msg.status, lang)}
                       </span>
                     </div>
@@ -1901,14 +1893,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
         {/* 5B. DIGITAL LIBRARY MANAGEMENT */}
         {activeTab === 'library' && <LibraryManagementPanel mode="teacher" />}
 
-        {/* 6. RISK RADAR */}
-        {activeTab === 'risk' && (
-          <RiskRadarPanel
-            scope={currentUser?.isHomeroomTeacher ? 'homeroom' : 'all'}
-            classIdFilter={homeroomClassId}
-            onOpenChat={() => setActiveTab('chat')}
-          />
-        )}
+
 
         {/* 7. REAL-TIME MESSAGING */}
         {activeTab === 'chat' && <MessagingCenter />}
@@ -1946,7 +1931,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                   <h2 className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                     {tr(lang, 'Müəllimin öz şifrəsini dəyişməsi', 'Смена личного пароля учителя', 'Change teacher password')}
                   </h2>
-                  <p className="text-xs text-[#7A8296] dark:text-slate-400 font-mono truncate">
+                  <p className="text-xs text-[#7A8296] dark:text-slate-400 truncate">
                     {currentUser?.fullName} · {currentUser?.email}
                   </p>
                 </div>
@@ -2001,7 +1986,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                       value={ownNewPwd}
                       onChange={(e) => setOwnNewPwd(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                     />
                   </div>
                 </div>
@@ -2017,7 +2002,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     value={ownConfirmPwd}
                     onChange={(e) => setOwnConfirmPwd(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </div>
@@ -2114,7 +2099,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     <div className="font-semibold text-sm text-[#1F2430] dark:text-white">
                       {selectedTargetStudent.fullName}
                     </div>
-                    <div className="text-xs text-[#7A8296] font-mono">
+                    <div className="text-xs text-[#7A8296]">
                       {selectedTargetStudent.email}
                     </div>
                   </div>
@@ -2137,7 +2122,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                       value={studentNewPwd}
                       onChange={(e) => setStudentNewPwd(e.target.value)}
                       placeholder={tr(lang, 'Məs: Mekteb147!', 'Напр.: Mekteb147!', 'e.g. Mekteb147!')}
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                     />
                     <button
                       type="button"
@@ -2161,7 +2146,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
                     value={studentConfirmPwd}
                     onChange={(e) => setStudentConfirmPwd(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm"
                   />
                 </div>
               </div>

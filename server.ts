@@ -21,6 +21,7 @@ import {
   canUserAccessFile,
   dbAddChildToParent,
   dbAddDailyGradeAndNotify,
+  dbGetGradeRecordById,
   dbUpdateDailyGrade,
   dbDeleteDailyGrade,
   dbBroadcastClassNotification,
@@ -737,6 +738,14 @@ export async function createConfiguredApp() {
           res.status(403).json({ error: 'Bu sinif üzrə qiymət yazmaq icazəniz yoxdur.' });
           return;
         }
+        if (
+          req.schoolUser?.role === 'teacher' &&
+          req.schoolUser.subject &&
+          req.schoolUser.subject.trim().toLowerCase() !== subjectClean.toLowerCase()
+        ) {
+          res.status(403).json({ error: 'Yalnız öz fənniniz üzrə qiymət yaza bilərsiniz.' });
+          return;
+        }
         const student = await getSchoolUserById(body.studentId!);
         if (!student || student.role !== 'student') {
           res.status(404).json({ error: 'Şagird tapılmadı.' });
@@ -790,6 +799,24 @@ export async function createConfiguredApp() {
         if (!isValidId(gradeRecordId) || !isValidId(dailyId)) {
           res.status(400).json({ error: 'Yanlış identifikator.' });
           return;
+        }
+        const existingRec = await dbGetGradeRecordById(gradeRecordId);
+        if (!existingRec) {
+          res.status(404).json({ error: 'Gündəlik qeydi tapılmadı.' });
+          return;
+        }
+        if (req.schoolUser?.role === 'teacher') {
+          if (!canTeacherAccessClass(req.schoolUser, existingRec.classId)) {
+            res.status(403).json({ error: 'Bu sinif üzrə düzəliş icazəniz yoxdur.' });
+            return;
+          }
+          if (
+            req.schoolUser.subject &&
+            existingRec.subject.trim().toLowerCase() !== req.schoolUser.subject.trim().toLowerCase()
+          ) {
+            res.status(403).json({ error: 'Müəllim yalnız öz fənni üzrə qiymətləri redaktə edə bilər.' });
+            return;
+          }
         }
         const body = req.body as {
           value?: number | null;
@@ -847,6 +874,24 @@ export async function createConfiguredApp() {
           res.status(400).json({ error: 'Yanlış identifikator.' });
           return;
         }
+        const existingRec = await dbGetGradeRecordById(gradeRecordId);
+        if (!existingRec) {
+          res.status(404).json({ error: 'Gündəlik qeydi tapılmadı.' });
+          return;
+        }
+        if (req.schoolUser?.role === 'teacher') {
+          if (!canTeacherAccessClass(req.schoolUser, existingRec.classId)) {
+            res.status(403).json({ error: 'Bu sinif üzrə silmə icazəniz yoxdur.' });
+            return;
+          }
+          if (
+            req.schoolUser.subject &&
+            existingRec.subject.trim().toLowerCase() !== req.schoolUser.subject.trim().toLowerCase()
+          ) {
+            res.status(403).json({ error: 'Müəllim yalnız öz fənni üzrə qiymətləri silə bilər.' });
+            return;
+          }
+        }
         const updated = await dbDeleteDailyGrade(gradeRecordId, dailyId);
         if (!updated) {
           res.status(404).json({ error: 'Gündəlik qeydi tapılmadı.' });
@@ -881,6 +926,14 @@ export async function createConfiguredApp() {
         }
         if (!canTeacherAccessClass(req.schoolUser, body.classId!)) {
           res.status(403).json({ error: 'Bu sinif üzrə KSQ/BSQ yeniləmək icazəniz yoxdur.' });
+          return;
+        }
+        if (
+          req.schoolUser?.role === 'teacher' &&
+          req.schoolUser.subject &&
+          req.schoolUser.subject.trim().toLowerCase() !== subjectClean.toLowerCase()
+        ) {
+          res.status(403).json({ error: 'Yalnız öz fənniniz üzrə KSQ/BSQ yaza bilərsiniz.' });
           return;
         }
         const student = await getSchoolUserById(body.studentId!);
@@ -952,6 +1005,14 @@ export async function createConfiguredApp() {
         }
         if (!canTeacherAccessClass(req.schoolUser, body.classId!)) {
           res.status(403).json({ error: 'Bu sinif üzrə davamiyyət yazmaq icazəniz yoxdur.' });
+          return;
+        }
+        if (
+          req.schoolUser?.role === 'teacher' &&
+          req.schoolUser.subject &&
+          req.schoolUser.subject.trim().toLowerCase() !== subjectClean.toLowerCase()
+        ) {
+          res.status(403).json({ error: 'Yalnız öz fənniniz üzrə davamiyyət yaza bilərsiniz.' });
           return;
         }
         const validStatuses: AttendanceStatus[] = ['present', 'absent', 'excused'];
@@ -4446,6 +4507,12 @@ export async function createConfiguredApp() {
           achievement?: string;
           metric?: string;
           category?: string;
+          description?: string;
+          mentorName?: string;
+          competition?: string;
+          year?: string;
+          photoUrl?: string;
+          highlights?: string[];
         };
         const fullNameClean = sanitizePlainText(body.fullName, { maxLength: 100 });
         const achievementClean = sanitizePlainText(body.achievement, { maxLength: 200 });
@@ -4453,6 +4520,23 @@ export async function createConfiguredApp() {
           res.status(400).json({ error: 'Şərəf lövhəsi məlumatları tam deyil.' });
           return;
         }
+        const descriptionClean = sanitizePlainText(body.description, { maxLength: 800 });
+        const mentorClean = sanitizePlainText(body.mentorName, { maxLength: 100 });
+        const competitionClean = sanitizePlainText(body.competition, { maxLength: 160 });
+        const yearClean = sanitizePlainText(body.year, { maxLength: 20 });
+        const photoUrlClean =
+          typeof body.photoUrl === 'string' &&
+          (body.photoUrl.trim().startsWith('https://') ||
+            body.photoUrl.trim().startsWith('http://') ||
+            body.photoUrl.trim().startsWith('/'))
+            ? body.photoUrl.trim().slice(0, 500)
+            : '';
+        const highlightsClean = Array.isArray(body.highlights)
+          ? body.highlights
+              .map((h) => sanitizePlainText(h, { maxLength: 140 }))
+              .filter(Boolean)
+              .slice(0, 8)
+          : [];
         const honor: HonorsStudent = {
           id: `h_${Date.now()}`,
           fullName: fullNameClean,
@@ -4460,6 +4544,12 @@ export async function createConfiguredApp() {
           achievement: achievementClean,
           metric: sanitizePlainText(body.metric, { maxLength: 80 }) || 'Direktor Təşəkkürnaməsi',
           category: sanitizePlainText(body.category, { maxLength: 60 }) || 'Akademik Uğur',
+          ...(descriptionClean ? { description: descriptionClean } : {}),
+          ...(mentorClean ? { mentorName: mentorClean } : {}),
+          ...(competitionClean ? { competition: competitionClean } : {}),
+          ...(yearClean ? { year: yearClean } : {}),
+          ...(photoUrlClean ? { photoUrl: photoUrlClean } : {}),
+          ...(highlightsClean.length > 0 ? { highlights: highlightsClean } : {}),
         };
         await dbPublishDisciplineToHonors(body.recordId!, honor);
         await dbInsertAuditLog({

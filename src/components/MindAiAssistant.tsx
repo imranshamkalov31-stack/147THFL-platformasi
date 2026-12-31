@@ -333,7 +333,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   {t('mindAiSocraticBadge')}
                 </span>
-                <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded-2xl dark:bg-gray-700 dark:text-gray-300 font-mono">
+                <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded-2xl dark:bg-gray-700 dark:text-gray-300">
                   {tr(
                     lang,
                     `Gündəlik qalıq: ${remainingDaily}/${DAILY_AI_LIMIT}`,
@@ -355,7 +355,7 @@ export const MindAiAssistant: React.FC<MindAiAssistantProps> = ({ open, onClose 
                     {t('mindAiLockedTitle')}
                   </h3>
                   {activeAssessmentName && (
-                    <div className="text-xs font-mono font-semibold text-blue-700 dark:text-blue-400">
+                    <div className="text-xs font-semibold text-blue-700 dark:text-blue-400">
                       {activeAssessmentName}
                     </div>
                   )}

@@ -108,10 +108,10 @@ export const FeedbackWidget: React.FC = () => {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('feedbackBtn')}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-xs px-3.5 py-2.5 shadow-sm dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 transition-colors cursor-pointer"
+        title={t('feedbackBtn')}
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center justify-center w-11 h-11 text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 rounded-full shadow-md dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 transition-colors cursor-pointer"
       >
-        <MessageSquarePlus className="w-4 h-4 shrink-0" />
-        <span className="hidden sm:inline">{t('feedbackBtn')}</span>
+        <MessageSquarePlus className="w-5 h-5 shrink-0" />
       </button>
 
       {open && (
@@ -228,7 +228,7 @@ export const FeedbackWidget: React.FC = () => {
                   <label className="text-xs font-medium text-gray-900 dark:text-white">
                     {t('feedbackMessageLabel')}
                   </label>
-                  <span className="text-xs font-mono text-gray-500 dark:text-gray-400">
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
                     {message.length}/2000
                   </span>
                 </div>

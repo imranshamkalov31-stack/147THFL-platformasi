@@ -198,6 +198,12 @@ export interface HonorsStudent {
   achievement: string;
   metric: string;
   category: string;
+  description?: string;
+  mentorName?: string;
+  competition?: string;
+  year?: string;
+  photoUrl?: string;
+  highlights?: string[];
 }
 
 export interface NotificationItem {

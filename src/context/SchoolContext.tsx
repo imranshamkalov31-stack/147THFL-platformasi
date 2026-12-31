@@ -299,6 +299,12 @@ interface SchoolContextValue {
       achievement: string;
       metric: string;
       category: string;
+      description?: string;
+      mentorName?: string;
+      competition?: string;
+      year?: string;
+      photoUrl?: string;
+      highlights?: string[];
     }
   ) => void;
   createDirectorAppointment: (payload: {
@@ -2044,8 +2050,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           id: `not_quiz_${Date.now()}_${idx}`,
           targetRole: 'student' as const,
           targetUserId: st.id,
-          title: `Yeni onlayn test: ${quiz.subject}`,
-          message: `"${quiz.title}" (${quiz.questions.length} sual, ${quiz.durationMinutes} dəq) test mərkəzinə əlavə edildi.`,
+          title: `Yeni imtahan: ${quiz.subject}`,
+          message: `"${quiz.title}" (${quiz.questions.length} sual, ${quiz.durationMinutes} dəq) imtahanlar bölməsinə əlavə edildi.`,
           date: getNowDateTimeStr(),
           read: false,
         }));
@@ -2065,7 +2071,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
         }
       );
-      showToast('Yeni onlayn test dərc edildi', 'success');
+      showToast('Yeni imtahan dərc edildi', 'success');
     },
     [apiRequest, showToast]
   );
@@ -2752,6 +2758,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         achievement: string;
         metric: string;
         category: string;
+        description?: string;
+        mentorName?: string;
+        competition?: string;
+        year?: string;
+        photoUrl?: string;
+        highlights?: string[];
       }
     ) => {
       const tempHonor: HonorsStudent = {
@@ -2761,6 +2773,14 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         achievement: payload.achievement.trim(),
         metric: payload.metric.trim(),
         category: payload.category.trim(),
+        ...(payload.description?.trim() ? { description: payload.description.trim() } : {}),
+        ...(payload.mentorName?.trim() ? { mentorName: payload.mentorName.trim() } : {}),
+        ...(payload.competition?.trim() ? { competition: payload.competition.trim() } : {}),
+        ...(payload.year?.trim() ? { year: payload.year.trim() } : {}),
+        ...(payload.photoUrl?.trim() ? { photoUrl: payload.photoUrl.trim() } : {}),
+        ...(payload.highlights && payload.highlights.length > 0
+          ? { highlights: payload.highlights.map((h) => h.trim()).filter(Boolean) }
+          : {}),
       };
       setState((prev) => ({
         ...prev,

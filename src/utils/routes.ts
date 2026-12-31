@@ -92,7 +92,6 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
     attendance: 'davamiyyet',
     exams: 'imtahanlar',
     quiz: 'testler',
-    dimSimulator: 'dim-simulyator',
     studyPlanner: 'planlayici',
     homework: 'tapsiriqlar',
     library: 'kitabxana',
@@ -101,7 +100,6 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
   },
   teacher: {
     dashboard: 'icmal',
-    risk: 'risk-radari',
     diary: 'gundelik',
     journal: 'jurnal',
     attendance: 'davamiyyet',
@@ -131,7 +129,6 @@ const ROLE_TAB_SLUGS: Record<UserRole, Record<string, string>> = {
   admin: {
     dashboard: 'statistika',
     approvals: 'tesdiq-merkezi',
-    risk: 'risk-radari',
     calendar: 'imtahan-teqvimi',
     schedule: 'ders-cedveli',
     resources: 'kabinetler',

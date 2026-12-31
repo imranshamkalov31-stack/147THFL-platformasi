@@ -206,7 +206,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <AlertTriangle className="w-4 h-4 text-rose-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-2">
+          <div className="tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-2">
             {counts.critical}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
@@ -229,7 +229,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <TrendingDown className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-2">
+          <div className="tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-2">
             {counts.watch}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
@@ -252,7 +252,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="font-mono tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-2">
+          <div className="tabular-nums text-3xl font-bold text-[#1F2430] dark:text-white mt-2">
             {counts.stable}
           </div>
           <div className="text-xs text-[#7A8296] dark:text-slate-400 mt-1">
@@ -324,7 +324,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
                     <span className="font-display font-bold text-base text-[#1F2430] dark:text-white">
                       {rep.student.fullName}
                     </span>
-                    <span className="text-xs font-mono text-[#7A8296] dark:text-slate-400">
+                    <span className="text-xs text-[#7A8296] dark:text-slate-400">
                       {rep.className}
                     </span>
                     <span
@@ -334,7 +334,7 @@ export const RiskRadarPanel: React.FC<RiskRadarPanelProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#7A8296] dark:text-slate-300 font-mono tabular-nums">
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#7A8296] dark:text-slate-300 tabular-nums">
                     <span>
                       GPA:{' '}
                       <strong

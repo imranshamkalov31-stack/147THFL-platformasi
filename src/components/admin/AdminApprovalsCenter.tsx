@@ -78,7 +78,7 @@ export const AdminApprovalsCenter: React.FC = () => {
           </p>
         </div>
 
-        <div className="font-mono tabular-nums text-xs font-semibold text-amber-600 dark:text-amber-400">
+        <div className="tabular-nums text-xs font-semibold text-amber-600 dark:text-amber-400">
           {tr(lang, 'Gözləyən sorğular:', 'Ожидающие запросы:', 'Pending requests:')} {pendingCount}
         </div>
       </div>
@@ -164,7 +164,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                         </>
                       )}
                       <span>·</span>
-                      <span className="font-mono tabular-nums">{req.date}</span>
+                      <span className="tabular-nums">{req.date}</span>
                     </div>
 
                     <div className="font-display font-bold text-base text-[#1F2430] dark:text-white">
@@ -180,7 +180,7 @@ export const AdminApprovalsCenter: React.FC = () => {
                       </div>
                     )}
                     {req.reviewedBy && req.reviewedAt && (
-                      <div className="text-xs font-mono text-[#7A8296] dark:text-slate-400 pt-0.5">
+                      <div className="text-xs text-[#7A8296] dark:text-slate-400 pt-0.5">
                         {tr(lang, 'Baxdı:', 'Рассмотрел(а):', 'Reviewed by:')} {req.reviewedBy} · {req.reviewedAt}
                       </div>
                     )}

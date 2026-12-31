@@ -311,7 +311,7 @@ export const ProctoringSetupModal: React.FC<ProctoringSetupModalProps> = ({
                   style={{ width: `${micLevel}%` }}
                 />
               </div>
-              <span className="text-xs font-mono tabular-nums text-[#7A8296] dark:text-slate-300 w-9 text-right">
+              <span className="text-xs tabular-nums text-[#7A8296] dark:text-slate-300 w-9 text-right">
                 {micLevel}%
               </span>
             </div>

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Archive, ArrowRightLeft, RotateCcw, Search } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
-import { calculateStudentGPA } from '../../utils/grading';
 import { tr } from '../../i18n/localize';
 
 export const AdminTransfersArchive: React.FC = () => {
@@ -36,13 +35,12 @@ export const AdminTransfersArchive: React.FC = () => {
     activeStudents.find((s) => s.id === selectedStudentId) || activeStudents[0] || null;
 
   const selectedHistorySummary = useMemo(() => {
-    if (!selectedStudent) return { grades: 0, attendance: 0, gpa: 0 };
+    if (!selectedStudent) return { grades: 0, attendance: 0 };
     const grades = state.grades.filter((g) => g.studentId === selectedStudent.id);
     const att = state.attendance.filter((a) => a.studentId === selectedStudent.id);
     return {
       grades: grades.length,
       attendance: att.length,
-      gpa: calculateStudentGPA(grades),
     };
   }, [selectedStudent, state.grades, state.attendance]);
 
@@ -178,10 +176,9 @@ export const AdminTransfersArchive: React.FC = () => {
                 <div className="font-semibold text-[#1F2430] dark:text-white">
                   {tr(lang, 'Avtomatik daşınacaq akademik tarixçə:', 'История, переносимая автоматически:', 'Academic history transferred automatically:')}
                 </div>
-                <div className="font-mono tabular-nums text-[#7A8296] dark:text-slate-300">
+                <div className="tabular-nums text-[#7A8296] dark:text-slate-300">
                   {selectedHistorySummary.grades} {tr(lang, 'fənn qiymət jurnalı', 'записей оценок', 'grade records')} ·{' '}
-                  {selectedHistorySummary.attendance} {tr(lang, 'davamiyyət qeydi', 'записей посещаемости', 'attendance records')} · GPA{' '}
-                  {selectedHistorySummary.gpa.toFixed(2)}
+                  {selectedHistorySummary.attendance} {tr(lang, 'davamiyyət qeydi', 'записей посещаемости', 'attendance records')}
                 </div>
               </div>
             )}
@@ -237,9 +234,7 @@ export const AdminTransfersArchive: React.FC = () => {
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredActive.map((st) => {
                 const clsName = state.classes.find((c) => c.id === st.classId)?.name || '—';
-                const gpa = calculateStudentGPA(
-                  state.grades.filter((g) => g.studentId === st.id)
-                );
+                const gradeCount = state.grades.filter((g) => g.studentId === st.id).length;
                 return (
                   <div
                     key={st.id}
@@ -249,8 +244,8 @@ export const AdminTransfersArchive: React.FC = () => {
                       <div className="font-semibold text-[#1F2430] dark:text-white">
                         {st.fullName}
                       </div>
-                      <div className="text-xs text-[#7A8296] font-mono tabular-nums">
-                        {clsName} · GPA {gpa > 0 ? gpa.toFixed(2) : '—'}
+                      <div className="text-xs text-[#7A8296] tabular-nums">
+                        {clsName} · {gradeCount} {tr(lang, 'fənn', 'предм.', 'subjects')}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -359,7 +354,7 @@ export const AdminTransfersArchive: React.FC = () => {
                         </div>
                         <div className="text-xs text-[#7A8296]">
                           {tr(lang, 'Səbəb:', 'Причина:', 'Reason:')} {st.archiveReason || tr(lang, 'Arxivlənib', 'В архиве', 'Archived')} ·{' '}
-                          <span className="font-mono tabular-nums">
+                          <span className="tabular-nums">
                             {st.archivedAt || '—'} · {recCount} {tr(lang, 'fənn tarixçəsi qorunub', 'предм. записей сохранено', 'subject records preserved')}
                           </span>
                         </div>
