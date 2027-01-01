@@ -239,8 +239,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         <React.Fragment key={item.id}>
           {showGroupHeader && (
             <div
-              className={`text-[11px] font-semibold uppercase tracking-wider text-[#9AA3B5] dark:text-slate-500 px-3.5 mb-1.5 ${
-                idx === 0 ? 'mt-1' : 'mt-5'
+              className={`text-xs font-semibold text-[#55607A] dark:text-slate-400 px-3 mb-2 ${
+                idx === 0 ? 'mt-0' : 'mt-7'
               }`}
             >
               {item.group}
@@ -253,24 +253,24 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               if (isMobile) setMobileMenuOpen(false);
             }}
             title={!isMobile && collapsed ? item.label : undefined}
-            className={`w-full flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ${
-              isMobile ? 'text-sm' : 'text-[13.5px]'
+            className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 ${
+              isMobile ? 'text-[15px]' : 'text-sm'
             } font-semibold transition-all duration-200 ${
               active
-                ? 'bg-[#ECEEFF] text-[#4656E8] dark:bg-[#5B6CF9]/20 dark:text-indigo-200'
-                : 'text-[#7A8296] hover:bg-[#F7F8FC] hover:text-[#1F2430] dark:text-slate-400 dark:hover:bg-[#1E273B] dark:hover:text-white'
+                ? 'bg-[#0F2444] text-white shadow-[inset_3px_0_0_#B08D3E] dark:bg-[#1A2D50]'
+                : 'text-[#55607A] hover:bg-[#F5F6F9] hover:text-[#14213D] dark:text-slate-400 dark:hover:bg-[#132340] dark:hover:text-white'
             } ${!isMobile && collapsed ? 'justify-center px-0' : ''}`}
           >
             <span className="flex items-center gap-3 min-w-0">
               <Icon
                 className={`w-[18px] h-[18px] shrink-0 ${
-                  !isMobile && active ? 'text-[#5B6CF9] dark:text-indigo-300' : ''
+                  !isMobile && active ? 'text-[#D4B468]' : ''
                 }`}
               />
               {(isMobile || !collapsed) && <span className="truncate">{item.label}</span>}
             </span>
             {(isMobile || !collapsed) && badgeCount > 0 && (
-              <span className="inline-flex items-center justify-center rounded-xl bg-[#5B6CF9] px-2 py-0.5 text-[11px] font-bold text-white">
+              <span className="inline-flex items-center justify-center rounded-md bg-[#B08D3E] px-2 py-0.5 text-[11px] font-bold text-[#0F2444]">
                 {badgeCount}
               </span>
             )}
@@ -280,27 +280,27 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     });
 
   return (
-    <div className="academy-shell h-[100dvh] overflow-hidden print:h-auto print:overflow-visible bg-[#EBF0FA] text-[#1F2430] dark:bg-[#0F172A] dark:text-[#F8FAFC] p-0 lg:p-3">
-      <div className="mx-auto max-w-[1640px] bg-white dark:bg-[#182032] lg:rounded-[28px] lg:shadow-[0_24px_64px_-28px_rgba(30,41,59,0.14)] border border-[#EEF0F6]/80 dark:border-[#28324A] flex h-full overflow-hidden print:h-auto print:overflow-visible">
+    <div className="academy-shell h-[100dvh] overflow-hidden print:h-auto print:overflow-visible bg-[#F5F6F9] text-[#14213D] dark:bg-[#091427] dark:text-[#F8FAFC] p-0 font-['Source_Sans_3',sans-serif] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[#B08D3E]">
+      <div className="w-full bg-white dark:bg-[#0E1B33] flex h-full overflow-hidden print:h-auto print:overflow-visible">
         {/* LEFT SOFT WHITE SIDEBAR */}
         <aside
-          className={`no-print hidden lg:flex flex-col h-full min-h-0 shrink-0 overflow-hidden border-r border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#182032] lg:rounded-l-[28px] transition-all duration-300 ${
-            collapsed ? 'w-[76px]' : 'w-[228px]'
+          className={`no-print hidden lg:flex flex-col h-full min-h-0 shrink-0 overflow-hidden border-r border-[#E1E5EC] dark:border-[#24375A] bg-white dark:bg-[#0E1B33] transition-all duration-300 ${
+            collapsed ? 'w-[76px]' : 'w-[264px]'
           }`}
         >
-          <div className="flex items-center justify-between gap-2 px-4 py-4 border-b border-[#EEF0F6] dark:border-[#28324A] shrink-0">
+          <div className="flex items-center justify-between gap-2 px-4 h-[76px] border-b-2 border-b-[#B08D3E] border-[#E1E5EC] dark:border-[#24375A] shrink-0">
             <button
               type="button"
               onClick={onBackHome}
-              className="flex items-center gap-2.5 min-w-0 focus:outline-none"
+              className="flex items-center gap-2.5 min-w-0"
             >
               <RoleCabinetLogo role={currentUser?.role} size="sm" />
               {!collapsed && (
                 <div className="text-left min-w-0 leading-tight">
-                  <div className="font-display text-[14.5px] font-extrabold text-[#1F2430] dark:text-white truncate">
+                  <div className="font-['Source_Serif_4',serif] text-base font-semibold text-[#14213D] dark:text-white truncate">
                     {cabinetMeta.title}
                   </div>
-                  <div className="text-[11px] font-semibold text-[#5B6CF9] dark:text-indigo-300 truncate">
+                  <div className="text-[11px] font-semibold text-[#0F2444] dark:text-[#D4B468] truncate">
                     147 THFL
                   </div>
                 </div>
@@ -310,7 +310,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               type="button"
               onClick={() => setCollapsed((p) => !p)}
               aria-label={collapsed ? t('expandMenuLabel') : t('collapseMenuLabel')}
-              className="h-7 w-7 rounded-xl inline-flex items-center justify-center text-[#7A8296] hover:text-[#5B6CF9] hover:bg-[#ECEEFF] dark:hover:bg-[#222A42] dark:hover:text-indigo-300 transition-colors shrink-0"
+              className="h-7 w-7 rounded-md inline-flex items-center justify-center text-[#55607A] hover:text-[#0F2444] hover:bg-[#EEF1F7] dark:hover:bg-[#1A2D50] dark:hover:text-[#D4B468] transition-colors shrink-0"
             >
               {collapsed ? (
                 <ChevronRight className="w-4 h-4" />
@@ -320,23 +320,23 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             </button>
           </div>
 
-          <nav className="flex-1 min-h-0 px-3 py-3 overflow-y-auto overscroll-contain custom-scrollbar space-y-0.5">
+          <nav className="flex-1 min-h-0 px-3 py-5 overflow-y-auto overscroll-contain custom-scrollbar space-y-1">
             {renderNavItems(false)}
           </nav>
 
-          <div className="px-3 pb-3.5 pt-2.5 border-t border-[#EEF0F6] dark:border-[#28324A] space-y-2 shrink-0">
+          <div className="px-3 pb-3.5 pt-2.5 border-t border-[#E1E5EC] dark:border-[#24375A] space-y-2 shrink-0">
             {!collapsed ? (
               <button
                 type="button"
                 onClick={openMindAi}
-                className={`w-full flex items-center justify-between gap-2.5 rounded-2xl p-2.5 transition-colors ${
+                className={`w-full flex items-center justify-between gap-2.5 rounded-lg p-2.5 transition-colors ${
                   isAssessmentLockActive
                     ? 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200 cursor-not-allowed'
-                    : 'bg-[#ECEEFF] hover:bg-[#DFE3FF] text-[#1F2430] dark:bg-[#222A42] dark:hover:bg-[#2B3554] dark:text-white'
+                    : 'bg-[#EEF1F7] hover:bg-[#E3E8F2] text-[#14213D] dark:bg-[#1A2D50] dark:hover:bg-[#223861] dark:text-white'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white dark:bg-[#182032] text-[#5B6CF9] shrink-0 shadow-xs">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-md bg-white dark:bg-[#0E1B33] text-[#0F2444] dark:text-[#D4B468] shrink-0 border border-[#E1E5EC] dark:border-[#24375A]">
                     {isAssessmentLockActive ? (
                       <Lock className="w-4 h-4 text-amber-500" />
                     ) : (
@@ -347,22 +347,22 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     <span className="block text-xs font-bold truncate">
                       {isAssessmentLockActive ? t('mindAiLockedShort') : 'Mind AI'}
                     </span>
-                    <span className="block text-[10px] font-medium text-[#636B82] dark:text-slate-300 truncate">
+                    <span className="block text-[10px] font-medium text-[#55607A] dark:text-slate-300 truncate">
                       {isAssessmentLockActive ? t('mindAiLockedTitle') : t('mindAiBtn')}
                     </span>
                   </span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-[#5B6CF9] shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#B08D3E] shrink-0" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={openMindAi}
                 title={isAssessmentLockActive ? t('mindAiLockedTitle') : t('mindAiBtn')}
-                className={`mx-auto flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${
+                className={`mx-auto flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
                   isAssessmentLockActive
                     ? 'bg-amber-100 text-amber-700 cursor-not-allowed'
-                    : 'bg-[#ECEEFF] text-[#5B6CF9] hover:bg-[#5B6CF9] hover:text-white dark:bg-[#222A42] dark:text-indigo-300'
+                    : 'bg-[#EEF1F7] text-[#0F2444] hover:bg-[#0F2444] hover:text-white dark:bg-[#1A2D50] dark:text-[#D4B468]'
                 }`}
               >
                 {isAssessmentLockActive ? (
@@ -373,12 +373,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               </button>
             )}
 
-            <div className="flex items-center gap-1.5 pt-1 border-t border-[#EEF0F6] dark:border-[#28324A]">
+            <div className="flex items-center gap-1.5 pt-1 border-t border-[#E1E5EC] dark:border-[#24375A]">
               <button
                 type="button"
                 onClick={onBackHome}
                 title={t('navHome')}
-                className="flex-1 flex items-center justify-center gap-2 rounded-2xl px-2.5 py-2 text-xs font-semibold text-[#7A8296] hover:bg-[#F7F8FC] hover:text-[#1F2430] dark:text-slate-400 dark:hover:bg-[#1E273B] dark:hover:text-white transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#55607A] hover:bg-[#F5F6F9] hover:text-[#14213D] dark:text-slate-400 dark:hover:bg-[#132340] dark:hover:text-white transition-colors"
               >
                 <Home className="w-4 h-4 shrink-0" />
                 {!collapsed && <span className="truncate">{t('navHome')}</span>}
@@ -388,7 +388,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   type="button"
                   onClick={logout}
                   title={t('logout')}
-                  className="flex h-9 w-9 items-center justify-center rounded-2xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -399,21 +399,21 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
         {/* CENTER WORKSPACE COLUMN */}
         <div className="flex-1 min-w-0 h-full min-h-0 flex flex-col overflow-hidden print:h-auto print:overflow-visible">
-          <header className="no-print z-30 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-3 sm:py-4 bg-white dark:bg-[#182032] border-b border-[#EEF0F6] lg:border-b-0 dark:border-[#28324A] shrink-0">
+          <header className="no-print z-30 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-8 h-16 sm:h-[76px] bg-white dark:bg-[#0E1B33] border-b border-[#E1E5EC] dark:border-[#24375A] shrink-0">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label={t('openMenuLabel')}
-                className="lg:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#1F2430] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-white shrink-0"
+                className="lg:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-[#F5F6F9] border border-[#E1E5EC] text-[#14213D] dark:bg-[#132340] dark:border-[#24375A] dark:text-white shrink-0"
               >
                 <Menu className="w-[18px] h-[18px]" />
               </button>
               <div className="min-w-0">
-                <h1 className="font-display text-base sm:text-2xl font-extrabold tracking-tight text-[#1F2430] dark:text-white truncate">
+                <h1 className="font-['Source_Serif_4',serif] text-lg sm:text-2xl font-semibold text-[#14213D] dark:text-white truncate">
                   {activeNavItem?.label || cabinetMeta.title}
                 </h1>
-                <p className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 truncate sm:hidden">
+                <p className="text-[11px] font-medium text-[#55607A] dark:text-slate-400 truncate sm:hidden">
                   {cabinetMeta.title} · 147 THFL
                 </p>
               </div>
@@ -428,11 +428,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 }}
                 aria-label={tr(lang, 'Təqvim və canlı zəng', 'Календарь и звонок', 'Calendar & live bell')}
                 title={tr(lang, 'Təqvim və canlı zəng', 'Календарь и звонок', 'Calendar & live bell')}
-                className="xl:hidden relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl bg-[#ECEEFF]/70 border border-[#DCE1FF] text-[#4656E8] hover:bg-[#ECEEFF] dark:bg-[#222A42] dark:border-[#344063] dark:text-indigo-200 transition-colors"
+                className="xl:hidden relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-[#EEF1F7]/70 border border-[#C5CEDD] text-[#0F2444] hover:bg-[#EEF1F7] dark:bg-[#1A2D50] dark:border-[#2E456E] dark:text-[#E4CD93] transition-colors"
               >
                 <CalendarDays className="w-[17px] h-[17px]" />
                 {selectedDayDetails.totalEvents > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#182032]" />
+                  <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0E1B33]" />
                 )}
               </button>
 
@@ -440,10 +440,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 type="button"
                 onClick={openMindAi}
                 title={isAssessmentLockActive ? t('mindAiLockedTitle') : t('mindAiBtn')}
-                className={`lg:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl transition-colors ${
+                className={`lg:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg transition-colors ${
                   isAssessmentLockActive
                     ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                    : 'bg-[#ECEEFF] text-[#5B6CF9] dark:bg-[#222A42] dark:text-indigo-300'
+                    : 'bg-[#EEF1F7] text-[#0F2444] dark:bg-[#1A2D50] dark:text-[#D4B468]'
                 }`}
               >
                 {isAssessmentLockActive ? (
@@ -456,17 +456,17 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <div
                 role="group"
                 aria-label="Language"
-                className="hidden sm:inline-flex items-center rounded-2xl bg-[#F7F8FC] dark:bg-[#151C2C] border border-[#E8ECF5] dark:border-[#28324A] p-1"
+                className="hidden sm:inline-flex items-center rounded-lg bg-[#F5F6F9] dark:bg-[#0B172C] border border-[#E1E5EC] dark:border-[#24375A] p-1"
               >
                 {langs.map((code) => (
                   <button
                     key={code}
                     type="button"
                     onClick={() => setLang(code)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase transition-colors ${
                       lang === code
-                        ? 'bg-white text-[#5B6CF9] shadow-xs dark:bg-[#222A42] dark:text-indigo-200'
-                        : 'text-[#7A8296] hover:text-[#1F2430] dark:text-slate-400 dark:hover:text-white'
+                        ? 'bg-white text-[#0F2444] shadow-xs dark:bg-[#1A2D50] dark:text-[#E4CD93]'
+                        : 'text-[#55607A] hover:text-[#14213D] dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     {code}
@@ -480,11 +480,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   onClick={onOpenMessagesTab}
                   aria-label={t('chatTitle')}
                   title={t('chatTitle')}
-                  className="hidden sm:flex relative h-10 w-10 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#5B6478] hover:text-[#5B6CF9] hover:border-[#D4DBFF] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 dark:hover:text-indigo-300 transition-colors"
+                  className="hidden sm:flex relative h-10 w-10 items-center justify-center rounded-lg bg-[#F5F6F9] border border-[#E1E5EC] text-[#55607A] hover:text-[#0F2444] hover:border-[#C5CEDD] dark:bg-[#132340] dark:border-[#24375A] dark:text-slate-300 dark:hover:text-[#D4B468] transition-colors"
                 >
                   <MessageSquare className="w-[18px] h-[18px]" />
                   {unreadChatCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#5B6CF9] px-1 text-[10px] font-bold text-white">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0F2444] px-1 text-[10px] font-bold text-white">
                       {unreadChatCount}
                     </span>
                   )}
@@ -496,7 +496,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   type="button"
                   onClick={() => setNotifOpen((p) => !p)}
                   aria-label={t('notificationsTitle')}
-                  className="relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#5B6478] hover:text-[#5B6CF9] hover:border-[#D4DBFF] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 dark:hover:text-indigo-300 transition-colors"
+                  className="relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-[#F5F6F9] border border-[#E1E5EC] text-[#55607A] hover:text-[#0F2444] hover:border-[#C5CEDD] dark:bg-[#132340] dark:border-[#24375A] dark:text-slate-300 dark:hover:text-[#D4B468] transition-colors"
                 >
                   <Bell className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" />
                   {unreadCount > 0 && (
@@ -512,16 +512,16 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       className="fixed inset-0 z-40 sm:hidden"
                       onClick={() => setNotifOpen(false)}
                     />
-                    <div className="fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-96 z-50 rounded-3xl border border-[#E8ECF5] bg-white shadow-[0_20px_50px_-20px_rgba(30,41,59,0.22)] dark:border-[#28324A] dark:bg-[#1E273B] overflow-hidden">
-                      <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between border-b border-[#EEF0F6] dark:border-[#28324A]">
-                        <span className="text-sm font-bold text-[#1F2430] dark:text-white">
+                    <div className="fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-96 z-50 rounded-xl border border-[#E1E5EC] bg-white shadow-lg dark:border-[#24375A] dark:bg-[#132340] overflow-hidden">
+                      <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between border-b border-[#E1E5EC] dark:border-[#24375A]">
+                        <span className="text-sm font-bold text-[#14213D] dark:text-white">
                           {t('notificationsTitle')} ({unreadCount})
                         </span>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             onClick={markAllNotificationsRead}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B6CF9] dark:text-indigo-300 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2444] dark:text-[#D4B468] hover:underline"
                           >
                             <CheckCheck className="w-3.5 h-3.5" />
                             {t('markAllRead')}
@@ -530,15 +530,15 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                             type="button"
                             onClick={() => setNotifOpen(false)}
                             aria-label={tr(lang, 'Bağla', 'Закрыть', 'Close')}
-                            className="sm:hidden p-1 rounded-lg text-[#7A8296] hover:bg-[#F7F8FC] dark:hover:bg-[#222A42]"
+                            className="sm:hidden p-1 rounded-lg text-[#55607A] hover:bg-[#F5F6F9] dark:hover:bg-[#1A2D50]"
                           >
                             <X className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
-                      <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto divide-y divide-[#EEF0F6] dark:divide-[#28324A]">
+                      <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto divide-y divide-[#E1E5EC] dark:divide-[#24375A]">
                         {userNotifications.length === 0 ? (
-                          <div className="p-6 text-center text-sm text-[#7A8296] dark:text-slate-400">
+                          <div className="p-6 text-center text-sm text-[#55607A] dark:text-slate-400">
                             {t('noNotifications')}
                           </div>
                         ) : (
@@ -547,19 +547,19 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                               key={n.id}
                               type="button"
                               onClick={() => markNotificationRead(n.id)}
-                              className={`w-full text-left px-4 sm:px-5 py-3.5 hover:bg-[#F7F8FC] dark:hover:bg-[#222A42] transition-colors ${
-                                !n.read ? 'bg-[#ECEEFF]/50 dark:bg-[#5B6CF9]/10' : ''
+                              className={`w-full text-left px-4 sm:px-5 py-3.5 hover:bg-[#F5F6F9] dark:hover:bg-[#1A2D50] transition-colors ${
+                                !n.read ? 'bg-[#EEF1F7]/50 dark:bg-[#0F2444]/10' : ''
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-semibold text-[#1F2430] dark:text-white">
+                                <span className="text-sm font-semibold text-[#14213D] dark:text-white">
                                   {n.title}
                                 </span>
-                                <span className="text-[11px] text-[#7A8296] dark:text-slate-400 shrink-0">
+                                <span className="text-[11px] text-[#55607A] dark:text-slate-400 shrink-0">
                                   {n.date}
                                 </span>
                               </div>
-                              <p className="text-xs text-[#636B82] dark:text-slate-300 mt-1">
+                              <p className="text-xs text-[#55607A] dark:text-slate-300 mt-1">
                                 {n.message}
                               </p>
                             </button>
@@ -585,10 +585,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     : tr(lang, 'Qar effektini yandır', 'Включить снег', 'Turn snow on')
                 }
                 aria-pressed={snowEnabled}
-                className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl border transition-colors ${
+                className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg border transition-colors ${
                   snowEnabled
-                    ? 'bg-[#ECEEFF] border-[#C7D4FF] text-[#4656E8] dark:bg-sky-950/50 dark:border-sky-700/60 dark:text-sky-300'
-                    : 'bg-[#F7F8FC] border-[#E8ECF5] text-[#9AA3B5] hover:text-[#5B6CF9] hover:border-[#D4DBFF] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-500'
+                    ? 'bg-[#EEF1F7] border-[#C5CEDD] text-[#0F2444] dark:bg-sky-950/50 dark:border-sky-700/60 dark:text-sky-300'
+                    : 'bg-[#F5F6F9] border-[#E1E5EC] text-[#7C869C] hover:text-[#0F2444] hover:border-[#C5CEDD] dark:bg-[#132340] dark:border-[#24375A] dark:text-slate-500'
                 }`}
               >
                 <Snowflake className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" />
@@ -598,7 +598,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle theme"
-                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#5B6478] hover:text-[#5B6CF9] hover:border-[#D4DBFF] dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 dark:hover:text-indigo-300 transition-colors"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-[#F5F6F9] border border-[#E1E5EC] text-[#55607A] hover:text-[#0F2444] hover:border-[#C5CEDD] dark:bg-[#132340] dark:border-[#24375A] dark:text-slate-300 dark:hover:text-[#D4B468] transition-colors"
               >
                 {theme === 'light' ? (
                   <Moon className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" />
@@ -611,15 +611,15 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
           <main
             ref={centerScrollRef}
-            className="@container flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain custom-scrollbar px-3 sm:px-6 pb-24 lg:pb-8 pt-2 print:h-auto print:overflow-visible"
+            className="@container flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain custom-scrollbar bg-[#F5F6F9] dark:bg-[#091427] px-3 sm:px-8 pb-24 lg:pb-10 pt-4 sm:pt-6 print:h-auto print:overflow-visible"
           >
             <button
               type="button"
               onClick={() => setRightPanelOpen(true)}
-              className="no-print xl:hidden w-full mb-4 rounded-2xl border border-[#DCE1FF] dark:border-[#344063] bg-gradient-to-r from-[#5B6CF9] to-[#4656E8] p-3 text-white flex items-center justify-between gap-3 shadow-[0_12px_24px_-14px_rgba(91,108,249,0.7)] text-left"
+              className="no-print xl:hidden w-full mb-4 rounded-lg border border-[#0F2444] border-l-4 border-l-[#B08D3E] dark:border-[#2E456E] dark:border-l-[#B08D3E] bg-[#0F2444] p-3 text-white flex items-center justify-between gap-3 text-left"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 shrink-0">
+                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white/20 shrink-0">
                   <CalendarDays className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
@@ -630,7 +630,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   </div>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-xl bg-white/20 px-2.5 py-1.5 text-[11px] font-bold shrink-0">
+              <span className="inline-flex items-center gap-1 rounded-md bg-white/20 px-2.5 py-1.5 text-[11px] font-bold shrink-0">
                 {selectedDayDetails.totalEvents > 0 && <span>{selectedDayDetails.totalEvents}</span>}
                 <ChevronRight className="w-3.5 h-3.5" />
               </span>
@@ -648,10 +648,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </div>
 
         {/* RIGHT PROFILE, CALENDAR & PROGRESS-RING RAIL */}
-        <aside className="no-print hidden xl:flex flex-col w-[292px] shrink-0 h-full min-h-0 overflow-y-auto overscroll-contain custom-scrollbar border-l border-[#EEF0F6] dark:border-[#28324A] p-4 gap-5 bg-white dark:bg-[#182032] lg:rounded-r-[28px]">
+        <aside className="no-print hidden xl:flex flex-col w-[292px] shrink-0 h-full min-h-0 overflow-y-auto overscroll-contain custom-scrollbar border-l border-[#E1E5EC] dark:border-[#24375A] p-5 gap-7 bg-white dark:bg-[#0E1B33]">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-extrabold text-[#1F2430] dark:text-white">
+              <h2 className="font-['Source_Serif_4',serif] text-lg font-semibold text-[#14213D] dark:text-white">
                 {tr(lang, 'Profil', 'Профиль', 'Profile')}
               </h2>
               <button
@@ -659,28 +659,28 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 onClick={logout}
                 title={t('logout')}
                 aria-label={t('logout')}
-                className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#F7F8FC] border border-[#E8ECF5] text-[#5B6478] hover:text-rose-500 hover:border-rose-200 dark:bg-[#1E273B] dark:border-[#28324A] dark:text-slate-300 transition-colors"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F5F6F9] border border-[#E1E5EC] text-[#55607A] hover:text-rose-500 hover:border-rose-200 dark:bg-[#132340] dark:border-[#24375A] dark:text-slate-300 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
               </button>
             </div>
 
             <div className="flex flex-col items-center text-center pt-1">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#ECEEFF] dark:bg-[#222A42] ring-4 ring-[#F7F8FC] dark:ring-[#1E273B] text-[#5B6CF9] dark:text-indigo-300">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#EEF1F7] dark:bg-[#1A2D50] border border-[#B08D3E] ring-4 ring-[#F5F6F9] dark:ring-[#132340] text-[#0F2444] dark:text-[#D4B468]">
                 <CabinetIcon className="w-9 h-9" />
               </div>
               <div className="mt-3 flex items-center gap-1.5 max-w-full">
-                <span className="text-[15px] font-bold text-[#1F2430] dark:text-white truncate">
+                <span className="text-[15px] font-bold text-[#14213D] dark:text-white truncate">
                   {currentUser?.fullName || cabinetMeta.title}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5B6CF9] text-white"
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0F2444] text-white"
                 >
                   <Check className="w-2.5 h-2.5 stroke-[3]" />
                 </span>
               </div>
-              <div className="text-xs font-medium text-[#7A8296] dark:text-slate-400 mt-0.5 line-clamp-1">
+              <div className="text-xs font-medium text-[#55607A] dark:text-slate-400 mt-0.5 line-clamp-1">
                 {userRoleDescriptor}
               </div>
             </div>
@@ -709,11 +709,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </div>
 
           <div className="space-y-3 pt-1">
-            <h3 className="font-display text-base font-extrabold text-[#1F2430] dark:text-white">
+            <h3 className="font-['Source_Serif_4',serif] text-base font-semibold text-[#14213D] dark:text-white">
               {tr(lang, 'Dərs və gedişat', 'Уроки и прогресс', 'Lesson & Progress')}
             </h3>
 
-            <div className="rounded-2xl bg-[#5B6CF9] p-3.5 text-white flex items-center gap-3 shadow-[0_14px_28px_-14px_rgba(91,108,249,0.65)]">
+            <div className="rounded-lg bg-[#0F2444] border-t-2 border-[#B08D3E] p-3.5 text-white flex items-center gap-3">
               <ProgressRing percent={bellStatus.progressPercent} inverted />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-bold truncate">{bellStatus.headline}</div>
@@ -723,36 +723,36 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-3.5 flex items-center gap-3">
-              <ProgressRing percent={homeworkProgress.pct} strokeColor="#5B6CF9" />
+            <div className="rounded-lg border border-[#E1E5EC] dark:border-[#24375A] bg-white dark:bg-[#132340] p-3.5 flex items-center gap-3">
+              <ProgressRing percent={homeworkProgress.pct} strokeColor="#4A6A9E" />
               <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-bold text-[#1F2430] dark:text-white truncate">
+                <div className="text-[13px] font-bold text-[#14213D] dark:text-white truncate">
                   {tr(lang, 'Tapşırıqlar', 'Задания', 'Homework')}
                 </div>
-                <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 mt-0.5">
+                <div className="text-[11px] font-medium text-[#55607A] dark:text-slate-400 mt-0.5">
                   {homeworkProgress.count} {tr(lang, 'tapşırıq', 'заданий', 'tasks')}
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#9AA3B5] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-[#7C869C] shrink-0" />
             </div>
 
             <button
               type="button"
               onClick={() => setNotifOpen((p) => !p)}
-              className="w-full text-left rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#1E273B] hover:border-[#D4DBFF] dark:hover:border-[#5B6CF9]/40 p-3.5 flex items-center gap-3 transition-colors"
+              className="w-full text-left rounded-lg border border-[#E1E5EC] dark:border-[#24375A] bg-white dark:bg-[#132340] hover:border-[#C5CEDD] dark:hover:border-[#0F2444]/40 p-3.5 flex items-center gap-3 transition-colors"
             >
-              <ProgressRing percent={readProgress} strokeColor="#F59E0B" />
+              <ProgressRing percent={readProgress} strokeColor="#B08D3E" />
               <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-bold text-[#1F2430] dark:text-white truncate">
+                <div className="text-[13px] font-bold text-[#14213D] dark:text-white truncate">
                   {t('notificationsTitle')}
                 </div>
-                <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 mt-0.5">
+                <div className="text-[11px] font-medium text-[#55607A] dark:text-slate-400 mt-0.5">
                   {unreadCount > 0
                     ? `${unreadCount} ${tr(lang, 'oxunmamış', 'новых', 'unread')}`
                     : tr(lang, 'Hamısı oxunub', 'Все прочитано', 'All read')}
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#9AA3B5] shrink-0" />
+              <ChevronRight className="w-4 h-4 text-[#7C869C] shrink-0" />
             </button>
           </div>
         </aside>
@@ -765,7 +765,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-0 z-50 bg-[#091427]/50 lg:hidden"
             onClick={() => setMobileMenuOpen(false)}
           >
             <motion.div
@@ -774,17 +774,17 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               exit={{ x: -290 }}
               transition={{ duration: 0.22 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-[280px] h-full bg-white dark:bg-[#182032] text-[#1F2430] dark:text-white flex flex-col justify-between overflow-hidden rounded-r-[28px] shadow-2xl"
+              className="w-[280px] h-full bg-white dark:bg-[#0E1B33] text-[#14213D] dark:text-white flex flex-col justify-between overflow-hidden shadow-xl"
             >
               <div className="min-h-0 flex-1 flex flex-col">
-                <div className="flex items-center justify-between gap-2 px-5 py-5 border-b border-[#EEF0F6] dark:border-[#28324A] shrink-0">
+                <div className="flex items-center justify-between gap-2 px-5 py-5 border-b border-[#E1E5EC] dark:border-[#24375A] shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <RoleCabinetLogo role={currentUser?.role} size="sm" />
                     <div className="min-w-0 leading-tight">
-                      <div className="font-display font-extrabold text-sm truncate">
+                      <div className="font-['Source_Serif_4',serif] font-semibold text-base truncate">
                         {cabinetMeta.title}
                       </div>
-                      <div className="text-[11px] font-semibold text-[#5B6CF9] dark:text-indigo-300 truncate">
+                      <div className="text-[11px] font-semibold text-[#0F2444] dark:text-[#D4B468] truncate">
                         147 THFL
                       </div>
                     </div>
@@ -792,7 +792,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="p-2 rounded-xl text-[#7A8296] hover:bg-[#F7F8FC] dark:hover:bg-[#1E273B]"
+                    className="p-2 rounded-md text-[#55607A] hover:bg-[#F5F6F9] dark:hover:bg-[#132340]"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -803,14 +803,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 border-t border-[#EEF0F6] dark:border-[#28324A] space-y-2.5 shrink-0">
+              <div className="p-4 border-t border-[#E1E5EC] dark:border-[#24375A] space-y-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={openMindAi}
-                  className={`w-full flex items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-bold transition-colors ${
+                  className={`w-full flex items-center justify-between gap-2.5 rounded-lg px-3.5 py-2.5 text-xs font-bold transition-colors ${
                     isAssessmentLockActive
                       ? 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200 cursor-not-allowed'
-                      : 'bg-[#ECEEFF] hover:bg-[#DFE3FF] text-[#4656E8] dark:bg-[#222A42] dark:text-indigo-200'
+                      : 'bg-[#EEF1F7] hover:bg-[#E3E8F2] text-[#0F2444] dark:bg-[#1A2D50] dark:text-[#E4CD93]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
@@ -833,10 +833,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       key={code}
                       type="button"
                       onClick={() => setLang(code)}
-                      className={`flex-1 py-1.5 rounded-xl text-xs font-bold uppercase transition-colors ${
+                      className={`flex-1 py-1.5 rounded-md text-xs font-bold uppercase transition-colors ${
                         lang === code
-                          ? 'bg-[#5B6CF9] text-white'
-                          : 'bg-[#F7F8FC] text-[#7A8296] dark:bg-[#1E273B] dark:text-slate-300'
+                          ? 'bg-[#0F2444] text-white border border-[#B08D3E]'
+                          : 'bg-[#F5F6F9] text-[#55607A] dark:bg-[#132340] dark:text-slate-300'
                       }`}
                     >
                       {code}
@@ -846,7 +846,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 <button
                   type="button"
                   onClick={onBackHome}
-                  className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-[#7A8296] hover:bg-[#F7F8FC] dark:text-slate-300 dark:hover:bg-[#1E273B]"
+                  className="w-full flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-[#55607A] hover:bg-[#F5F6F9] dark:text-slate-300 dark:hover:bg-[#132340]"
                 >
                   <Home className="w-4 h-4" />
                   <span>{t('navHome')}</span>
@@ -854,7 +854,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 <button
                   type="button"
                   onClick={logout}
-                  className="w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                  className="w-full flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>{t('logout')}</span>
@@ -872,7 +872,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] xl:hidden flex justify-end"
+            className="fixed inset-0 z-50 bg-[#091427]/50 xl:hidden flex justify-end"
             onClick={() => setRightPanelOpen(false)}
           >
             <motion.div
@@ -881,18 +881,18 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               exit={{ x: 340 }}
               transition={{ duration: 0.22 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-[min(92vw,340px)] h-full bg-white dark:bg-[#182032] text-[#1F2430] dark:text-white flex flex-col overflow-y-auto custom-scrollbar rounded-l-[28px] shadow-2xl p-4 gap-5"
+              className="w-[min(92vw,340px)] h-full bg-white dark:bg-[#0E1B33] text-[#14213D] dark:text-white flex flex-col overflow-y-auto custom-scrollbar shadow-xl p-4 gap-5"
             >
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#EEF0F6] dark:border-[#28324A] shrink-0">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E1E5EC] dark:border-[#24375A] shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ECEEFF] dark:bg-[#222A42] text-[#5B6CF9] dark:text-indigo-300 shrink-0">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEF1F7] dark:bg-[#1A2D50] text-[#0F2444] dark:text-[#D4B468] shrink-0">
                     <CabinetIcon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-bold truncate">
                       {currentUser?.fullName || cabinetMeta.title}
                     </div>
-                    <div className="text-[11px] text-[#7A8296] dark:text-slate-400 truncate">
+                    <div className="text-[11px] text-[#55607A] dark:text-slate-400 truncate">
                       {userRoleDescriptor}
                     </div>
                   </div>
@@ -901,13 +901,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   type="button"
                   onClick={() => setRightPanelOpen(false)}
                   aria-label={tr(lang, 'Bağla', 'Закрыть', 'Close')}
-                  className="p-2 rounded-xl text-[#7A8296] hover:bg-[#F7F8FC] dark:hover:bg-[#1E273B] shrink-0"
+                  className="p-2 rounded-md text-[#55607A] hover:bg-[#F5F6F9] dark:hover:bg-[#132340] shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-[#5B6CF9] p-3.5 text-white flex items-center gap-3 shadow-[0_14px_28px_-14px_rgba(91,108,249,0.65)] shrink-0">
+              <div className="rounded-lg bg-[#0F2444] border-t-2 border-[#B08D3E] p-3.5 text-white flex items-center gap-3 shrink-0">
                 <ProgressRing percent={bellStatus.progressPercent} inverted />
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] font-bold truncate">{bellStatus.headline}</div>
@@ -941,13 +941,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               />
 
               <div className="space-y-2.5 shrink-0 pb-4">
-                <div className="rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-3 flex items-center gap-3">
-                  <ProgressRing percent={homeworkProgress.pct} strokeColor="#5B6CF9" />
+                <div className="rounded-lg border border-[#E1E5EC] dark:border-[#24375A] bg-white dark:bg-[#132340] p-3 flex items-center gap-3">
+                  <ProgressRing percent={homeworkProgress.pct} strokeColor="#4A6A9E" />
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-bold truncate">
                       {tr(lang, 'Tapşırıqlar', 'Задания', 'Homework')}
                     </div>
-                    <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 mt-0.5">
+                    <div className="text-[11px] font-medium text-[#55607A] dark:text-slate-400 mt-0.5">
                       {homeworkProgress.count} {tr(lang, 'tapşırıq', 'заданий', 'tasks')}
                     </div>
                   </div>
@@ -958,18 +958,18 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                     setRightPanelOpen(false);
                     setNotifOpen(true);
                   }}
-                  className="w-full text-left rounded-2xl border border-[#EEF0F6] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-3 flex items-center gap-3"
+                  className="w-full text-left rounded-lg border border-[#E1E5EC] dark:border-[#24375A] bg-white dark:bg-[#132340] p-3 flex items-center gap-3"
                 >
-                  <ProgressRing percent={readProgress} strokeColor="#F59E0B" />
+                  <ProgressRing percent={readProgress} strokeColor="#B08D3E" />
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-bold truncate">{t('notificationsTitle')}</div>
-                    <div className="text-[11px] font-medium text-[#7A8296] dark:text-slate-400 mt-0.5">
+                    <div className="text-[11px] font-medium text-[#55607A] dark:text-slate-400 mt-0.5">
                       {unreadCount > 0
                         ? `${unreadCount} ${tr(lang, 'oxunmamış', 'новых', 'unread')}`
                         : tr(lang, 'Hamısı oxunub', 'Все прочитано', 'All read')}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#9AA3B5] shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[#7C869C] shrink-0" />
                 </button>
               </div>
             </motion.div>
