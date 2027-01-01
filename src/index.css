@@ -1,68 +1,69 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap');
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Soft Airy Academy LMS Theme Tokens */
 @theme {
-  --color-academy-bg: #ebf0fa;
+  --color-academy-bg: #F1F3F6;
   --color-academy-surface: #ffffff;
-  --color-academy-ink: #1f2430;
-  --color-academy-muted: #7a8296;
-  --color-academy-primary: #5b6cf9;
-  --color-academy-primary-dark: #4656e8;
-  --color-academy-primary-soft: #eceeff;
-  --color-academy-peach: #fff0e1;
-  --color-academy-peach-strong: #f59e0b;
-  --color-academy-sky: #e8f3fe;
-  --color-academy-sky-strong: #3b82f6;
-  --color-academy-mint: #e6f7f0;
-  --color-academy-mint-strong: #10b981;
-  --color-academy-line: #eef0f6;
+  --color-academy-ink: #14233B;
+  --color-academy-muted: #5C687D;
+  --color-academy-primary: #1F4E8C;
+  --color-academy-primary-dark: #163A6B;
+  --color-academy-primary-soft: #E8EEF6;
+  --color-academy-peach: #F6EFDF;
+  --color-academy-peach-strong: #A97B22;
+  --color-academy-sky: #E7EFF4;
+  --color-academy-sky-strong: #3D6E8F;
+  --color-academy-mint: #E6F1EC;
+  --color-academy-mint-strong: #2E7D62;
+  --color-academy-line: #DCE2EA;
 
   /* Align primary & slate utility palettes to the airy cool-indigo Academy theme */
-  --color-primary-50: #eceeff;
-  --color-primary-100: #dfe3ff;
-  --color-primary-200: #c5cdff;
-  --color-primary-300: #a0adff;
-  --color-primary-400: #7888ff;
-  --color-primary-500: #5b6cf9;
-  --color-primary-600: #4656e8;
-  --color-primary-700: #3846cf;
-  --color-primary-800: #2f3aa7;
-  --color-primary-900: #293384;
-  --color-primary-950: #1a1f52;
+  --color-primary-50: #eef3f9;
+  --color-primary-100: #d8e2f0;
+  --color-primary-200: #b5c5dc;
+  --color-primary-300: #8ba8cc;
+  --color-primary-400: #5a82b3;
+  --color-primary-500: #1f4e8c;
+  --color-primary-600: #163a6b;
+  --color-primary-700: #143259;
+  --color-primary-800: #112a4b;
+  --color-primary-900: #0f243f;
+  --color-primary-950: #0a182b;
 
-  --color-slate-50: #f7f8fc;
+  --color-slate-50: #F4F6F9;
   --color-slate-100: #eef1f8;
-  --color-slate-200: #e3e7f1;
+  --color-slate-200: #DCE2EA;
   --color-slate-300: #cfd6e4;
-  --color-slate-400: #9aa3b8;
-  --color-slate-500: #7a8296;
+  --color-slate-400: #8590A3;
+  --color-slate-500: #5C687D;
   --color-slate-600: #545d73;
   --color-slate-700: #3a4256;
   --color-slate-800: #222a3d;
-  --color-slate-900: #182032;
-  --color-slate-950: #0f172a;
+  --color-slate-900: #152033;
+  --color-slate-950: #0E1626;
 }
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Source Serif 4', Georgia, serif;
+    --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
 
-    --app-bg: #ebf0fa;
+    --app-bg: #F1F3F6;
     --app-surface: #ffffff;
-    --app-border: #eef0f6;
-    --app-text: #1f2430;
-    --app-muted: #7a8296;
+    --app-border: #DCE2EA;
+    --app-text: #14233B;
+    --app-muted: #5C687D;
   }
 
   html.dark {
-    --app-bg: #0f172a;
-    --app-surface: #182032;
-    --app-border: #28324a;
+    --app-bg: #0E1626;
+    --app-surface: #152033;
+    --app-border: #293A57;
     --app-text: #f8fafc;
-    --app-muted: #9aa3b8;
+    --app-muted: #8590A3;
   }
 
   html {
@@ -108,51 +109,51 @@
 
 /* Soft Academy Authentication Input Styling (light + dark mode, autofill safe) */
 .login-clean-input {
-  background-color: #f6f8fc !important;
-  color: #1f2430 !important;
-  border: 1px solid #e3e7f1 !important;
-  border-radius: 1rem !important;
+  background-color: #F4F6F9 !important;
+  color: #14233B !important;
+  border: 1px solid #DCE2EA !important;
+  border-radius: 0.5rem !important;
   color-scheme: light !important;
 }
 .login-clean-input::placeholder {
-  color: #9aa3b8 !important;
+  color: #8590A3 !important;
 }
 .login-clean-input:focus {
   background-color: #ffffff !important;
-  border-color: #5b6cf9 !important;
-  box-shadow: 0 0 0 4px rgb(91 108 249 / 0.14) !important;
+  border-color: #1F4E8C !important;
+  box-shadow: 0 0 0 4px rgb(31 78 140 / 0.14) !important;
   outline: none !important;
 }
 .login-clean-input:-webkit-autofill,
 .login-clean-input:-webkit-autofill:hover,
 .login-clean-input:-webkit-autofill:focus,
 .login-clean-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #f6f8fc inset !important;
-  -webkit-text-fill-color: #1f2430 !important;
-  caret-color: #1f2430 !important;
+  -webkit-box-shadow: 0 0 0 1000px #F4F6F9 inset !important;
+  -webkit-text-fill-color: #14233B !important;
+  caret-color: #14233B !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
 html.dark .login-clean-input {
-  background-color: #0f172a !important;
+  background-color: #0E1626 !important;
   color: #f8fafc !important;
-  border-color: #28324a !important;
+  border-color: #293A57 !important;
   color-scheme: dark !important;
 }
 html.dark .login-clean-input::placeholder {
   color: #64748b !important;
 }
 html.dark .login-clean-input:focus {
-  background-color: #0f172a !important;
-  border-color: #7888ff !important;
-  box-shadow: 0 0 0 4px rgb(91 108 249 / 0.24) !important;
+  background-color: #0E1626 !important;
+  border-color: #6F9BD6 !important;
+  box-shadow: 0 0 0 4px rgb(31 78 140 / 0.24) !important;
   outline: none !important;
 }
 html.dark .login-clean-input:-webkit-autofill,
 html.dark .login-clean-input:-webkit-autofill:hover,
 html.dark .login-clean-input:-webkit-autofill:focus,
 html.dark .login-clean-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+  -webkit-box-shadow: 0 0 0 1000px #0E1626 inset !important;
   -webkit-text-fill-color: #f8fafc !important;
   caret-color: #f8fafc !important;
   transition: background-color 5000s ease-in-out 0s;
@@ -161,7 +162,7 @@ html.dark .login-clean-input:-webkit-autofill:active {
 /* Soft Rounded Academy Cards & Tables inside Dashboard */
 .academy-shell main .rounded-sm:not(#printable-transcript-sheet *):not(input):not(button),
 .academy-shell main .rounded-md:not(#printable-transcript-sheet *):not(input):not(button) {
-  border-radius: 1rem;
+  border-radius: 0.5rem;
 }
 
 .academy-shell main table {
@@ -177,10 +178,10 @@ html.dark .login-clean-input:-webkit-autofill:active {
 .academy-shell main table thead th {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #9aa3b8;
+  color: #8590A3;
   text-transform: none;
   letter-spacing: 0.01em;
-  border-bottom: 1px solid #eef0f6;
+  border-bottom: 1px solid #DCE2EA;
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
 }
@@ -201,7 +202,7 @@ html.dark .login-clean-input:-webkit-autofill:active {
 
 html.dark .academy-shell main table thead th {
   color: #7e89a6;
-  border-bottom-color: #28324a;
+  border-bottom-color: #293A57;
 }
 
 html.dark .academy-shell main table tbody tr {
@@ -209,7 +210,7 @@ html.dark .academy-shell main table tbody tr {
 }
 
 html.dark .academy-shell main table tbody tr:hover {
-  background-color: rgba(91, 108, 249, 0.07);
+  background-color: rgba(31, 78, 140, 0.07);
 }
 
 /* Subtle clean scrollbars */
@@ -268,7 +269,7 @@ html.dark *::-webkit-scrollbar-thumb:hover {
   }
   body {
     background: #ffffff !important;
-    color: #1f2430 !important;
+    color: #14233B !important;
   }
   body.transcript-print-mode * {
     visibility: hidden;
@@ -287,6 +288,16 @@ html.dark *::-webkit-scrollbar-thumb:hover {
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
-    color: #1f2430 !important;
+    color: #14233B !important;
   }
+}
+
+:focus-visible {
+  outline: 2px solid #a97b22;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
