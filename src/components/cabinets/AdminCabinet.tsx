@@ -226,13 +226,13 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
       </Suspense>
 
       {activeTab === 'proctoring' && (
-        <div className="font-['Source_Sans_3',sans-serif] space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#0F2444]/15 dark:border-white/10 pb-4">
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="font-['Source_Serif_4',serif] text-2xl font-semibold leading-tight text-[#0F2444] dark:text-white">
+              <h1 className="font-display text-2xl font-bold text-[#1F2430] dark:text-white">
                 {tr(lang, 'İmtahan nəzarəti', 'Контроль экзаменов', 'Exam Monitoring')}
               </h1>
-              <p className="mt-1 text-sm text-[#0F2444]/70 dark:text-slate-300">
+              <p className="text-sm text-[#7A8296] dark:text-slate-300">
                 {tr(
                   lang,
                   'Canlı izləmə və tamamlanmış imtahanların video qeydləri.',
@@ -241,14 +241,14 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
                 )}
               </p>
             </div>
-            <div className="inline-flex gap-1 rounded-md border border-[#0F2444]/20 dark:border-white/20 bg-white dark:bg-[#0A1A33] p-1">
+            <div className="inline-flex rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-white dark:bg-[#1E273B] p-1">
               <button
                 type="button"
                 onClick={() => setProctoringView('recordings')}
-                className={`px-4 py-2 rounded border-b-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D3E] ${
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                   proctoringView === 'recordings'
-                    ? 'border-[#B08D3E] bg-[#0F2444] dark:bg-[#1B365F] text-white'
-                    : 'border-transparent text-[#0F2444]/70 dark:text-slate-300 hover:bg-[#0F2444]/5 hover:text-[#0F2444] dark:hover:bg-white/10 dark:hover:text-white'
+                    ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                    : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {tr(lang, 'Qeydlər arxivi', 'Архив записей', 'Recordings archive')}
@@ -256,10 +256,10 @@ export const AdminCabinet: React.FC<AdminCabinetProps> = ({ onBackHome }) => {
               <button
                 type="button"
                 onClick={() => setProctoringView('live')}
-                className={`px-4 py-2 rounded border-b-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D3E] ${
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                   proctoringView === 'live'
-                    ? 'border-[#B08D3E] bg-[#0F2444] dark:bg-[#1B365F] text-white'
-                    : 'border-transparent text-[#0F2444]/70 dark:text-slate-300 hover:bg-[#0F2444]/5 hover:text-[#0F2444] dark:hover:bg-white/10 dark:hover:text-white'
+                    ? 'bg-[#5B6CF9] dark:bg-[#2563EB] text-white'
+                    : 'text-[#7A8296] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {tr(lang, 'Canlı izləmə', 'Онлайн-мониторинг', 'Live monitor')}

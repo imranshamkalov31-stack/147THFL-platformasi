@@ -10,7 +10,6 @@ import {
   KeyRound,
   Library,
   MessageSquare,
-  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useSchool } from '../../context/SchoolContext';
@@ -42,11 +41,6 @@ const TeacherAnalyticsDashboard = lazyWithRetry(() =>
 const TeacherScheduleAndSubs = lazyWithRetry(() =>
   import('../teacher/TeacherScheduleAndSubs').then((m) => ({
     default: m.TeacherScheduleAndSubs,
-  }))
-);
-const TeacherApprovalsResources = lazyWithRetry(() =>
-  import('../teacher/TeacherApprovalsResources').then((m) => ({
-    default: m.TeacherApprovalsResources,
   }))
 );
 const LibraryManagementPanel = lazyWithRetry(() =>
@@ -165,25 +159,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       id: 'tasks',
       label: t('tabTeacherTasks'),
       icon: ClipboardPlus,
-      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
+      group: tr(lang, 'Tapşırıqlar və testlər', 'Задания и тесты', 'Tasks & exams'),
     },
     {
       id: 'quiz',
       label: t('tabQuiz'),
       icon: ClipboardCheck,
-      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
+      group: tr(lang, 'Tapşırıqlar və testlər', 'Задания и тесты', 'Tasks & exams'),
     },
     {
       id: 'library',
       label: tr(lang, 'Elektron kitabxana', 'Электронная библиотека', 'Digital library'),
       icon: Library,
-      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
-    },
-    {
-      id: 'approvalsResources',
-      label: tr(lang, 'Təsdiq sorğuları', 'Запросы на одобрение', 'Approval requests'),
-      icon: ShieldCheck,
-      group: tr(lang, 'Tapşırıq və təsdiqlər', 'Задания и заявки', 'Tasks & approvals'),
+      group: tr(lang, 'Tapşırıqlar və testlər', 'Задания и тесты', 'Tasks & exams'),
     },
     {
       id: 'homeroom',
@@ -210,7 +198,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
     'dashboard',
     'diary',
     'mySchedule',
-    'approvalsResources',
     'homeroom',
     'quiz',
     'chat',
@@ -227,16 +214,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       onOpenMessagesTab={() => setActiveTab('chat')}
     >
       {showClassSubjectBar && (
-        <div className="font-['Source_Sans_3',sans-serif] mb-6 rounded-md border border-[#0F2444]/15 border-t-2 border-t-[#B08D3E] dark:border-white/10 dark:border-t-[#B08D3E] bg-white dark:bg-[#0F2444] px-5 py-4 flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-wrap items-end gap-4">
+        <div className="mb-6 rounded-lg border border-[#E8ECF5] dark:border-[#28324A] bg-white dark:bg-[#1E273B] p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             <div>
-              <label className="block text-sm font-semibold text-[#0F2444]/75 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
                 {tr(lang, 'Sinif', 'Класс', 'Class')}
               </label>
               <select
                 value={selectedClassId}
                 onChange={(e) => setSelectedClassId(e.target.value)}
-                className="min-h-[2.5rem] px-3 py-2 rounded border border-[#0F2444]/20 dark:border-white/20 bg-white dark:bg-[#0A1A33] text-sm font-semibold text-[#0F2444] dark:text-white hover:border-[#0F2444]/50 dark:hover:border-white/40 focus:outline-none focus:border-[#B08D3E] focus:ring-2 focus:ring-[#B08D3E]/40"
+                className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
               >
                 {teachingClasses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -251,18 +238,18 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-[#0F2444]/75 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#7A8296] dark:text-slate-300 mb-1">
                 {tr(lang, 'Fənn', 'Предмет', 'Subject')}
               </label>
               {teacherLockedSubject ? (
-                <div className="min-h-[2.5rem] flex items-center px-3.5 py-2 rounded border border-[#B08D3E]/50 border-l-2 border-l-[#B08D3E] bg-[#B08D3E]/10 text-sm font-bold text-[#0F2444] dark:text-white">
+                <div className="px-3.5 py-2 rounded-lg border border-[#DCE1FF] dark:border-indigo-800/50 bg-[#ECEEFF] dark:bg-[#222A42] text-sm font-bold text-[#4656E8] dark:text-indigo-200">
                   {localizeSubject(teacherLockedSubject, lang)}
                 </div>
               ) : (
                 <select
                   value={selectedSubject}
                   onChange={(e) => setSelectedSubject(e.target.value)}
-                  className="min-h-[2.5rem] px-3 py-2 rounded border border-[#0F2444]/20 dark:border-white/20 bg-white dark:bg-[#0A1A33] text-sm font-semibold text-[#0F2444] dark:text-white hover:border-[#0F2444]/50 dark:hover:border-white/40 focus:outline-none focus:border-[#B08D3E] focus:ring-2 focus:ring-[#B08D3E]/40"
+                  className="px-3 py-2 rounded-lg border border-[#E8ECF5] dark:border-slate-700 bg-[#F7F8FC] dark:bg-slate-950 text-sm font-semibold"
                 >
                   {subjectOptions.map((sub) => (
                     <option key={sub} value={sub}>
@@ -274,9 +261,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
             </div>
           </div>
 
-          <div className="text-sm text-[#0F2444]/70 dark:text-slate-300 tabular-nums">
+          <div className="text-xs text-[#7A8296] dark:text-slate-400 tabular-nums">
             {tr(lang, 'Sinifdəki şagird sayı:', 'Учеников в классе:', 'Students in class:')}{' '}
-            <strong className="font-['Source_Serif_4',serif] ml-1 text-xl font-semibold text-[#0F2444] dark:text-white">{classStudents.length}</strong>
+            <strong className="text-[#1F2430] dark:text-white">{classStudents.length}</strong>
           </div>
         </div>
       )}
@@ -330,12 +317,6 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({ onBackHome }) =>
       {activeTab === 'mySchedule' && (
         <Suspense fallback={<PanelLoaderFallback />}>
           <TeacherScheduleAndSubs />
-        </Suspense>
-      )}
-
-      {activeTab === 'approvalsResources' && (
-        <Suspense fallback={<PanelLoaderFallback />}>
-          <TeacherApprovalsResources />
         </Suspense>
       )}
 
